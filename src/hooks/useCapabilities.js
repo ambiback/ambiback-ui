@@ -29,7 +29,7 @@ export default function useCapabilities() {
     system: true,
     color: true,
     setup: !camera, /* LED Setup hidden on CAM modules (old embedded UI behavior) */
-    ambient: !isBridge && !camera, /* Ambient hidden on bridge and CAM modules */
+    ambient: !isBridge, /* Ambient hidden on bridge */
     camera,
     hue: hasParam(params, 'huesupportenabled') || hasParam(params, 'huebridgeip'),
     dreamscreen: hasParam(params, 'dreamscreensupport') || hasParam(params, 'dreamscreengroupid'),
