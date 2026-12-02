@@ -1,0 +1,170 @@
+src/next/state/context.js
+  s_3fae50603aada4::t_e9279ab644b13e 1-12
+src/next/components/SaveNote.jsx
+  s_3fae50603aada4::t_15a87b5111009f 1-20
+scripts/check-size.mjs
+  s_3fae50603aada4::t_d364a99e08219b 1-26
+src/next/state/caps.js
+  s_3fae50603aada4::t_2843540c6b0b6e 1-6,8-13,19-25
+  s_3fae50603aada4::t_68f61ca3035c36 7
+  s_3fae50603aada4::t_6c63931107e733 14-18
+dev/README.md
+  s_3fae50603aada4::t_fb27c03e532bc0 57-82
+vite.next.config.js
+  s_3fae50603aada4::t_0f46412a353284 1-24
+src/next/state/state.test.js
+  s_3fae50603aada4::t_aa883cd4279738 1-107
+src/next/components/Shell.jsx
+  s_3fae50603aada4::t_0c99d7b52306de 24
+  s_3fae50603aada4::t_a48b85a9bf6138 2,4-15,17-18,20-22,25-32,40-45,47-59,62-67
+  s_3fae50603aada4::t_22b3d5c6d6b90d 16,23,46,60
+src/next/components/ParamField.jsx
+  s_3fae50603aada4::t_e0ffc47a059c4b 3-4,6,8,37-39,42,64-65,77-79,93-94
+eslint.config.js
+  s_3fae50603aada4::t_eb5da5d48a0ff5 10,17,29,31
+  s_3fae50603aada4::t_831c9ea3a165d0 32
+  s_3fae50603aada4::t_0394aa2b37bc1f 30
+src/next/pages/TvPage.jsx
+  s_3fae50603aada4::t_413dd89dfdac1c 13-15,36-38,89-91
+  s_3fae50603aada4::t_50221800906aec 1-2,4-12,16-35,39-74,75-78,81-88
+src/next/App.jsx
+  s_3fae50603aada4::t_15110d2a402511 1-6,8-57,59-61,63
+  s_3fae50603aada4::t_22b3d5c6d6b90d 7,58,62
+package.json
+  s_3fae50603aada4::t_221865874c1906 9,12-14,34-35
+  s_3fae50603aada4::t_5afe462a7fb9d9 26
+  s_3fae50603aada4::t_7e0c5164911033 11,15-16
+src/next/components/ConnectForm.jsx
+  s_3fae50603aada4::t_1bd3ba2b309bc0 1-70
+src/next/state/DeviceProvider.jsx
+  s_3fae50603aada4::t_9a988a832bb729 1-173,176-177,179-184,187-197,210-226,231-237
+  s_3fae50603aada4::t_20f689f18befa9 206-209
+next/index.html
+  s_3fae50603aada4::t_f57489f32b5286 1-15
+src/next/main.jsx
+  s_3fae50603aada4::t_fe6cad88766165 1-16
+src/next/pages/DevicePage.jsx
+  s_3fae50603aada4::t_d1e8d0b2344133 1-57,66-67,69-74,76-88
+  s_3fae50603aada4::t_22b3d5c6d6b90d 58,60-65
+src/next/components/Choice.jsx
+  s_3fae50603aada4::t_fe35f7cb7ae53c 1-4,6-7,9-27
+src/next/styles.css
+  s_3fae50603aada4::t_e2eefa39c1918a 1-100,102-227,229-352,467-473,475-479
+  s_3fae50603aada4::t_6661c0295eb6d6 228,362
+  s_3fae50603aada4::t_0706e56ae393a3 389-390
+  s_3fae50603aada4::t_5a9afce0d09bdf 353-361,363-388,391-434
+src/next/api/device.test.js
+  s_3fae50603aada4::t_cab3ecadb20a0e 1-126
+src/next/state/PrefsProvider.jsx
+  s_3fae50603aada4::t_89010b774d229f 1-30
+dev/mock-device.mjs
+  s_3fae50603aada4::t_049fe638e12607 108
+  s_3fae50603aada4::t_941f0b94c747fa 1-7,10-15,17-28,30-31,43-52,60-69,71-73,77-86,93-97,99-100,102-107,109-110,125-149,152,158-161,163-166,176-195,198-202,204-209
+  s_3fae50603aada4::t_c2019e802eeabf 59,87-91
+  s_3fae50603aada4::t_bb9c65e8516ecb 8-9,29,32,41-42,70,92,98,101,112-124,150-151,153,157,167-175,196-197,203
+  s_3fae50603aada4::t_8b9b3ab472543a 33-40
+src/next/lib/throttle.js
+  s_3fae50603aada4::t_ad041de6792a3e 7
+  s_3fae50603aada4::t_05f35f3e7d0ff7 1-6,8-38
+src/next/state/overrides.js
+  s_3fae50603aada4::t_5c9bbb7864e83a 1-47
+src/next/components/Dialog.jsx
+  s_3fae50603aada4::t_2d30dea09f05d3 1-59
+src/next/api/device.js
+  s_3fae50603aada4::t_7bb507bb8090ba 1-49,52-186,204-209
+  s_3fae50603aada4::t_9a63c2e794b091 50-51
+  s_3fae50603aada4::t_a3b4b14a19869c 187-203
+src/next/routes.js
+  s_3fae50603aada4::t_5251419b2051c8 1,3-20
+  s_3fae50603aada4::t_112f16827d2119 21-27
+  s_3fae50603aada4::t_d7408a36a29c34 2
+src/next/params/schema.test.js
+  s_3fae50603aada4::t_16b93c92f0e171 1-5,7-10,12-14,25-28,30,32-66,84-129,131-132
+  s_3fae50603aada4::t_77bdf1cd7034b7 6,31,67-83,130
+src/next/i18n/index.js
+  s_3fae50603aada4::t_c426e0c0d28771 1-24
+src/next/components/OldUiLink.jsx
+  s_3fae50603aada4::t_112f16827d2119 1,4
+  s_3fae50603aada4::t_d0a96b1faa4dd8 2-3,5-15
+test/mock-device.test.js
+  s_3fae50603aada4::t_6f696de1888586 1-54,82-83
+  s_3fae50603aada4::t_c2019e802eeabf 55-81
+.github/workflows/ci.yml
+  s_3fae50603aada4::t_25fa1793cd7ac0 1-26
+  s_3fae50603aada4::t_c99d1b1c528f17 27-28
+src/next/state/storage.js
+  s_3fae50603aada4::t_258a3c8f281876 1-12,14-97
+  s_3fae50603aada4::t_d7408a36a29c34 13,98-109
+test/fixtures/firmware-params.json
+  s_3fae50603aada4::t_f002976d92ff55 1-139,281-282
+package-lock.json
+  s_3fae50603aada4::t_05686cd9bf8cc2 1-18,20-2072,2086-2087,2088-5077,5091-5092,5103-5104,5105-7044
+  s_3fae50603aada4::t_75cf67f64af31a 19,2073-2085,5078-5090,5093-5102
+src/next/components/ModeTiles.jsx
+  s_3fae50603aada4::t_b67dd2fa6fa913 1-20,22-48
+src/next/components/Slider.jsx
+  s_3fae50603aada4::t_f5c53794c01d6c 1-20,22-45,47-95
+src/next/components/TvGlow.jsx
+  s_3fae50603aada4::t_2e360d0b707425 1-45
+src/next/i18n/de.js
+  s_3fae50603aada4::t_dd23310f4fec10 1-178,405
+  s_3fae50603aada4::t_bc55272836bb7e 179-298
+src/next/i18n/en.js
+  s_3fae50603aada4::t_0d132542a9c173 1-178,405
+  s_3fae50603aada4::t_bc55272836bb7e 179-298
+src/next/pages/LightPage.jsx
+  s_3fae50603aada4::t_7be99fbb74b205 1-5,7-13,15-22,24-31,33-55,57-132,134-138,150-157,159-186,188-241,243-266,268-279,281-304
+  s_3fae50603aada4::t_22b3d5c6d6b90d 14,56
+  s_3fae50603aada4::t_4ef4e71e5c14f0 139-148
+  s_3fae50603aada4::t_a62a4b3b7f5eda 149
+src/next/params/schema.js
+  s_3fae50603aada4::t_28a388213a0101 1-14,16-18,26-58,160-168,170-254
+  s_3fae50603aada4::t_a3b4b14a19869c 15,19-25,255-284
+  s_3fae50603aada4::t_77bdf1cd7034b7 59-88,158-159
+vite.config.js
+  s_3fae50603aada4::t_56b5d82bd8a04b 1-33
+src/next/components/Toggle.jsx
+  s_3fae50603aada4::t_bca1b4df4ebf41 1-4,6-7,9-19
+src/next/wizard/steps.js
+  s_3fae50603aada4::t_96d34509bf921c 1-54
+src/next/components/ParamControls.jsx
+  s_3fae50603aada4::t_50221800906aec 1-48
+src/next/components/CornerEditor.jsx
+  s_3fae50603aada4::t_07821f81e22703 1-74,76-133
+src/next/wizard/Wizard.jsx
+  s_3fae50603aada4::t_17c31db1d47902 203
+  s_3fae50603aada4::t_79d538f2007f38 1-202,204-227
+src/next/wizard/steps.test.js
+  s_3fae50603aada4::t_c2019e802eeabf 1-54
+src/next/components/CamDetect.jsx
+  s_3fae50603aada4::t_5cdb557deb2ced 5
+  s_3fae50603aada4::t_ff28d35cbb3927 1-4,6-77,79-91
+src/next/components/LedLayout.jsx
+  s_3fae50603aada4::t_0706e56ae393a3 9-10
+  s_3fae50603aada4::t_5585a083788e87 19,26
+  s_3fae50603aada4::t_927666d1955d94 1-8,11-18,20-25,27-82
+.gitignore
+  s_3fae50603aada4::t_0394aa2b37bc1f 31-32
+e2e/next.spec.js
+  s_3fae50603aada4::t_7e0c5164911033 1-104
+src/next/components/TargetPicker.jsx
+  s_3fae50603aada4::t_72238fca7513fc 1-41
+playwright.config.js
+  s_3fae50603aada4::t_7e0c5164911033 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fc50e05f88164dd79df0bcdf5fc6b435ba43cc0b",
+  "prompts": {},
+  "sessions": {
+    "s_3fae50603aada4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d68d2f4-95c0-4f1b-b3aa-c702f9879a12",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
