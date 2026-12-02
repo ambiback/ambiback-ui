@@ -34,8 +34,9 @@ export default function TvPage() {
   }
 
   return (
-    <div className="page">
+    <div className={`page ${caps.camera ? 'page-cols' : ''}`}>
       <h1>{t('tab.tv')}</h1>
+      <div className={caps.camera ? 'col col-main' : undefined}>
 
       {caps.led && (
         <section className="card" aria-labelledby="leds-h">
@@ -57,6 +58,15 @@ export default function TvPage() {
         </section>
       )}
 
+      {caps.relay && (
+        <section className="card" aria-labelledby="target-h">
+          <h2 id="target-h">{t('target.heading')}</h2>
+          <TargetPicker />
+        </section>
+      )}
+      </div>
+
+      <div className={caps.camera ? 'col col-side' : undefined}>
       {caps.camera && (
         <section className="card" aria-labelledby="cam-h">
           <h2 id="cam-h">{t('cam.title')}</h2>
@@ -72,7 +82,7 @@ export default function TvPage() {
           <h2 id="pic-h">{t('cam.picture')}</h2>
           {has('campreset') && <PresetChoice k="campreset" presets={CAM_WB_PRESETS} labelKey="param.campreset" />}
           {has('camexposurepreset') && (
-            <PresetChoice k="camexposurepreset" presets={advanced ? CAM_EXPOSURE_PRESETS : CAM_EXPOSURE_PRESETS_EASY} labelKey="param.camexposurepreset" />
+            <PresetChoice k="camexposurepreset" presets={advanced ? CAM_EXPOSURE_PRESETS : CAM_EXPOSURE_PRESETS_EASY} labelKey="param.camexposurepreset" hintKey="param.camexposurepreset.hint" />
           )}
           {has('caminnerpreset') && <PresetChoice k="caminnerpreset" presets={CAM_INNER_PRESETS} labelKey="param.caminnerpreset" />}
           {has('camautoonoff') && <BoolParam k="camautoonoff" labelKey="param.camautoonoff" hintKey="param.camautoonoff.hint" />}
@@ -82,14 +92,9 @@ export default function TvPage() {
         </section>
       )}
 
-      {caps.camera && advanced && <CameraTuning />}
+      </div>
 
-      {caps.relay && (
-        <section className="card" aria-labelledby="target-h">
-          <h2 id="target-h">{t('target.heading')}</h2>
-          <TargetPicker />
-        </section>
-      )}
+      {caps.camera && advanced && <CameraTuning />}
 
       {!caps.led && !caps.camera && !caps.relay && <p className="hint">{t('tvpage.nothing')}</p>}
     </div>

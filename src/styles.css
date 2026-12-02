@@ -215,11 +215,11 @@ input[type='range']:disabled { opacity: 0.5; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { position: relative; }
 .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.chip span {
+.chip > span {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px;
   border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-weight: 500;
 }
-.chip.is-on span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.chip.is-on > span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* Save feedback */
@@ -542,4 +542,37 @@ input[type='range']:disabled { opacity: 0.5; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Folded cards, choice lists, two columns ---------- */
+
+.card-fold { padding: 0; }
+.card-fold > summary {
+  position: relative; display: flex; flex-direction: column; gap: 2px;
+  min-height: 44px; padding: 14px 16px 14px 40px; list-style: none; cursor: pointer; border-radius: var(--radius);
+}
+.card-fold > summary::-webkit-details-marker { display: none; }
+.card-fold > summary::before {
+  content: '›'; position: absolute; left: 18px; top: 12px; font-size: 1.25rem; line-height: 1.25;
+  color: var(--accent); transition: transform 0.15s;
+}
+.card-fold[open] > summary::before { transform: rotate(90deg); }
+.card-fold > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.fold-title { font-size: 1.0625rem; font-weight: 650; }
+.card-fold .hint { margin: 0; }
+.fold-body { padding: 0 16px 16px; }
+
+.chips-list { flex-direction: column; flex-wrap: nowrap; }
+.chips-list .chip > span { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 8px 14px; border-radius: 12px; }
+.chip-sub { font-size: 0.8125rem; font-weight: 400; color: var(--text-2); }
+.chip.is-on .chip-sub { color: var(--on-accent); }
+
+@media (min-width: 1100px) {
+  .main { max-width: 1160px; }
+  .page:not(.page-cols) { max-width: 720px; margin: 0 auto; }
+  .page-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+  .page-cols > :not(.col) { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) and (min-height: 960px) {
+  .page-cols > .col-main { position: sticky; top: 76px; }
 }

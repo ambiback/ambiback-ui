@@ -18,8 +18,8 @@ export const PRESET_CUSTOM = 999
 
 // Camera presets (legacy UI order). Easy shows the adaptive TV modes only.
 export const CAM_WB_PRESETS = [1, 2, 3, 4, 5, 6]
-export const CAM_EXPOSURE_PRESETS_EASY = [7, 1, 2, 8]
-export const CAM_EXPOSURE_PRESETS = [7, 1, 2, 8, 6, 3, 4, 5]
+export const CAM_EXPOSURE_PRESETS_EASY = [2, 1, 7, 8]
+export const CAM_EXPOSURE_PRESETS = [2, 1, 7, 8, 6, 3, 4, 5]
 export const CAM_INNER_PRESETS = [1, 2, 3, 4, 5]
 export const CAM_AUTO_OFF_DELAYS = [5, 10, 15, 20, 30, 60, 120]
 

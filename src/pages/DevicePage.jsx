@@ -7,7 +7,7 @@ import TextField from '../components/TextField.jsx'
 import { hostOf } from '../api/device.js'
 import { paramDef, visibleParams } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
-import { KEYS, read, write } from '../state/storage.js'
+import { getClaimKey, KEYS, read, write } from '../state/storage.js'
 
 function signalWord(rssi, t) {
   const n = Number(rssi)
@@ -86,10 +86,11 @@ export default function DevicePage() {
   const pollId = useId()
   const [poll, setPoll] = useState(() => read(KEYS.poll, '5'))
   const has = (k) => params && Object.prototype.hasOwnProperty.call(params, k)
+  // Easy shows the device key only when one is stored; a claimed device asks for it when needed.
+  const hasKey = Boolean(getClaimKey(base || window.location.origin))
 
   const rows = []
   if (params) {
-    rows.push([t('device.firmware'), params.deviceversion])
     rows.push([t('device.address'), params.deviceip || (base ? hostOf(base) : '')])
     if (status && status.wifinetwork) {
       const word = signalWord(status.wifirssi, t)
@@ -135,6 +136,10 @@ export default function DevicePage() {
       {params && (
         <section className="card" aria-labelledby="act-h">
           <h2 id="act-h">{t('device.actions')}</h2>
+          <div className="field" data-param="wizard">
+            <a className="btn" href="#/wizard">{t('wiz.again')}</a>
+            <p className="hint">{t('wiz.again.text')}</p>
+          </div>
           <ConfirmAction
             k="reboot"
             label={t('reboot.button')}
@@ -143,11 +148,7 @@ export default function DevicePage() {
             confirm={t('reboot.button')}
             run={(c) => c.reboot()}
           />
-          <DeviceKey />
-          <div className="field" data-param="wizard">
-            <a className="btn" href="#/wizard">{t('wiz.again')}</a>
-            <p className="hint">{t('wiz.again.text')}</p>
-          </div>
+          {(advanced || hasKey) && <DeviceKey />}
         </section>
       )}
 
