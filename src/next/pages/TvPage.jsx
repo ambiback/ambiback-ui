@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import CamDetect from '../components/CamDetect.jsx'
+import CameraTuning from '../components/CameraTuning.jsx'
 import CornerEditor from '../components/CornerEditor.jsx'
 import LedLayout from '../components/LedLayout.jsx'
 import ParamField from '../components/ParamField.jsx'
@@ -71,10 +72,11 @@ export default function TvPage() {
           {has('camautoonoff') && <BoolParam k="camautoonoff" labelKey="param.camautoonoff" hintKey="param.camautoonoff.hint" />}
           <Advanced titleKey="section.camera.advanced">
             {has('camautoonoffdelay') && <ParamField def={paramDef('camautoonoffdelay')} />}
-            <p className="hint">{t('cam.moreLater')}</p>
           </Advanced>
         </section>
       )}
+
+      {caps.camera && advanced && <CameraTuning />}
 
       {caps.relay && (
         <section className="card" aria-labelledby="target-h">

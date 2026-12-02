@@ -2,10 +2,10 @@ import { useId } from 'react'
 import SaveNote from './SaveNote.jsx'
 
 /** On/off switch with a real label. */
-export default function Toggle({ label, hint, checked, onChange, saveKey, disabled = false }) {
+export default function Toggle({ label, hint, checked, onChange, saveKey, disabled = false, param }) {
   const id = useId()
   return (
-    <div className="field">
+    <div className="field" data-param={param || saveKey}>
       <div className="switch-row">
         <label htmlFor={id}>
           {label}

@@ -18,6 +18,7 @@ export default function Slider({
   showNumber = false,
   hint,
   disabled = false,
+  param,
 }) {
   const id = useId()
   const [local, setLocal] = useState(null)
@@ -42,7 +43,7 @@ export default function Slider({
   }
 
   return (
-    <div className="field">
+    <div className="field" data-param={param || saveKey}>
       <div className="field-head">
         <label htmlFor={id}>{label}</label>
         {saveKey && <SaveNote k={saveKey} />}

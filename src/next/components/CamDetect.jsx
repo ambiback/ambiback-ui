@@ -75,7 +75,7 @@ export default function CamDetect({ onDone }) {
   const busy = run && run.state === DETECT.RUNNING
 
   return (
-    <div className="detect">
+    <div className="detect" data-param="camdetect">
       <button type="button" className="btn btn-primary" onClick={start} disabled={busy || supported === null}>
         {busy ? t('detect.running') : t('detect.start')}
       </button>

@@ -3,6 +3,7 @@ import Choice from '../components/Choice.jsx'
 import Dialog from '../components/Dialog.jsx'
 import ModeTiles from '../components/ModeTiles.jsx'
 import ParamField from '../components/ParamField.jsx'
+import ResetButton from '../components/ResetButton.jsx'
 import SaveNote from '../components/SaveNote.jsx'
 import Slider from '../components/Slider.jsx'
 import TvGlow from '../components/TvGlow.jsx'
@@ -19,7 +20,7 @@ function sceneGradient(colors) {
   return colors ? `linear-gradient(90deg, ${colors.join(', ')})` : undefined
 }
 
-function Advanced({ section, titleKey, children }) {
+function Advanced({ section, titleKey, reset, children }) {
   const { advanced, t } = usePrefs()
   if (!advanced) return null
   return (
@@ -28,6 +29,7 @@ function Advanced({ section, titleKey, children }) {
       <div className="advanced-body">
         {children ?? null}
         {section && <SectionParams section={section} />}
+        {reset && <ResetButton id={reset} />}
       </div>
     </details>
   )
@@ -128,7 +130,7 @@ export default function LightPage() {
             onSend={(pct) => api.setParam(brightnessDef, fromPercent(pct))}
             saveKey="brightness"
           />
-          <Advanced section="brightness" titleKey="section.brightness.advanced">
+          <Advanced section="brightness" titleKey="section.brightness.advanced" reset="light:brightness">
             <ParamField def={brightnessDef} />
           </Advanced>
         </section>
@@ -153,7 +155,7 @@ export default function LightPage() {
           </div>
 
           <h3 className="sub-h">{t('ambient.colors')}</h3>
-          <div className="swatches" role="group" aria-label={t('ambient.colors')}>
+          <div className="swatches" role="group" aria-label={t('ambient.colors')} data-param="ambientcolor">
             {SWATCHES.map((s) => {
               const on = mode === MODE.AMBIENT && preset === 0 && lastColor === s.hex
               return (
@@ -182,7 +184,7 @@ export default function LightPage() {
           {caps.scenes && (
             <>
               <h3 className="sub-h">{t('ambient.scenes')}</h3>
-              <div className="scenes" role="group" aria-label={t('ambient.scenes')}>
+              <div className="scenes" role="group" aria-label={t('ambient.scenes')} data-param="ambientscenes">
                 {SCENES.filter((s) => s.value > 0).map((s) => {
                   const on = mode === MODE.AMBIENT && preset === s.value
                   return (
@@ -237,7 +239,7 @@ export default function LightPage() {
                   saveKey={intensityDef.key}
                 />
               )}
-              <Advanced titleKey="section.ambient.advanced">
+              <Advanced titleKey="section.ambient.advanced" reset="light:ambient">
                 {has(health ? 'ambientintensity' : 'ambienthealthintensity') && (
                   <ParamField def={paramDef(health ? 'ambientintensity' : 'ambienthealthintensity')} />
                 )}
@@ -262,7 +264,7 @@ export default function LightPage() {
               saveKey="colorpreset"
             />
           )}
-          <Advanced section="colors" titleKey="section.colors.advanced">
+          <Advanced section="colors" titleKey="section.colors.advanced" reset="light:colors">
             <p className="hint">{t('customHint')}</p>
           </Advanced>
           {has('motionpreset') && (
@@ -275,7 +277,7 @@ export default function LightPage() {
               saveKey="motionpreset"
             />
           )}
-          <Advanced section="motion" titleKey="section.motion.advanced">
+          <Advanced section="motion" titleKey="section.motion.advanced" reset="light:motion">
             <p className="hint">{t('customHint')}</p>
           </Advanced>
         </section>

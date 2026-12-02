@@ -8,15 +8,25 @@ import { availableModes, clampParam, decodeDirection, encodeDirection, MODE, par
 describe('parameter list', () => {
   it('only uses parameter names the firmware reports', () => {
     const known = new Set(firmware.names)
-    const unknown = PARAMS.map((p) => p.key).filter((k) => !known.has(k))
+    const unknown = PARAMS.filter((p) => !p.writeOnly && p.source !== 'status').map((p) => p.key).filter((k) => !known.has(k))
     expect(unknown).toEqual([])
+  })
+
+  it('only writes with names the firmware accepts', () => {
+    const writes = new Set(firmware.writes)
+    expect(PARAMS.map((p) => p.write).filter((w) => !writes.has(w))).toEqual([])
+  })
+
+  it('covers every camera value the firmware reports', () => {
+    const keys = new Set(PARAMS.map((p) => p.key))
+    expect(firmware.names.filter((n) => n.startsWith('cam') && !keys.has(n))).toEqual([])
   })
 
   it('has unique keys and complete entries', () => {
     const keys = PARAMS.map((p) => p.key)
     expect(new Set(keys).size).toBe(keys.length)
     for (const p of PARAMS) {
-      expect(p.write, p.key).toMatch(/^set[a-z]+$/)
+      expect(p.write, p.key).toMatch(/^set[a-z0-9]+$/)
       expect(['easy', 'advanced'], p.key).toContain(p.level)
       expect(['range', 'select', 'bool', 'text'], p.key).toContain(p.type)
       if (p.type === 'range') {

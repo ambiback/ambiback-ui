@@ -56,7 +56,7 @@ export default function DevicePage() {
       )}
 
       {params && (
-        <section className="card" aria-labelledby="wiz-h">
+        <section className="card" aria-labelledby="wiz-h" data-param="wizard">
           <h2 id="wiz-h">{t('wiz.invite.title')}</h2>
           <p className="hint">{t('wiz.again.text')}</p>
           <a className="btn" href="#/wizard">{t('wiz.again')}</a>
@@ -65,14 +65,14 @@ export default function DevicePage() {
 
       <section className="card" aria-labelledby="view-h">
         <h2 id="view-h">{t('settings.title')}</h2>
-        <div className="field switch-row">
+        <div className="field switch-row" data-param="advanced">
           <label htmlFor={advId}>
             {t('settings.advanced')}
             <span className="hint">{t('settings.advanced.hint')}</span>
           </label>
           <input id={advId} type="checkbox" role="switch" className="switch" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} />
         </div>
-        <div className="field">
+        <div className="field" data-param="lang">
           <label htmlFor={langId}>{t('settings.language')}</label>
           <select id={langId} value={langChoice} onChange={(e) => setLang(e.target.value)}>
             <option value="auto">{t('lang.auto')}</option>

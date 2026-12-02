@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { hostOf } from '../api/device.js'
+import SearchDialog from './SearchDialog.jsx'
 import { useDevice, usePrefs } from '../state/context.js'
 
 const TABS = [
@@ -14,6 +16,7 @@ function connText(conn, t) {
 export default function Shell({ route, hideNav = false, children }) {
   const { conn, status, params, base, target } = useDevice()
   const { t } = usePrefs()
+  const [searching, setSearching] = useState(false)
   const name = (status && status.devicename) || (params && params.devicename) || (target && !target.sameOrigin ? hostOf(base) : '') || t('app.title')
 
   return (
@@ -27,6 +30,13 @@ export default function Shell({ route, hideNav = false, children }) {
             {connText(conn, t)}
           </span>
         </div>
+        {params && (
+          <button type="button" className="topbar-switch" aria-label={t('search.title')} onClick={() => setSearching(true)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" />
+            </svg>
+          </button>
+        )}
         <a className="topbar-switch" href="#/device" aria-label={t('device.change')}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M7 7h11l-3-3M17 17H6l3 3" />
@@ -48,6 +58,7 @@ export default function Shell({ route, hideNav = false, children }) {
         ))}
       </nav>
       )}
+      {searching && <SearchDialog onClose={() => setSearching(false)} />}
       <main id="main" className="main" tabIndex={-1}>
         {children}
       </main>

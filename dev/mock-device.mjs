@@ -13,6 +13,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PARAMS } from '../src/next/params/schema.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
@@ -49,6 +50,12 @@ const DEFAULTS = {
   brightnesspreset: '3', colorvaluegain: '100', brightness: '255', minimumluminosity: '0', restorelastledmode: '0',
   ambientpreset: '0', ambientspeed: '5', ambientintensity: '80', ambienthealthintensity: '80',
   cammode: '2', camresolution: '4', camdetaillevel: '15', campreset: '3', camexposurepreset: '2', caminnerpreset: '3',
+  caminnerhori: '0.15', caminnervert: '0.15',
+  camcolorcorred: '100', camcolorcorgreen: '100', camcolorcorblue: '100', camawhitebalance: '1', camawbgaincontrol: '1', camwbmode: '2',
+  camsmoothmaxframes: '4', camsmoothmaxdiff: '128', camadptexp: '1', camwhiteactthreshold: '200', camwhiteminamount: '10', camaecmaxvalue: '1200', camaecvalue: '300',
+  camadaptivechangepercent: '10', camwhitebeforeactthreshold: '16', camadaptivechangedelay: '100', camadptgainmax: '8', camadptgaindown: '32', camadptgainup: '64',
+  camcoloractivationthreshold: '16', camminpixelamount: '5', camcolorblackthresholdsmoothing: '4', camcolorblackremovethreshold: '16',
+  camwpc: '1', camlenc: '1', camrawgma: '1', camaec: '1', camdcw: '1', camquality: '12', camfreq: '10', camfbcount: '2', camperformance: '5',
   deviceid: 'AB12CD', devicemac: '24:6F:28:AB:12:CD', deviceip: '192.168.1.50', buttonmode: '0', wififailhandling: '0', ambibackrelayto: '', ambibackrelaymode: '1',
 }
 
@@ -64,6 +71,9 @@ const PROTECTED = new Set(['setwififail', 'setrelaymode', 'setrelaytarget', 'set
 const PRESETS = {
   colorpreset: { 1: { colorboost: 0, colorboostmin: 0, colorboostthreshold: 0 }, 2: { colorboost: 20, colorboostmin: 12, colorboostthreshold: 8 }, 3: { colorboost: 50, colorboostmin: 16, colorboostthreshold: 8 }, 4: { colorboost: 100, colorboostmin: 16, colorboostthreshold: 8 } },
   brightnesspreset: { 1: { brightness: 255, colorvaluegain: 50 }, 2: { brightness: 255, colorvaluegain: 75 }, 3: { brightness: 255, colorvaluegain: 100 }, 4: { brightness: 255, colorvaluegain: 150 }, 5: { brightness: 255, colorvaluegain: 200 }, 6: { brightness: 255, colorvaluegain: 500 } },
+  caminnerpreset: { 1: { caminnerhori: '0.08', caminnervert: '0.08' }, 2: { caminnerhori: '0.12', caminnervert: '0.12' }, 3: { caminnerhori: '0.15', caminnervert: '0.15' }, 4: { caminnerhori: '0.2', caminnervert: '0.2' }, 5: { caminnerhori: '0.3', caminnervert: '0.3' } },
+  campreset: {},
+  camexposurepreset: {},
   motionpreset: { 1: { framesmoothing: 0, framelength: 10, framedelay: 10 }, 2: { framesmoothing: 1, framelength: 10, framedelay: 40 }, 3: { framesmoothing: 2, framelength: 10, framedelay: 50 }, 4: { framesmoothing: 2, framelength: 10, framedelay: 60 }, 5: { framesmoothing: 3, framelength: 10, framedelay: 70 } },
 }
 
@@ -98,7 +108,7 @@ export function createMock(profile, peers = []) {
       if (u.pathname.startsWith('/set')) log.push(u.pathname + u.search)
       switch (u.pathname) {
         case '/getparamatersasjson': return json(P)
-        case '/getstatusasjson': return json({ devicename: P.devicename, deviceip: P.deviceip, modestatus: P.ledmode, wifinetwork: 'Heimnetz', wifirssi: '-58', ledfps: '25', freeheap: '91000' })
+        case '/getstatusasjson': return json({ devicename: P.devicename, deviceip: P.deviceip, modestatus: P.ledmode, wifinetwork: 'Heimnetz', wifirssi: '-58', ledfps: '25', freeheap: '91000', ...(profile.noCam ? {} : { camfps: '25', camagcgain: '3', camaecvalue: P.camaecvalue }) })
         case '/discover': return json(peers.filter((d) => d.DeviceMAC !== P.devicemac))
         case '/cam.jpg':
           if (profile.noCam) break
@@ -141,13 +151,15 @@ export function createMock(profile, peers = []) {
             return res.end(JSON.stringify({ success: '0', status: 0, error: 'device_claimed', message: 'Device key required' }))
           }
           const ALIAS = { relaytarget: 'ambibackrelayto', relaymode: 'ambibackrelaymode', relaytodirect: 'ambibackrelaydirect', topbrightness: 'sidetopbrightness', rightbrightness: 'siderightbrightness', bottombrightness: 'sidebottombrightness', leftbrightness: 'sideleftbrightness', wififail: 'wififailhandling' }
-          const real = ALIAS[key] || key
+          const fromSchema = PARAMS.find((p) => p.write === param)
+          const real = ALIAS[key] || (fromSchema && fromSchema.key) || key
+          if (fromSchema && fromSchema.writeOnly) return text(`/setparam: Changed ${param} to ${v}`)
           if (!(real in P)) return text(`/setparam: ERROR, unknown parameter ${param}`)
           const r = RANGES[key]
           const n = Number(v)
           if (r && !(n >= r[0] && n <= r[1])) return text('/setparam: ERROR, invalid value')
           if (key === 'framedelay' && n < Number(P.framelength)) return text(`/setparam: ERROR, invalid value ${v}`)
-          P[real] = String(v)
+          P[real] = fromSchema && fromSchema.scale ? String(Number(v) / fromSchema.scale) : String(v)
           return text(`/setparam: Successfully set new value ${v}`)
         }
         case '/camdetect':
