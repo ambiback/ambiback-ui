@@ -585,4 +585,5 @@ export default {
   'fold.ambient.hint': 'Eine Farbe oder Szene antippen schaltet auf Ambient.',
   'fold.colors.hint': 'Wirkt auf das Bild von Kamera und Video.',
   'param.camexposurepreset.hint': 'Standard passt für die meisten Fernseher. Die Linsenkorrektur hellt die Bildecken auf, Gamma verändert, wie hell die mittleren Töne werden.',
+  'wiz.again.textNoCam': 'Führt noch einmal durch Name, LEDs und Farbtest.',
 }

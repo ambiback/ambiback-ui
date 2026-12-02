@@ -138,7 +138,7 @@ export default function DevicePage() {
           <h2 id="act-h">{t('device.actions')}</h2>
           <div className="field" data-param="wizard">
             <a className="btn" href="#/wizard">{t('wiz.again')}</a>
-            <p className="hint">{t('wiz.again.text')}</p>
+            <p className="hint">{t(caps.camera ? 'wiz.again.text' : 'wiz.again.textNoCam')}</p>
           </div>
           <ConfirmAction
             k="reboot"

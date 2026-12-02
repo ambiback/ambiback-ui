@@ -585,4 +585,5 @@ export default {
   'fold.ambient.hint': 'Tapping a colour or scene switches to Ambient.',
   'fold.colors.hint': 'Applies to the picture from camera and video.',
   'param.camexposurepreset.hint': 'Standard suits most TVs. Lens correction brightens the picture corners, gamma changes how bright the mid tones get.',
+  'wiz.again.textNoCam': 'Goes through name, LEDs and colour test again.',
 }
