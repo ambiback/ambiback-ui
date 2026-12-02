@@ -8,11 +8,12 @@
     "dev": "vite",
     "build": "vite build && vite build -c vite.next.config.js",
     "lint": "eslint .",
-    "lint:next": "eslint src/next dev test vite.next.config.js scripts",
+    "lint:next": "eslint src/next dev test e2e vite.next.config.js playwright.config.js scripts",
     "test": "vitest run -c vite.next.config.js",
     "size:next": "node scripts/check-size.mjs",
     "preview": "vite preview",
-    "mock": "node dev/mock-device.mjs"
+    "mock": "node dev/mock-device.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "react": "^19.2.0",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.64.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",

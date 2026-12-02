@@ -10,6 +10,7 @@ export const KEYS = {
   lang: 'ambiback.next.lang',
   pulseNotice: 'ambiback.next.pulseNoticeSeen',
   lastColor: 'ambiback.next.lastColor',
+  wizard: 'ambiback.next.wizard',
 }
 
 const RECENT_MAX = 10
@@ -93,4 +94,16 @@ export function resolveStartDevice({ search = '', stored = '', hostname = '', pr
   const hostedPages = /\.github\.io$/i.test(hostname)
   if (!hostedPages && /^https?:$/.test(protocol)) return { base: '', sameOrigin: true }
   return null
+}
+
+/** Setup wizard state per device: '' (never), 'done' or 'skipped'. */
+export function getWizardState(baseUrl) {
+  const map = readJson(KEYS.wizard, {})
+  return (map && map[baseUrl || 'same-origin']) || ''
+}
+
+export function setWizardState(baseUrl, state) {
+  const map = readJson(KEYS.wizard, {}) || {}
+  map[baseUrl || 'same-origin'] = state
+  writeJson(KEYS.wizard, map)
 }

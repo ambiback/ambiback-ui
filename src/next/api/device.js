@@ -184,6 +184,23 @@ export function createDeviceClient({
     setMode: (mode) => mergedWrite('mode', (v) => `/setcolormode?mode=${enc(v)}`, mode),
     /** hex: 'RRGGBB'. The firmware expects WWRRGGBB; the old UI sends FF for W. */
     setColor: (hex) => mergedWrite('color', (v) => `/setcolor?color=FF${enc(v.replace('#', '').toUpperCase())}`, hex),
+    /** URL of a fresh camera picture. */
+    camUrl: (stamp = Date.now()) => url(`/cam.jpg?ts=${stamp}`),
+    /** point 1-4 (TL, TR, BL, BR), left/top in % */
+    setCameraPoint: (point, left, top) =>
+      mergedWrite(`cp:${point}`, (v) => `/setcamerapoint?point=${point}&left=${enc(v[0])}&top=${enc(v[1])}`, [left, top]),
+    /** TV corner detection. Resolves { state, message }, or null when the firmware has no /camdetect. */
+    camDetect: (start = false) =>
+      schedule(async () => {
+        try {
+          return await rawRequest(start ? '/camdetect?start=1' : '/camdetect', 'json')
+        } catch (err) {
+          if (err.kind === 'http' && /404/.test(err.message)) return null
+          throw err
+        }
+      }),
+    /** Other AmbiBack devices this device knows (UDP discovery). */
+    discover: () => request('/discover', 'json').then((list) => (Array.isArray(list) ? list : [])),
     close() {
       closed = true
       queue.length = 0

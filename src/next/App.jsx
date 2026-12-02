@@ -4,6 +4,7 @@ import Shell from './components/Shell.jsx'
 import DevicePage from './pages/DevicePage.jsx'
 import LightPage from './pages/LightPage.jsx'
 import TvPage from './pages/TvPage.jsx'
+import Wizard from './wizard/Wizard.jsx'
 import { routeFromHash } from './routes.js'
 import { useDevice, usePrefs } from './state/context.js'
 
@@ -54,8 +55,9 @@ export default function App() {
   let page
   if (route === 'device') page = <DevicePage />
   else if (!params) page = <Waiting />
+  else if (route === 'wizard') page = <Wizard />
   else if (route === 'tv') page = <TvPage />
   else page = <LightPage />
 
-  return <Shell route={route}>{page}</Shell>
+  return <Shell route={route} hideNav={route === 'wizard' && !!params}>{page}</Shell>
 }

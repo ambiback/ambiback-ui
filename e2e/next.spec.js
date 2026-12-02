@@ -1,0 +1,104 @@
+import { expect, test } from '@playwright/test'
+
+const URL = (port, hash = 'light') => `http://127.0.0.1:${port}/next/#/${hash}`
+const params = (page) => page.evaluate(() => fetch('/getparamatersasjson').then((r) => r.json()))
+
+test.beforeEach(async ({ page }) => {
+  // Every test starts in a clean browser: the wizard has not run, no pulse notice seen.
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('e2e')) {
+      localStorage.clear()
+      sessionStorage.setItem('e2e', '1')
+    }
+  })
+})
+
+test('Ambient works on a camera device', async ({ page }) => {
+  await page.goto(URL(8088))
+  await page.getByRole('button', { name: /Ambient/ }).click()
+  await expect(page.getByRole('button', { name: /Ambient/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Feuer' }).click()
+  await expect.poll(async () => (await params(page)).ambientpreset).toBe('1')
+  expect((await params(page)).ledmode).toBe('2')
+})
+
+test('old routes lead to the new pages', async ({ page }) => {
+  await page.goto('http://127.0.0.1:8088/next/#/camera')
+  await expect(page).toHaveURL(/#\/tv$/)
+  await expect(page.getByRole('heading', { name: 'Fernseher', level: 1 })).toBeVisible()
+})
+
+test('mode and brightness are visible without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto(URL(8088))
+  await expect(page.getByRole('button', { name: /Kamera/ })).toBeInViewport()
+  await expect(page.getByRole('slider', { name: 'Helligkeit' })).toBeInViewport()
+})
+
+test('no horizontal scrolling at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  for (const hash of ['light', 'tv', 'device', 'wizard']) {
+    await page.goto(URL(8088, hash))
+    await page.waitForTimeout(300)
+    const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+    expect(sw, hash).toBeLessThanOrEqual(cw)
+  }
+})
+
+async function runWizard(page, port, { camera, detect }) {
+  await page.goto(URL(port))
+  await page.getByRole('link', { name: 'Einrichtung starten' }).click()
+  await expect(page.getByRole('heading', { name: 'Name' })).toBeVisible()
+  await page.getByRole('button', { name: 'Weiter' }).click()
+  await expect(page.getByRole('heading', { name: 'LEDs' })).toBeVisible()
+  await page.getByRole('button', { name: 'Weiter' }).click()
+  if (camera) {
+    await expect(page.getByRole('heading', { name: 'Kamera' })).toBeVisible()
+    if (detect === 'ok') {
+      await page.getByRole('button', { name: 'Ecken automatisch finden' }).click()
+      await expect(page.getByText('Ecken gefunden')).toBeVisible({ timeout: 10000 })
+    } else if (detect === 'fail') {
+      await page.getByRole('button', { name: 'Ecken automatisch finden' }).click()
+      await expect(page.getByText('Die Ecken wurden nicht gefunden')).toBeVisible({ timeout: 10000 })
+    } else if (detect === 'missing') {
+      await expect(page.getByText('braucht eine neuere Firmware')).toBeVisible()
+    }
+    await page.getByRole('button', { name: 'Weiter' }).click()
+  }
+  await expect(page.getByRole('heading', { name: 'Ziel' })).toBeVisible()
+  await page.getByRole('button', { name: 'Weiter' }).click()
+  await expect(page.getByRole('heading', { name: 'Farbtest' })).toBeVisible()
+  await page.getByRole('button', { name: 'Rot' }).click()
+  await page.getByRole('button', { name: 'Weiter' }).click()
+  await expect(page.getByRole('heading', { name: 'Eingerichtet' })).toBeVisible()
+  await page.getByRole('button', { name: 'Fertig' }).click()
+  await expect(page).toHaveURL(/#\/light$/)
+  await expect(page.getByRole('link', { name: 'Einrichtung starten' })).toHaveCount(0)
+}
+
+test('wizard with camera and detection', async ({ page }) => {
+  await runWizard(page, 8088, { camera: true, detect: 'ok' })
+  expect((await params(page)).camerapoint[0]).toEqual({ x: '19', y: '23' })
+})
+
+test('wizard without camera', async ({ page }) => {
+  await runWizard(page, 8089, { camera: false })
+})
+
+test('wizard when detection fails', async ({ page }) => {
+  await runWizard(page, 8094, { camera: true, detect: 'fail' })
+})
+
+test('wizard on firmware without /camdetect', async ({ page }) => {
+  await runWizard(page, 8092, { camera: true, detect: 'missing' })
+})
+
+test('the pulse notice comes once', async ({ page }) => {
+  await page.goto(URL(8089))
+  await page.getByRole('button', { name: '40 Hz Blau' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.getByRole('button', { name: 'Szene starten' }).click()
+  await page.getByRole('button', { name: '34 Hz Rot' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect.poll(async () => (await params(page)).ambientpreset).toBe('14')
+})

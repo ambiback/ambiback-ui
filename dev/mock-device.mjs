@@ -5,7 +5,8 @@
 //   node dev/mock-device.mjs led 9000   one profile on one port
 //
 // Profiles: cam, led, bridge, claimed (device key "test-key"),
-// old (firmware without /camdetect), slow (1.5 s per answer).
+// old (firmware without /camdetect), slow (1.5 s per answer),
+// camfail (corner detection fails).
 // Every mock also serves ./dist, so http://127.0.0.1:8088/next/ is the new
 // UI talking to that mock from the same origin.
 import fs from 'node:fs'
@@ -24,7 +25,19 @@ const PROFILES = {
   claimed: { port: 8091, type: 'AmbiBack.Controller CAM', name: 'Gekoppelt', mode: '3', claimKey: 'test-key' },
   old: { port: 8092, type: 'AmbiBack.Controller CAM', name: 'Alte Firmware', mode: '3', version: '0.5.231', noCamdetect: true },
   slow: { port: 8093, type: 'AmbiBack.Controller CAM', name: 'Langsam', mode: '3', delay: 1500 },
+  camfail: { port: 8094, type: 'AmbiBack.Controller CAM', name: 'Erkennung scheitert', mode: '3', detectFails: true },
 }
+
+// A drawn camera picture: a TV in a room, slightly skewed like a real camera view.
+const CAM_SVG = [
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">',
+  '<rect width="320" height="240" fill="#6b625a"/><rect y="170" width="320" height="70" fill="#4a4038"/>',
+  '<polygon points="58,52 262,46 268,190 52,196" fill="#111"/>',
+  '<polygon points="66,60 254,55 259,182 61,187" fill="#2b5f9e"/>',
+  '<circle cx="200" cy="100" r="26" fill="#f2c14e"/><polygon points="61,187 140,120 200,160 259,182" fill="#3c8d4f"/>',
+  '</svg>',
+].join('')
+const DETECTED = { 0: { x: '19', y: '23' }, 1: { x: '81', y: '20' }, 2: { x: '17', y: '80' }, 3: { x: '83', y: '78' } }
 
 const DEFAULTS = {
   deviceversion: '0.5.240', vertical: '18', horizontal: '32', direction: '1',
@@ -36,7 +49,7 @@ const DEFAULTS = {
   brightnesspreset: '3', colorvaluegain: '100', brightness: '255', minimumluminosity: '0', restorelastledmode: '0',
   ambientpreset: '0', ambientspeed: '5', ambientintensity: '80', ambienthealthintensity: '80',
   cammode: '2', camresolution: '4', camdetaillevel: '15', campreset: '3', camexposurepreset: '2', caminnerpreset: '3',
-  deviceid: 'AB12CD', devicemac: '24:6F:28:AB:12:CD', deviceip: '192.168.1.50', buttonmode: '0', wififailhandling: '0',
+  deviceid: 'AB12CD', devicemac: '24:6F:28:AB:12:CD', deviceip: '192.168.1.50', buttonmode: '0', wififailhandling: '0', ambibackrelayto: '', ambibackrelaymode: '1',
 }
 
 // Firmware ranges for the Light page (ambiwebserver_api.cpp).
@@ -47,7 +60,7 @@ const RANGES = {
   ambientpreset: [0, 15], ambientspeed: [1, 10], ambientintensity: [1, 100], ambienthealthintensity: [1, 100],
   framesmoothing: [0, 8], framelength: [10, 100], framedelay: [10, 500],
 }
-const PROTECTED = new Set(['setwififail', 'setrelaymode', 'setdebugserial', 'setdebugsyslog', 'setwifiapenable'])
+const PROTECTED = new Set(['setwififail', 'setrelaymode', 'setrelaytarget', 'setrelaytodirect', 'setdebugserial', 'setdebugsyslog', 'setwifiapenable', 'setprovisioningenable', 'sethuebridgeip'])
 const PRESETS = {
   colorpreset: { 1: { colorboost: 0, colorboostmin: 0, colorboostthreshold: 0 }, 2: { colorboost: 20, colorboostmin: 12, colorboostthreshold: 8 }, 3: { colorboost: 50, colorboostmin: 16, colorboostthreshold: 8 }, 4: { colorboost: 100, colorboostmin: 16, colorboostthreshold: 8 } },
   brightnesspreset: { 1: { brightness: 255, colorvaluegain: 50 }, 2: { brightness: 255, colorvaluegain: 75 }, 3: { brightness: 255, colorvaluegain: 100 }, 4: { brightness: 255, colorvaluegain: 150 }, 5: { brightness: 255, colorvaluegain: 200 }, 6: { brightness: 255, colorvaluegain: 500 } },
@@ -61,15 +74,21 @@ export function makeParams(profile) {
   p.devicename = profile.name
   p.ledmode = profile.mode
   if (profile.version) p.deviceversion = profile.version
-  if (profile.noCam) for (const k of Object.keys(p)) if (/^cam/.test(k)) delete p[k]
+  if (profile.noCam) {
+    for (const k of Object.keys(p)) if (/^cam/.test(k)) delete p[k]
+  } else {
+    p.camerapoint = { 0: { x: '15', y: '20' }, 1: { x: '85', y: '18' }, 2: { x: '12', y: '82' }, 3: { x: '88', y: '84' } }
+  }
+  p.devicemac = profile.mac || `24:6F:28:00:00:${String(profile.port % 100).padStart(2, '0')}`
   return p
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' }
 
-export function createMock(profile) {
+export function createMock(profile, peers = []) {
   const P = makeParams(profile)
   const log = []
+  let detect = { state: 0, message: '', polls: 0 }
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://mock')
     const head = (type) => ({ 'content-type': type, 'access-control-allow-origin': '*', 'cache-control': 'no-store' })
@@ -80,7 +99,19 @@ export function createMock(profile) {
       switch (u.pathname) {
         case '/getparamatersasjson': return json(P)
         case '/getstatusasjson': return json({ devicename: P.devicename, deviceip: P.deviceip, modestatus: P.ledmode, wifinetwork: 'Heimnetz', wifirssi: '-58', ledfps: '25', freeheap: '91000' })
-        case '/discover': return json([])
+        case '/discover': return json(peers.filter((d) => d.DeviceMAC !== P.devicemac))
+        case '/cam.jpg':
+          if (profile.noCam) break
+          res.writeHead(200, head('image/svg+xml'))
+          return res.end(CAM_SVG)
+        case '/setcamerapoint': {
+          const point = Number(u.searchParams.get('point'))
+          const left = Number(u.searchParams.get('left'))
+          const top = Number(u.searchParams.get('top'))
+          if (!P.camerapoint || !(point >= 1 && point <= 4 && left >= 0 && left <= 100 && top >= 0 && top <= 100)) return text('ERROR, invalid values')
+          P.camerapoint[point - 1] = { x: String(left), y: String(top) }
+          return text(`Successfully set point ${point} to x ${left} y ${top} `)
+        }
         case '/setcolormode': {
           const m = Number(u.searchParams.get('mode'))
           if (!(m >= 0 && m <= 5)) return text('/setcolormode: ERROR, invalid MODE.')
@@ -106,19 +137,30 @@ export function createMock(profile) {
           const key = param.replace(/^set/, '')
           const v = u.searchParams.get('value')
           if (profile.claimKey && PROTECTED.has(param) && u.searchParams.get('claimkey') !== profile.claimKey) {
-            return text('/setparam: ERROR, device is claimed, claimkey missing or wrong')
+            res.writeHead(403, head('application/json'))
+            return res.end(JSON.stringify({ success: '0', status: 0, error: 'device_claimed', message: 'Device key required' }))
           }
-          if (!(key in P)) return text(`/setparam: ERROR, unknown parameter ${param}`)
+          const ALIAS = { relaytarget: 'ambibackrelayto', relaymode: 'ambibackrelaymode', relaytodirect: 'ambibackrelaydirect', topbrightness: 'sidetopbrightness', rightbrightness: 'siderightbrightness', bottombrightness: 'sidebottombrightness', leftbrightness: 'sideleftbrightness', wififail: 'wififailhandling' }
+          const real = ALIAS[key] || key
+          if (!(real in P)) return text(`/setparam: ERROR, unknown parameter ${param}`)
           const r = RANGES[key]
           const n = Number(v)
           if (r && !(n >= r[0] && n <= r[1])) return text('/setparam: ERROR, invalid value')
           if (key === 'framedelay' && n < Number(P.framelength)) return text(`/setparam: ERROR, invalid value ${v}`)
-          P[key] = String(v)
+          P[real] = String(v)
           return text(`/setparam: Successfully set new value ${v}`)
         }
         case '/camdetect':
           if (profile.noCamdetect || profile.noCam) break
-          return json({ state: 0 })
+          if (u.searchParams.has('start')) detect = { state: 1, message: '', polls: 0 }
+          else if (detect.state === 1 && ++detect.polls >= 2) {
+            if (profile.detectFails) detect = { state: 3, message: 'TV edge not found on the left side' }
+            else {
+              P.camerapoint = JSON.parse(JSON.stringify(DETECTED))
+              detect = { state: 2, message: 'TV corners detected' }
+            }
+          }
+          return json({ state: detect.state, message: detect.message })
         default:
       }
       const file = path.join(root, 'dist', decodeURIComponent(u.pathname.endsWith('/') ? `${u.pathname}index.html` : u.pathname))
@@ -139,12 +181,14 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const [only, portArg] = process.argv.slice(2)
   const list = only ? [[only, { ...PROFILES[only], port: Number(portArg) || PROFILES[only]?.port }]] : Object.entries(PROFILES)
+  // Every mock "discovers" the others, like UDP discovery on a real network.
+  const peers = list.map(([, p]) => ({ DeviceName: p.name, DeviceIP: `127.0.0.1:${p.port}`, DeviceMAC: `24:6F:28:00:00:${String(p.port % 100).padStart(2, '0')}`, DeviceVersion: p.version || '0.5.240' }))
   for (const [name, profile] of list) {
     if (!profile || !profile.type) {
       console.error(`Unknown profile ${name}. Use one of: ${Object.keys(PROFILES).join(', ')}`)
       process.exit(1)
     }
-    createMock(profile).server.listen(profile.port, '127.0.0.1', () => {
+    createMock(profile, peers).server.listen(profile.port, '127.0.0.1', () => {
       console.log(`${name.padEnd(8)} http://127.0.0.1:${profile.port}/next/`)
     })
   }

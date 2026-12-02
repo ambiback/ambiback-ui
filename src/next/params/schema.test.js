@@ -3,7 +3,7 @@ import firmware from '../../../test/fixtures/firmware-params.json'
 import de from '../i18n/de.js'
 import en from '../i18n/en.js'
 import { deriveCaps } from '../state/caps.js'
-import { availableModes, clampParam, MODE, paramDef, PARAMS, PRESET_GROUPS, visibleParams } from './schema.js'
+import { availableModes, clampParam, decodeDirection, encodeDirection, MODE, paramDef, PARAMS, PRESET_GROUPS, readCorners, visibleParams } from './schema.js'
 
 describe('parameter list', () => {
   it('only uses parameter names the firmware reports', () => {
@@ -18,6 +18,7 @@ describe('parameter list', () => {
     for (const p of PARAMS) {
       expect(p.write, p.key).toMatch(/^set[a-z]+$/)
       expect(['easy', 'advanced'], p.key).toContain(p.level)
+      expect(['range', 'select', 'bool', 'text'], p.key).toContain(p.type)
       if (p.type === 'range') {
         expect(p.min, p.key).toBeLessThan(p.max)
         expect(p.def, p.key).toBeGreaterThanOrEqual(p.min)
@@ -50,6 +51,23 @@ describe('parameter list', () => {
     expect(clampParam(d, 3)).toBe(10)
     expect(clampParam(d, 999)).toBe(100)
     expect(clampParam(d, 23)).toBe(25)
+  })
+})
+
+describe('LED direction', () => {
+  it('round-trips all eight start corner and direction pairs', () => {
+    for (let d = 1; d <= 8; d++) {
+      const { corner, cw } = decodeDirection(d)
+      expect(encodeDirection(corner, cw)).toBe(d)
+    }
+    expect(decodeDirection(1)).toEqual({ corner: 'br', cw: false })
+    expect(decodeDirection(6)).toEqual({ corner: 'tl', cw: true })
+  })
+
+  it('reads camera corners in firmware order TL, TR, BL, BR', () => {
+    const c = readCorners({ camerapoint: { 0: { x: '10', y: '20' }, 1: { x: '90', y: '20' }, 2: { x: '10', y: '80' }, 3: { x: '90', y: '80' } } })
+    expect(c).toEqual({ tl: { x: 10, y: 20 }, tr: { x: 90, y: 20 }, bl: { x: 10, y: 80 }, br: { x: 90, y: 80 } })
+    expect(readCorners({})).toBeNull()
   })
 })
 
@@ -99,6 +117,6 @@ describe('capabilities and modes', () => {
     const adv = visibleParams({ page: 'light', advanced: true, caps, params: camParams })
     expect(easy.every((p) => p.level === 'easy')).toBe(true)
     expect(adv.length).toBeGreaterThan(easy.length)
-    expect(adv.length).toBe(PARAMS.length)
+    expect(adv.length).toBe(PARAMS.filter((p) => p.page === 'light').length)
   })
 })

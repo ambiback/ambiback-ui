@@ -52,6 +52,32 @@ describe('mock device', () => {
   })
 
   it('rejects protected writes on claimed devices without the key', async () => {
-    await expect(claimed.client.setParam('setwififail', 1)).rejects.toMatchObject({ kind: 'device' })
+    await expect(claimed.client.setParam('setwififail', 1)).rejects.toMatchObject({ kind: 'http', message: 'HTTP 403' })
+  })
+})
+
+describe('camera endpoints', () => {
+  it('moves a corner and detects corners', async () => {
+    await cam.client.setCameraPoint(1, 22, 33)
+    let p = await cam.client.getParams()
+    expect(p.camerapoint[0]).toEqual({ x: '22', y: '33' })
+    expect(await cam.client.camDetect(true)).toMatchObject({ state: 1 })
+    await cam.client.camDetect(false)
+    const done = await cam.client.camDetect(false)
+    expect(done.state).toBe(2)
+    p = await cam.client.getParams()
+    expect(p.camerapoint[0]).toEqual({ x: '19', y: '23' })
+  })
+
+  it('reports a missing /camdetect as null on old firmware', async () => {
+    const old = await start('old')
+    expect(await old.client.camDetect(false)).toBeNull()
+  })
+
+  it('reports a failed detection', async () => {
+    const fail = await start('camfail')
+    await fail.client.camDetect(true)
+    await fail.client.camDetect(false)
+    expect(await fail.client.camDetect(false)).toMatchObject({ state: 3 })
   })
 })

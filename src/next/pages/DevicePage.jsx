@@ -55,6 +55,14 @@ export default function DevicePage() {
         </section>
       )}
 
+      {params && (
+        <section className="card" aria-labelledby="wiz-h">
+          <h2 id="wiz-h">{t('wiz.invite.title')}</h2>
+          <p className="hint">{t('wiz.again.text')}</p>
+          <a className="btn" href="#/wizard">{t('wiz.again')}</a>
+        </section>
+      )}
+
       <section className="card" aria-labelledby="view-h">
         <h2 id="view-h">{t('settings.title')}</h2>
         <div className="field switch-row">

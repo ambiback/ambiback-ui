@@ -28,3 +28,5 @@ dev/nginx.conf
 dev/nginx.pid
 dev/nginx-*.log
 dev/certs/
+test-results/
+playwright-report/
