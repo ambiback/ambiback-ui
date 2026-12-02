@@ -1,0 +1,27 @@
+src/i18n/en.js
+  s_f74d25dd04c23b::t_77acde13cf8bc8 177
+  s_f74d25dd04c23b::t_59bd76ca295d71 176,178
+e2e/next.spec.js
+  s_f74d25dd04c23b::t_acbfe59958da1f 202-215
+src/pages/TvPage.jsx
+  s_f74d25dd04c23b::t_59bd76ca295d71 42-48
+src/i18n/de.js
+  s_f74d25dd04c23b::t_77acde13cf8bc8 177
+  s_f74d25dd04c23b::t_59bd76ca295d71 176,178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f1663e1cfe4d54c766de63848ff303acebea878d",
+  "prompts": {},
+  "sessions": {
+    "s_f74d25dd04c23b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d3d6267d-5241-4d37-9a37-7e5bc2ec3991",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
