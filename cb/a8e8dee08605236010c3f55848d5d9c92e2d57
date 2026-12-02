@@ -1,0 +1,26 @@
+src/i18n/de.js
+  s_3fae50603aada4::t_955b8501df8ae1 588
+src/i18n/en.js
+  s_3fae50603aada4::t_955b8501df8ae1 588
+src/pages/DevicePage.jsx
+  s_3fae50603aada4::t_955b8501df8ae1 141
+e2e/next.spec.js
+  s_3fae50603aada4::t_955b8501df8ae1 45,282-284
+  s_3fae50603aada4::t_0f0e5d5a4c0df4 285-286
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cba8e8dee08605236010c3f55848d5d9c92e2d57",
+  "prompts": {},
+  "sessions": {
+    "s_3fae50603aada4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d68d2f4-95c0-4f1b-b3aa-c702f9879a12",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
