@@ -72,7 +72,7 @@ export default function CornerEditor({ reloadKey = 0 }) {
   const pts = ['tl', 'tr', 'br', 'bl'].map((k) => `${pos(k).x},${pos(k).y * 0.75}`).join(' ')
 
   return (
-    <div className="corners">
+    <div className="corners" data-param="camerapoint">
       <div className="corners-box" ref={boxRef}>
         {!failed && (
           <img

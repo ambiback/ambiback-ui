@@ -18,7 +18,7 @@ export default function ModeTiles() {
   const current = Number(value('ledmode'))
 
   return (
-    <section className="card" aria-labelledby="mode-h">
+    <section className="card" aria-labelledby="mode-h" data-param="ledmode">
       <div className="card-head">
         <h2 id="mode-h">{t('mode.title')}</h2>
         <SaveNote k="ledmode" />

@@ -171,16 +171,19 @@ export default function DeviceProvider({ children }) {
   const api = useMemo(() => ({
     setParam: (def, value) => {
       const send = (c) => (def.via === 'preset' ? c.setPreset(def.write, value) : c.setParam(def.write, value))
+      // Scaled values (e.g. 15 % sent, 0.15 reported) keep the reported form locally.
+      const local = def.scale ? Number(value) / def.scale : value
       const group = def.preset
       if (!group || String(valueOf(overridesRef.current, paramsRef.current, group)) === String(PRESET_CUSTOM)) {
-        return run(def.key, value, send)
+        return run(def.key, local, send)
       }
       // Switch the preset to custom, keep the group's other current values, then write.
       const keep = PRESET_GROUPS[group]
         .filter((k) => k !== def.key)
         .map((k) => [paramDef(k), valueOf(overridesRef.current, paramsRef.current, k)])
         .filter(([d, v]) => d && v != null && v !== '')
-      return run(def.key, value, async (c) => {
+        .map(([d, v]) => [d, d.scale ? Math.round(Number(v) * d.scale) : v])
+      return run(def.key, local, async (c) => {
         await c.setPreset(paramDef(group).write, PRESET_CUSTOM)
         for (const [d, v] of keep) await c.setParam(d.write, v)
         await send(c)
@@ -192,6 +195,14 @@ export default function DeviceProvider({ children }) {
       await c.setParam('setambientpreset', 0)
       await c.setColor(hex)
     }, { ledmode: '2' }),
+    /** Applies a RESETS list: [['preset' | 'param', key, value], ...]. */
+    reset: (id, list) => run(`reset:${id}`, '1', async (c) => {
+      for (const [kind, key, v] of list) {
+        const d = paramDef(key)
+        if (kind === 'preset') await c.setPreset(d.write, v)
+        else await c.setParam(d.write, v)
+      }
+    }),
     /** Camera corner i (0-3 = TL, TR, BL, BR) in % of the picture. */
     setCorner: (i, x, y) => run(`corner${i}`, `${x},${y}`, (c) => c.setCameraPoint(i + 1, x, y)),
     /** The current device client, for reads that are not parameters (picture, detection, discovery). */
@@ -213,7 +224,10 @@ export default function DeviceProvider({ children }) {
   }, [])
 
   const caps = useMemo(() => deriveCaps(params), [params])
-  const value = useCallback((key) => valueOf(overrides, params, key), [overrides, params])
+  const value = useCallback((key) => {
+    const v = valueOf(overrides, params, key)
+    return v === undefined && status ? status[key] : v
+  }, [overrides, params, status])
 
   const ctx = useMemo(() => ({
     target, base, conn, error, params, status, caps, value, saveState, api, connect, refresh: poll,

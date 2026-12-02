@@ -2,10 +2,10 @@ import { useId } from 'react'
 import SaveNote from './SaveNote.jsx'
 
 /** A row of choice chips (radio group). Wraps on small screens. */
-export default function Choice({ label, value, options, onChange, saveKey }) {
+export default function Choice({ label, value, options, onChange, saveKey, param }) {
   const id = useId()
   return (
-    <fieldset className="field choice">
+    <fieldset className="field choice" data-param={param || saveKey}>
       <legend id={id}>{label}</legend>
       <div className="chips" role="radiogroup" aria-labelledby={id}>
         {options.map((o) => (

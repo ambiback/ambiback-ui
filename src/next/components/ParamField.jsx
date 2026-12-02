@@ -1,33 +1,94 @@
-import { clampParam, PRESET_CUSTOM } from '../params/schema.js'
+import { useId } from 'react'
+import { clampParam, PRESET_CUSTOM, toShown } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import Choice from './Choice.jsx'
+import SaveNote from './SaveNote.jsx'
 import Slider from './Slider.jsx'
+import Toggle from './Toggle.jsx'
 
-/** Renders one parameter from the schema with its raw value (Advanced). */
+function optionLabel(def, o, t) {
+  if (o === PRESET_CUSTOM) return t('preset.custom')
+  if (def.labels && def.labels[o] != null) return def.labels[o]
+  if (def.unit) return `${o} ${def.unit}`
+  return t(`${def.key}.${o}`)
+}
+
+/** A long option list as a native select. */
+function SelectField({ def, label, value, onChange }) {
+  const id = useId()
+  const { t } = usePrefs()
+  const known = def.options.map(String).includes(String(value))
+  return (
+    <div className="field" data-param={def.key}>
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={known ? String(value) : ''} onChange={(e) => onChange(Number(e.target.value))}>
+        {!known && <option value="" disabled>{value == null || value === '' ? t('unknown') : String(value)}</option>}
+        {def.options.map((o) => <option key={o} value={String(o)}>{optionLabel(def, o, t)}</option>)}
+      </select>
+      <SaveNote k={def.key} />
+    </div>
+  )
+}
+
+/**
+ * Renders one parameter from the schema with its raw value (Advanced).
+ * Write-only parameters (the firmware does not report them) show no current state.
+ */
 export default function ParamField({ def, hint }) {
   const { value, api } = useDevice()
   const { t } = usePrefs()
-  const v = value(def.key)
+  const raw = value(def.key)
+  const v = toShown(def, raw)
   const label = t(`param.${def.key}`)
+  const send = (n) => api.setParam(def, n)
+
+  if (def.writeOnly) {
+    const options = def.type === 'bool'
+      ? [{ value: 1, label: t('state.on') }, { value: 0, label: t('state.off') }]
+      : def.options.map((o) => ({ value: o, label: optionLabel(def, o, t) }))
+    return (
+      <div data-param={def.key}>
+        <Choice label={label} value={undefined} options={options} onChange={send} saveKey={def.key} />
+        <p className="hint">{t('param.writeOnly')}</p>
+      </div>
+    )
+  }
+
+  if (def.type === 'bool') {
+    return (
+      <div data-param={def.key}>
+        <Toggle label={label} hint={hint} checked={String(raw) === '1'} onChange={(on) => send(on ? 1 : 0)} saveKey={def.key} />
+      </div>
+    )
+  }
 
   if (def.type === 'select') {
-    const options = def.options
-      .filter((o) => o !== PRESET_CUSTOM || String(v) === String(PRESET_CUSTOM) || def.via === 'preset')
-      .map((o) => ({ value: o, label: o === PRESET_CUSTOM ? t('preset.custom') : def.unit ? `${o} ${def.unit}` : t(`${def.key}.${o}`) }))
-    return <Choice label={label} value={v} options={options} onChange={(o) => api.setParam(def, o)} saveKey={def.key} />
+    const opts = def.options.filter((o) => o !== PRESET_CUSTOM || String(v) === String(PRESET_CUSTOM) || def.via === 'preset')
+    if (opts.length > 6) return <SelectField def={def} label={label} value={v} onChange={send} />
+    const options = opts.map((o) => ({ value: o, label: optionLabel(def, o, t) }))
+    if (v != null && v !== '' && !opts.map(String).includes(String(v))) {
+      options.push({ value: Number(v), label: optionLabel(def, Number(v), t) })
+    }
+    return (
+      <div data-param={def.key}>
+        <Choice label={label} value={v} options={options} onChange={send} saveKey={def.key} />
+      </div>
+    )
   }
 
   return (
-    <Slider
-      label={label}
-      value={v}
-      min={def.min}
-      max={def.max}
-      step={def.step}
-      showNumber
-      hint={hint}
-      saveKey={def.key}
-      onSend={(n) => api.setParam(def, clampParam(def, n))}
-    />
+    <div data-param={def.key}>
+      <Slider
+        label={label}
+        value={v}
+        min={def.min}
+        max={def.max}
+        step={def.step}
+        showNumber
+        hint={hint}
+        saveKey={def.key}
+        onSend={(n) => send(clampParam(def, n))}
+      />
+    </div>
   )
 }
