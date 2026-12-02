@@ -8,7 +8,7 @@ import SaveNote from '../components/SaveNote.jsx'
 import Slider from '../components/Slider.jsx'
 import TvGlow from '../components/TvGlow.jsx'
 import {
-  COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PRESET_CUSTOM, SCENES, SWATCHES, visibleParams,
+  BRIGHTNESS_PRESETS, COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PRESET_CUSTOM, SCENES, SWATCHES, visibleParams,
 } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import { getLastColor, getWizardState, KEYS, read, setLastColor, setWizardState, write } from '../state/storage.js'
@@ -50,7 +50,7 @@ function SectionParams({ section }) {
 
 export default function LightPage() {
   const { value, caps, params, api, base, status } = useDevice()
-  const { t, advanced } = usePrefs()
+  const { t, advanced, lang } = usePrefs()
   const [lastColor, setLastColorState] = useState(() => getLastColor(base))
   const [askPulse, setAskPulse] = useState(null)
   const [wizardState, setWizardStateLocal] = useState(() => getWizardState(base))
@@ -100,6 +100,8 @@ export default function LightPage() {
   const intensityDef = paramDef(health ? 'ambienthealthintensity' : 'ambientintensity')
   const speedDef = paramDef('ambientspeed')
   const brightnessDef = paramDef('brightness')
+  const gainDef = paramDef('colorvaluegain')
+  const formatGain = (v) => t('brightness.gainValue', { value: (Number(v) / 100).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 2 }) })
   const colorDef = paramDef('colorpreset')
   const motionDef = paramDef('motionpreset')
   const deviceName = (status && status.devicename) || (params && params.devicename) || ''
@@ -130,9 +132,30 @@ export default function LightPage() {
             onSend={(pct) => api.setParam(brightnessDef, fromPercent(pct))}
             saveKey="brightness"
           />
-          <Advanced section="brightness" titleKey="section.brightness.advanced" reset="light:brightness">
-            <ParamField def={brightnessDef} />
-          </Advanced>
+          {has('brightnesspreset') && (
+            <Choice
+              label={t('brightness.level')}
+              value={value('brightnesspreset')}
+              options={[...BRIGHTNESS_PRESETS, ...(String(value('brightnesspreset')) === String(PRESET_CUSTOM) ? [PRESET_CUSTOM] : [])]
+                .map((o) => ({ value: o, label: o === PRESET_CUSTOM ? t('preset.custom') : t(`brightnesspreset.${o}`) }))}
+              onChange={(o) => api.setParam(paramDef('brightnesspreset'), o)}
+              saveKey="brightnesspreset"
+            />
+          )}
+          {has('colorvaluegain') && (
+            <Slider
+              label={t('param.colorvaluegain')}
+              value={Number(value('colorvaluegain'))}
+              min={gainDef.min}
+              max={gainDef.max}
+              step={gainDef.step}
+              format={formatGain}
+              hint={t('brightness.gainHint')}
+              onSend={(v) => api.setParam(gainDef, v)}
+              saveKey="colorvaluegain"
+            />
+          )}
+          <Advanced section="brightness" titleKey="section.brightness.advanced" reset="light:brightness" />
         </section>
       )}
 

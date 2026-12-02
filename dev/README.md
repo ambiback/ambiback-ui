@@ -76,6 +76,7 @@ same origin:
 | Old firmware without `/camdetect` | http://127.0.0.1:8092/ |
 | Slow (1.5 s per answer) | http://127.0.0.1:8093/ |
 | Corner detection fails | http://127.0.0.1:8094/ |
+| Development build, newer than the latest release | http://127.0.0.1:8096/ |
 
 A simulated Philips Hue bridge runs on `127.0.0.1:8095` (pair with that
 address). It has 20 colour lights and a white one in six rooms, and

@@ -150,6 +150,33 @@ test('a claimed device asks for the key where it is needed', async ({ page }) =>
   await expect.poll(async () => (await params(page)).debugserial).toBe('1')
 })
 
+test('intensity levels and gain sit next to the brightness', async ({ page }) => {
+  await page.goto(URL(8089))
+  await page.getByRole('radio', { name: 'Hell', exact: true }).check()
+  await expect.poll(async () => String((await params(page)).colorvaluegain)).toBe('150')
+  expect(String((await params(page)).brightnesspreset)).toBe('4')
+  const gain = page.getByRole('slider', { name: 'Verstärkung' })
+  await expect(page.getByText('×1,5', { exact: true })).toBeVisible()
+  // Moving the gain makes the level "Eigene Werte" and keeps the new gain.
+  await gain.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => String((await params(page)).colorvaluegain)).toBe('155')
+  expect(String((await params(page)).brightnesspreset)).toBe('999')
+  await expect(page.getByRole('radio', { name: 'Eigene Werte' })).toBeChecked()
+  // The raw brightness is gone from the details.
+  await expect(page.getByText('Helligkeit (Rohwert)')).toHaveCount(0)
+})
+
+test('a development build newer than the latest release is not offered a downgrade', async ({ page }) => {
+  await page.goto(URL(8096, 'device'))
+  await expect(page.getByText('Installiert ist eine neuere Version als die neueste veröffentlichte (0.5.245).')).toBeVisible()
+  await expect(page.getByRole('button', { name: /aktualisieren$/ })).toHaveCount(0)
+  await page.getByRole('switch', { name: /Alle Einstellungen zeigen/ }).check()
+  const back = page.getByRole('button', { name: 'Auf 0.5.245 zurückgehen' })
+  await expect(back).toBeVisible()
+  await expect(back).not.toHaveClass(/btn-primary/)
+})
+
 test('firmware update asks first and shows progress', async ({ page }) => {
   await page.goto(URL(8088, 'device'))
   await page.getByRole('button', { name: 'Auf 0.5.245 aktualisieren' }).click()
