@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { hostOf } from '../api/device.js'
+import DeviceSwitcher from './DeviceSwitcher.jsx'
+import KeyDialog from './KeyDialog.jsx'
 import SearchDialog from './SearchDialog.jsx'
 import { useDevice, usePrefs } from '../state/context.js'
 
@@ -17,6 +19,7 @@ export default function Shell({ route, hideNav = false, children }) {
   const { conn, status, params, base, target } = useDevice()
   const { t } = usePrefs()
   const [searching, setSearching] = useState(false)
+  const [switching, setSwitching] = useState(false)
   const name = (status && status.devicename) || (params && params.devicename) || (target && !target.sameOrigin ? hostOf(base) : '') || t('app.title')
 
   return (
@@ -37,11 +40,11 @@ export default function Shell({ route, hideNav = false, children }) {
             </svg>
           </button>
         )}
-        <a className="topbar-switch" href="#/device" aria-label={t('device.change')}>
+        <button type="button" className="topbar-switch" aria-label={t('switch.title')} onClick={() => setSwitching(true)}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M7 7h11l-3-3M17 17H6l3 3" />
           </svg>
-        </a>
+        </button>
       </header>
       {!hideNav && (
       <nav className="tabbar" aria-label={t('nav.label')}>
@@ -49,8 +52,8 @@ export default function Shell({ route, hideNav = false, children }) {
           <a
             key={tab.id}
             href={`#/${tab.id}`}
-            className={`tab ${route === tab.id ? 'is-on' : ''}`}
-            aria-current={route === tab.id ? 'page' : undefined}
+            className={`tab ${(route === 'hue' ? 'device' : route) === tab.id ? 'is-on' : ''}`}
+            aria-current={(route === 'hue' ? 'device' : route) === tab.id ? 'page' : undefined}
           >
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tab.icon}</svg>
             <span>{t(`tab.${tab.id}`)}</span>
@@ -59,6 +62,8 @@ export default function Shell({ route, hideNav = false, children }) {
       </nav>
       )}
       {searching && <SearchDialog onClose={() => setSearching(false)} />}
+      {switching && <DeviceSwitcher onClose={() => setSwitching(false)} />}
+      <KeyDialog />
       <main id="main" className="main" tabIndex={-1}>
         {children}
       </main>

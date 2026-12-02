@@ -4,6 +4,7 @@ import { useDevice, usePrefs } from '../state/context.js'
 import Choice from './Choice.jsx'
 import SaveNote from './SaveNote.jsx'
 import Slider from './Slider.jsx'
+import TextField from './TextField.jsx'
 import Toggle from './Toggle.jsx'
 
 function optionLabel(def, o, t) {
@@ -41,6 +42,22 @@ export default function ParamField({ def, hint }) {
   const v = toShown(def, raw)
   const label = t(`param.${def.key}`)
   const send = (n) => api.setParam(def, n)
+
+  if (def.type === 'text' || def.type === 'number') {
+    return (
+      <TextField
+        label={label}
+        hint={def.writeOnly ? t('param.writeOnly') : hint}
+        value={def.writeOnly ? '' : raw}
+        type={def.type}
+        min={def.min}
+        max={def.max}
+        secret={def.writeOnly}
+        onSend={send}
+        saveKey={def.key}
+      />
+    )
+  }
 
   if (def.writeOnly) {
     const options = def.type === 'bool'

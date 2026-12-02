@@ -27,7 +27,7 @@ export const PROTECTED_PARAMS = new Set([
 ])
 
 export class DeviceError extends Error {
-  /** kind: 'device' (device said ERROR), 'http', 'timeout', 'network', 'blocked', 'aborted' */
+  /** kind: 'device' (device said ERROR), 'claimed' (device key needed), 'http', 'timeout', 'network', 'blocked', 'aborted' */
   constructor(kind, message) {
     super(message)
     this.name = 'DeviceError'
@@ -130,7 +130,18 @@ export function createDeviceClient({
     } finally {
       clearTimeout(timer)
     }
-    if (!res.ok) throw new DeviceError('http', `HTTP ${res.status}`)
+    if (!res.ok) {
+      if (res.status === 403) {
+        let body = ''
+        try {
+          body = await res.text()
+        } catch {
+          // no body
+        }
+        if (/device_claimed|key/i.test(body)) throw new DeviceError('claimed', 'Device key required')
+      }
+      throw new DeviceError('http', `HTTP ${res.status}`)
+    }
     if (as === 'json') {
       try {
         return await res.json()
@@ -201,6 +212,22 @@ export function createDeviceClient({
       }),
     /** Other AmbiBack devices this device knows (UDP discovery). */
     discover: () => request('/discover', 'json').then((list) => (Array.isArray(list) ? list : [])),
+    // Device actions (claimkey added when stored)
+    reboot: () => request(withClaimKey('/reboot?forreal=1')),
+    startWps: () => request(withClaimKey('/startwps?forreal=1')),
+    firmwareIndex: () => request('/getfirmwareindex', 'json'),
+    autoUpdate: (version) => request(withClaimKey(`/autoupdate?version=${enc(version)}`), 'json'),
+    updateStatus: () => request('/updatestatus', 'json'),
+    updatePageUrl: () => url('/update'),
+    scanNetworks: () => request('/getscannetworksasjson', 'json'),
+    // Hue
+    refreshHue: () => request('/refresh_hue_devices'),
+    hueLightSettings: (id) => request(`/controllersettings_hue.js?id=${enc(id)}`),
+    setHueLight: (param, id, value, zone) =>
+      mergedWrite(`hue:${param}:${id}:${zone ?? ''}`, (v) => `/setparam?param=${enc(param)}&id=${enc(id)}&value=${enc(v)}${zone !== undefined ? `&zone=${enc(zone)}` : ''}`, value),
+    // DreamScreen
+    refreshDreamscreen: () => request('/refresh_dreamscreen_devices'),
+    addDreamscreenToNetwork: (ssid) => request(`/dreamscreenaddtonetwork?value=${enc(ssid)}`),
     close() {
       closed = true
       queue.length = 0

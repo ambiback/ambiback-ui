@@ -129,3 +129,45 @@ test('changing the picture edge switches its preset to custom and keeps the othe
   await expect.poll(async () => (await params(page)).caminnerpreset).toBe('3')
   expect((await params(page)).caminnerhori).toBe('0.15')
 })
+
+test('switching devices from the top bar', async ({ page }) => {
+  await page.goto(URL(8088))
+  await page.getByRole('button', { name: 'Gerät wechseln' }).click()
+  await page.getByRole('button', { name: /LED Leiste/ }).click()
+  await expect(page.getByText('LED Leiste').first()).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('ambiback.deviceBaseUrl'))).toBe('http://127.0.0.1:8089')
+})
+
+test('a claimed device asks for the key where it is needed', async ({ page }) => {
+  await page.goto(URL(8091, 'device'))
+  await page.evaluate(() => localStorage.setItem('ambiback.next.advanced', '1'))
+  await page.reload()
+  await page.getByText('Fehlersuche und WPS').click()
+  await page.getByRole('switch', { name: 'Debug über USB/Seriell' }).click()
+  await expect(page.getByRole('dialog', { name: 'Geräteschlüssel nötig' })).toBeVisible()
+  await page.getByLabel('Geräteschlüssel', { exact: true }).fill('test-key')
+  await page.getByRole('button', { name: 'Speichern und wiederholen' }).click()
+  await expect.poll(async () => (await params(page)).debugserial).toBe('1')
+})
+
+test('firmware update asks first and shows progress', async ({ page }) => {
+  await page.goto(URL(8088, 'device'))
+  await page.getByRole('button', { name: 'Auf 0.5.245 aktualisieren' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Aktualisieren' }).click()
+  await expect(page.getByText('Update fertig. Das Gerät startet neu')).toBeVisible({ timeout: 10000 })
+})
+
+test('pairing a Hue bridge and choosing zones', async ({ page }) => {
+  await page.goto(URL(8088, 'hue'))
+  await page.getByRole('switch', { name: 'Philips Hue verwenden' }).click()
+  await page.getByLabel('Adresse der Bridge').fill('127.0.0.1:8095')
+  await page.getByRole('button', { name: 'Koppeln' }).click()
+  await expect(page.getByText('Verbunden mit der Bridge')).toBeVisible()
+  await expect(page.getByRole('switch', { name: /Stehlampe/ })).toBeVisible()
+  await expect(page.getByRole('switch', { name: /Flur/ })).toHaveCount(0)
+  await page.getByRole('switch', { name: /Stehlampe/ }).click()
+  await page.getByRole('button', { name: 'Bereich 1 (Oben)' }).first().click()
+  const settings = await page.evaluate(() => fetch('/controllersettings_hue.js?id=00:17:88:01:00:aa:bb:01-0b').then((r) => r.text()))
+  expect(settings).toContain('.enabled = true')
+  expect(settings).toContain('.zones[0] = true')
+})

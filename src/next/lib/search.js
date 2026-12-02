@@ -10,7 +10,8 @@ const SECTION_LABEL = {
   leds: 'leds.title',
   camera: 'cam.picture',
   target: 'target.heading',
-  general: 'device.title',
+  general: 'section.general',
+  hue: 'hue.title',
 }
 
 const EXTRAS = [
@@ -22,6 +23,14 @@ const EXTRAS = [
   { key: 'wizard', label: 'wiz.invite.title', page: 'device', section: 'device.title', level: 'easy' },
   { key: 'advanced', label: 'settings.advanced', page: 'device', section: 'settings.title', level: 'easy' },
   { key: 'lang', label: 'settings.language', page: 'device', section: 'settings.title', level: 'easy' },
+  { key: 'firmware', label: 'fw.title', page: 'device', section: 'device.title', level: 'easy' },
+  { key: 'reboot', label: 'reboot.button', page: 'device', section: 'device.actions', level: 'easy' },
+  { key: 'claimkey', label: 'key.label', page: 'device', section: 'device.actions', level: 'easy' },
+  { key: 'hue', label: 'hue.title', page: 'device', section: 'device.title', level: 'easy', need: 'hue' },
+  { key: 'wps', label: 'wps.button', page: 'device', section: 'section.debug', level: 'advanced' },
+  { key: 'paramsetter', label: 'section.paramsetter', page: 'device', section: 'device.advanced', level: 'advanced' },
+  { key: 'raw', label: 'section.raw', page: 'device', section: 'device.advanced', level: 'advanced' },
+  { key: 'poll', label: 'settings.poll', page: 'device', section: 'settings.title', level: 'advanced' },
 ]
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/­/g, '')

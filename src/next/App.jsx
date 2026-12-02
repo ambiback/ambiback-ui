@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import ConnectForm from './components/ConnectForm.jsx'
 import Shell from './components/Shell.jsx'
 import DevicePage from './pages/DevicePage.jsx'
+import HuePage from './pages/HuePage.jsx'
 import LightPage from './pages/LightPage.jsx'
 import TvPage from './pages/TvPage.jsx'
 import Wizard from './wizard/Wizard.jsx'
@@ -56,6 +57,7 @@ export default function App() {
   if (route === 'device') page = <DevicePage />
   else if (!params) page = <Waiting />
   else if (route === 'wizard') page = <Wizard />
+  else if (route === 'hue') page = <HuePage />
   else if (route === 'tv') page = <TvPage />
   else page = <LightPage />
 

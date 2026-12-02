@@ -28,7 +28,7 @@ describe('parameter list', () => {
     for (const p of PARAMS) {
       expect(p.write, p.key).toMatch(/^set[a-z0-9]+$/)
       expect(['easy', 'advanced'], p.key).toContain(p.level)
-      expect(['range', 'select', 'bool', 'text'], p.key).toContain(p.type)
+      expect(['range', 'select', 'bool', 'text', 'number'], p.key).toContain(p.type)
       if (p.type === 'range') {
         expect(p.min, p.key).toBeLessThan(p.max)
         expect(p.def, p.key).toBeGreaterThanOrEqual(p.min)
