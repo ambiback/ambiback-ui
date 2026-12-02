@@ -1,0 +1,33 @@
+src/next/components/ModeTiles.jsx
+  s_3fae50603aada4::t_b67dd2fa6fa913 1-48
+src/next/components/Slider.jsx
+  s_3fae50603aada4::t_f5c53794c01d6c 1-94
+src/next/components/TvGlow.jsx
+  s_3fae50603aada4::t_2e360d0b707425 1-45
+src/next/i18n/de.js
+  s_3fae50603aada4::t_dd23310f4fec10 1-179
+src/next/i18n/en.js
+  s_3fae50603aada4::t_0d132542a9c173 1-179
+src/next/pages/LightPage.jsx
+  s_3fae50603aada4::t_7be99fbb74b205 1-290
+src/next/params/schema.js
+  s_3fae50603aada4::t_28a388213a0101 1-145
+vite.config.js
+  s_3fae50603aada4::t_56b5d82bd8a04b 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c7a54382a1fb32518d6d21c9244039977537432d",
+  "prompts": {},
+  "sessions": {
+    "s_3fae50603aada4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d68d2f4-95c0-4f1b-b3aa-c702f9879a12",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
