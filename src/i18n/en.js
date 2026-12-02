@@ -586,4 +586,5 @@ export default {
   'fold.colors.hint': 'Applies to the picture from camera and video.',
   'param.camexposurepreset.hint': 'Standard suits most TVs. Lens correction brightens the picture corners, gamma changes how bright the mid tones get.',
   'wiz.again.textNoCam': 'Goes through name, LEDs and colour test again.',
+  'target.camerasHidden': '{n} camera controllers hidden. "Show all settings" shows them too.',
 }

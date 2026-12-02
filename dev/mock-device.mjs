@@ -296,7 +296,9 @@ if (isMain) {
   const [only, portArg] = process.argv.slice(2)
   const list = only ? [[only, { ...PROFILES[only], port: Number(portArg) || PROFILES[only]?.port }]] : Object.entries(PROFILES)
   // Every mock "discovers" the others, like UDP discovery on a real network.
-  const peers = list.map(([, p]) => ({ DeviceName: p.name, DeviceIP: `127.0.0.1:${p.port}`, DeviceMAC: `24:6F:28:00:00:${String(p.port % 100).padStart(2, '0')}`, DeviceVersion: p.version || '0.5.240' }))
+  // Like the firmware: newer builds send DeviceType, old firmware none.
+  const discoverType = (p) => (p.type.includes('CAM') ? 'AmbiBack_Cam_tm_Controller' : p.type.includes('Bridge') ? 'AmbiBack_Bridge_Controller' : 'AmbiBack_LED_Controller')
+  const peers = list.map(([, p]) => ({ DeviceName: p.name, DeviceIP: `127.0.0.1:${p.port}`, DeviceMAC: `24:6F:28:00:00:${String(p.port % 100).padStart(2, '0')}`, DeviceVersion: p.version || '0.5.240', ...(p.noCamdetect ? {} : { DeviceType: discoverType(p) }) }))
   for (const [name, profile] of list) {
     if (!profile || !profile.type) {
       console.error(`Unknown profile ${name}. Use one of: ${Object.keys(PROFILES).join(', ')}`)
