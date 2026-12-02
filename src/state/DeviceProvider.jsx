@@ -56,6 +56,7 @@ export default function DeviceProvider({ children }) {
   const clientRef = useRef(client)
   useEffect(() => {
     clientRef.current = client
+    if (client) client.open()
     return () => client && client.close()
   }, [client])
 

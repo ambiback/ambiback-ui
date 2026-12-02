@@ -78,7 +78,8 @@ same origin:
 | Corner detection fails | http://127.0.0.1:8094/ |
 
 A simulated Philips Hue bridge runs on `127.0.0.1:8095` (pair with that
-address). `http://127.0.0.1:8089/ui?ui=http://127.0.0.1:8088` shows the
+address). It has 20 colour lights and a white one in six rooms, and
+`/blinks` lists the lights it was asked to blink. `http://127.0.0.1:8089/ui?ui=http://127.0.0.1:8088` shows the
 proposed device loader page (`docs/device-loader.html`) on the LED mock,
 loading the UI files from the camera mock.
 
