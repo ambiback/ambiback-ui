@@ -39,6 +39,10 @@ test('the light page puts what the mode needs first', async ({ page }) => {
 test('the connection lists devices by name and the device page stays short in Easy', async ({ page }) => {
   await page.goto(URL(8088, 'tv'))
   await expect(page.getByRole('radio', { name: /^Sendet an LED Leiste/ })).toBeVisible()
+  // Camera controllers are left out in Easy; old firmware without a type stays.
+  await expect(page.getByRole('radio', { name: /^Sendet an Langsam/ })).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: /^Sendet an Alte Firmware/ })).toBeVisible()
+  await expect(page.getByText(/Kamera-Controller ausgeblendet/)).toBeVisible()
   await expect(page.getByText('127.0.0.1:8089', { exact: true })).toBeVisible()
   await page.goto(URL(8088, 'device'))
   await expect(page.getByRole('heading', { name: 'Einrichtung und Neustart' })).toBeVisible()
@@ -46,6 +50,9 @@ test('the connection lists devices by name and the device page stays short in Ea
   await expect(page.getByText(/^Geräteschlüssel/)).toHaveCount(0)
   await page.getByRole('switch', { name: /Alle Einstellungen zeigen/ }).check()
   await expect(page.getByText(/^Geräteschlüssel/)).toBeVisible()
+  // Advanced lists the camera controllers too.
+  await page.goto(URL(8088, 'tv'))
+  await expect(page.getByRole('radio', { name: /^Sendet an Langsam/ })).toBeVisible()
 })
 
 test('old routes lead to the new pages', async ({ page }) => {
