@@ -1,60 +1,65 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
-import Layout from './components/Layout.jsx'
-import SystemPage from './pages/SystemPage.jsx'
-import ColorMotionPage from './pages/ColorMotionPage.jsx'
-import LedSetupPage from './pages/LedSetupPage.jsx'
-import CameraPage from './pages/CameraPage.jsx'
+import { useEffect, useState } from 'react'
+import ConnectForm from './components/ConnectForm.jsx'
+import Shell from './components/Shell.jsx'
+import DevicePage from './pages/DevicePage.jsx'
 import HuePage from './pages/HuePage.jsx'
-import DreamscreenPage from './pages/DreamscreenPage.jsx'
-import AmbientPage from './pages/AmbientPage.jsx'
-import FirmwarePage from './pages/FirmwarePage.jsx'
-import { CapabilitiesProvider, useCapabilitiesContext } from './contexts/CapabilitiesContext.jsx'
-import { DeviceProvider } from './contexts/DeviceContext.jsx'
-import { DeviceParamsProvider } from './contexts/DeviceParamsContext.jsx'
-import { UiSettingsProvider } from './contexts/UiSettingsContext.jsx'
-import './App.css'
+import LightPage from './pages/LightPage.jsx'
+import TvPage from './pages/TvPage.jsx'
+import Wizard from './wizard/Wizard.jsx'
+import { routeFromHash } from './routes.js'
+import { useDevice, usePrefs } from './state/context.js'
 
-function GuardedRoute({ enabled, element }) {
-  if (!enabled) {
-    return <Navigate to="/system" replace />
+function useRoute() {
+  const [route, setRoute] = useState(() => routeFromHash(window.location.hash))
+  useEffect(() => {
+    // Rewrite old routes (#/ambient …) to the new names once, keeping the query.
+    const fix = () => {
+      const r = routeFromHash(window.location.hash)
+      if (window.location.hash !== `#/${r}`) {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/${r}`)
+      }
+      setRoute(r)
+    }
+    fix()
+    window.addEventListener('hashchange', fix)
+    return () => window.removeEventListener('hashchange', fix)
+  }, [])
+  return route
+}
+
+function Waiting() {
+  const { conn, target } = useDevice()
+  const { t } = usePrefs()
+  if (target && conn === 'connecting') {
+    return <p className="waiting" role="status">{t('conn.connecting')}</p>
   }
-  return element
-}
-
-function App() {
-  const { caps } = useCapabilitiesContext()
-
   return (
-    <Layout>
-      <Routes>
-        <Route path="/" element={<Navigate to="/system" replace />} />
-        <Route path="/system" element={<SystemPage />} />
-        <Route path="/color" element={<ColorMotionPage />} />
-        <Route path="/setup" element={<LedSetupPage />} />
-        <Route path="/camera" element={<GuardedRoute enabled={caps.camera} element={<CameraPage />} />} />
-        <Route path="/hue" element={<GuardedRoute enabled={caps.hue} element={<HuePage />} />} />
-        <Route path="/ambient" element={<GuardedRoute enabled={caps.ambient} element={<AmbientPage />} />} />
-        <Route
-          path="/dreamscreen"
-          element={<GuardedRoute enabled={caps.dreamscreen} element={<DreamscreenPage />} />}
-        />
-        <Route path="/firmware" element={<FirmwarePage />} />
-        <Route path="*" element={<Navigate to="/system" replace />} />
-      </Routes>
-    </Layout>
+    <div className="page">
+      <h1>{t('connect.title')}</h1>
+      <section className="card">
+        <p className="hint">{t('connect.intro')}</p>
+        <ConnectForm />
+      </section>
+    </div>
   )
 }
 
-export default function AppWithProviders() {
-  return (
-    <UiSettingsProvider>
-      <DeviceProvider>
-        <DeviceParamsProvider>
-          <CapabilitiesProvider>
-            <App />
-          </CapabilitiesProvider>
-        </DeviceParamsProvider>
-      </DeviceProvider>
-    </UiSettingsProvider>
-  )
+export default function App() {
+  const route = useRoute()
+  const { params } = useDevice()
+
+  useEffect(() => {
+    document.getElementById('main')?.scrollTo?.(0, 0)
+    window.scrollTo(0, 0)
+  }, [route])
+
+  let page
+  if (route === 'device') page = <DevicePage />
+  else if (!params) page = <Waiting />
+  else if (route === 'wizard') page = <Wizard />
+  else if (route === 'hue') page = <HuePage />
+  else if (route === 'tv') page = <TvPage />
+  else page = <LightPage />
+
+  return <Shell route={route} hideNav={route === 'wizard' && !!params}>{page}</Shell>
 }

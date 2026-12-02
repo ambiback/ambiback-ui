@@ -18,11 +18,9 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      # The current UI under src/ (outside src/next) still has known lint
-      # errors; it is replaced by the new UI. Lint covers the new code.
-      - run: npm run lint:next
+      - run: npm run lint
       - run: npm test
       - run: npm run build
-      - run: npm run size:next
+      - run: npm run size
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e

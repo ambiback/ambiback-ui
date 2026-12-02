@@ -1,10 +1,10 @@
-// Fails when the new UI's JS and CSS are larger than the budget (gzip).
+// Fails when the UI's JS and CSS are larger than the budget (gzip).
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 
 const BUDGET_KB = 130
-const dir = path.resolve(process.argv[2] || 'dist/next/assets')
+const dir = path.resolve(process.argv[2] || 'dist/assets')
 
 if (!fs.existsSync(dir)) {
   console.error(`No build output in ${dir}. Run npm run build first.`)

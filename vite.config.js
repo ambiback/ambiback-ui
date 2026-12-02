@@ -2,32 +2,86 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/**
+ * Writes dist/device.js: a small script with a fixed name that a device page
+ * (http://<device>/ui) loads from GitHub Pages. It adds the hashed CSS and JS
+ * of this build, so API requests stay on the device's own origin.
+ */
+function deviceLoader() {
+  return {
+    name: 'ambiback-device-loader',
+    generateBundle(_, bundle) {
+      const files = Object.values(bundle)
+      const entry = files.find((f) => f.type === 'chunk' && f.isEntry)
+      const css = files.filter((f) => f.type === 'asset' && f.fileName.endsWith('.css')).map((f) => f.fileName)
+      if (!entry) return
+      const source = `/* AmbiBack UI loader for device pages. Generated at build time. */
+(function () {
+  var me = document.currentScript && document.currentScript.src
+  var base = me ? me.replace(/device\\.js(\\?.*)?$/, '') : 'https://ambiback.github.io/ambiback-ui/'
+  window.__AMBIBACK_SAME_ORIGIN__ = true
+  if (!document.getElementById('root')) {
+    var root = document.createElement('div')
+    root.id = 'root'
+    document.body.appendChild(root)
+  }
+  ${JSON.stringify(css)}.forEach(function (href) {
+    var l = document.createElement('link')
+    l.rel = 'stylesheet'
+    l.href = base + href
+    document.head.appendChild(l)
+  })
+  var s = document.createElement('script')
+  s.type = 'module'
+  s.crossOrigin = 'anonymous'
+  s.src = base + ${JSON.stringify(entry.fileName)}
+  document.head.appendChild(s)
+})()
+`
+      this.emitFile({ type: 'asset', fileName: 'device.js', source })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
   build: {
-    // The AmbiBack Manager app embeds this UI in an Android WebView, and
-    // Android 8-10 devices may still run WebView 64-74. Lower modern syntax
-    // such as ?. and ?? so those WebViews can parse the bundle.
-    target: ['es2017', 'chrome64', 'safari12'],
+    // AmbiBack Manager WebView 90+, current browsers, Safari 15.
+    target: ['es2020', 'chrome90', 'safari15'],
   },
   plugins: [
     react(),
+    deviceLoader(),
     VitePWA({
+      // Registered by src/main.jsx only on the HTTPS page (GitHub Pages),
+      // never on a device or in the Manager's WebView.
+      injectRegister: false,
       registerType: 'autoUpdate',
       workbox: {
-        // The new UI under /next/ is built separately and must never be
-        // answered from this service worker's cache.
+        cleanupOutdatedCaches: true,
+        globIgnores: ['device.js', 'next/**'],
         navigateFallbackDenylist: [/\/next\//],
       },
       manifest: {
-        name: 'AmbiBack Controller',
+        name: 'AmbiBack',
         short_name: 'AmbiBack',
-        start_url: '/ambiback-ui/',
+        start_url: './',
+        scope: './',
         display: 'standalone',
-        background_color: '#0b0b0b',
-        theme_color: '#0b0b0b',
+        background_color: '#0E1014',
+        theme_color: '#0E1014',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
+        ],
       },
     }),
   ],
+  test: {
+    include: ['src/**/*.test.js', 'test/**/*.test.js'],
+    environment: 'node',
+  },
 })

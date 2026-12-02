@@ -6,19 +6,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build -c vite.next.config.js",
+    "build": "vite build",
     "lint": "eslint .",
-    "lint:next": "eslint src/next dev test e2e vite.next.config.js playwright.config.js scripts",
-    "test": "vitest run -c vite.next.config.js",
-    "size:next": "node scripts/check-size.mjs",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "size": "node scripts/check-size.mjs",
     "preview": "vite preview",
-    "mock": "node dev/mock-device.mjs",
-    "e2e": "playwright test"
+    "mock": "node dev/mock-device.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.13.0",
     "vite-plugin-pwa": "^1.2.0"
   },
   "devDependencies": {

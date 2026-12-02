@@ -12,7 +12,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'node dev/mock-device.mjs',
-    url: 'http://127.0.0.1:8088/next/',
+    url: 'http://127.0.0.1:8088/',
     reuseExistingServer: !process.env.CI,
   },
 })

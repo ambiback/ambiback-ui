@@ -6,16 +6,27 @@ Weboberfläche für AmbiBack-Geräte, gebaut mit React und Vite. Sie läuft als 
 
 Sie gehört zum [AmbiBack-Projekt](https://github.com/ambiback). Der [AmbiBack Manager](https://github.com/ambiback/ambiback-manager) bindet diese Oberfläche als Full-Control-Ansicht ein.
 
+<img src="docs/screenshots/next-light-phone-light.jpg" width="200" alt="Seite Licht am Handy"> <img src="docs/screenshots/next-tv-phone-light.jpg" width="200" alt="Seite Fernseher mit LED-Anordnung"> <img src="docs/screenshots/next-light-phone-dark.jpg" width="200" alt="Seite Licht im Dunkelmodus">
+
+## Was sie kann
+
+- **Licht:** Modus, Helligkeit, Ambient-Farben und Szenen, Farbstärke und Bewegung.
+- **Fernseher:** LED-Anordnung am gezeichneten TV, Kamerabild mit den Ecken des Fernsehers (mit neuerer Firmware auch automatisch gefunden), Bildeinstellungen, wohin die Farben gehen.
+- **Gerät:** Name, WLAN, Firmware-Update, Neustart, Geräteschlüssel, Philips Hue, und in Advanced alle weiteren Einstellungen, DreamScreen, Fehlersuche, Parameter setzen und Rohdaten.
+- Ein Einrichtungsassistent, ein Geräteumschalter und eine Suche über alle Einstellungen.
+- Easy zeigt, was man im Alltag braucht; der Schalter **Advanced** unter Gerät zeigt alle Einstellungen. Deutsch und Englisch, hell und dunkel folgen dem Browser.
+
 ## Status
 
-- Der Produktions-Build läuft durch und ist auf GitHub Pages veröffentlicht.
-- **Der migrierte Stand wurde nicht mit einem echten Gerät getestet.**
-- `npm run lint` meldete zum Zeitpunkt der Migration noch Fehler.
+- Gebaut und gegen simulierte Geräte getestet (Unit- und Ende-zu-Ende-Tests laufen bei jedem Pull Request).
+- **Noch nicht an echter Hardware getestet.** Bitte melde, was nicht funktioniert.
 - AmbiBack-Geräte werden seit rund fünf Jahren nicht mehr verkauft. Dieses Repository dient dem Eigenbau und der Weiterentwicklung, ohne Produktsupport. Mehr auf [ambiback.de](https://www.ambiback.de/).
 
 ## Nutzung
 
-Die veröffentlichte Version liegt unter <https://ambiback.github.io/ambiback-ui/>. Ein Gerät lässt sich in der App auswählen oder direkt über die Adresse vorgeben, zum Beispiel mit `?device=192.168.0.50`. Gekoppelte Geräte brauchen für geschützte Aktionen ihren Geräteschlüssel. Er wird im AmbiBack Manager angezeigt und auf der Seite System eingetragen.
+Die veröffentlichte Version liegt unter <https://ambiback.github.io/ambiback-ui/>. Ein Gerät wählst du mit der Taste ⇄ oder gibst die Adresse vor, zum Beispiel `?device=192.168.0.50`. Browser können einer über HTTPS geladenen Seite verbieten, mit einem Gerät über HTTP zu sprechen; dann öffne die Oberfläche über das Gerät (`http://<gerät>/ui`, sobald die Firmware die Lader-Seite aus `docs/device-loader.html` ausliefert).
+
+Gekoppelte Geräte fragen nach ihrem Geräteschlüssel, wenn eine geschützte Einstellung geändert wird. Der Schlüssel steht im AmbiBack Manager und wird nur in deinem Browser gespeichert.
 
 ## Hardware
 
@@ -23,16 +34,18 @@ Die Bauteile für den Selbstbau stehen auf der [AmbiBack-Teileseite](https://www
 
 ## Entwicklung
 
-Voraussetzung ist Node.js 20 oder neuer.
+Benötigt Node.js 20 oder neuer.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-`npm run build` erzeugt eine Produktionsversion in `dist/`. Hinweise zum lokalen Proxy für den Zugriff auf ein echtes Gerät stehen in [dev/README.md](dev/README.md).
+- `npm run build` erstellt `dist/`, einschließlich `device.js` für Geräteseiten.
+- `npm run mock` startet simulierte Geräte (siehe [dev/README.md](dev/README.md)); `npm test` führt die Unit-Tests aus, `npm run e2e` die Playwright-Tests gegen das Mock.
+- `npm run lint` und `npm run size` (Budget 130 KB gzip) laufen mit den Tests in der CI.
 
-Bei jedem Push auf `main` baut GitHub Actions die App und veröffentlicht sie auf GitHub Pages.
+Jeder Push auf `main` baut die App mit GitHub Actions und veröffentlicht sie auf GitHub Pages.
 
 ## Lizenz
 
