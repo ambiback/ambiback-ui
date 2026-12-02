@@ -1,0 +1,87 @@
+src/next/params/schema.test.js
+  s_3fae50603aada4::t_77bdf1cd7034b7 6,21,57-73,120
+src/next/params/schema.js
+  s_3fae50603aada4::t_a3b4b14a19869c 15-25,100,106,116,126,144,185-214
+  s_3fae50603aada4::t_77bdf1cd7034b7 59-90
+  s_3fae50603aada4::t_4221ef0435cd47 1-14,26-58,91-99,101-105,107-115,117-125,127-143,145-184
+src/next/components/LedLayout.jsx
+  s_3fae50603aada4::t_927666d1955d94 1-18,20-25,27-82
+  s_3fae50603aada4::t_5585a083788e87 19,26
+src/next/components/ParamField.jsx
+  s_3fae50603aada4::t_d7408a36a29c34 16
+src/next/i18n/de.js
+  s_3fae50603aada4::t_bc55272836bb7e 179-298
+  s_3fae50603aada4::t_3a59d3067ccde7 1-178,299
+src/next/i18n/en.js
+  s_3fae50603aada4::t_bc55272836bb7e 179-298
+  s_3fae50603aada4::t_8a4a1fd2ae5676 1-178,299
+test/mock-device.test.js
+  s_3fae50603aada4::t_c2019e802eeabf 55-81
+src/next/components/Toggle.jsx
+  s_3fae50603aada4::t_bca1b4df4ebf41 1-19
+src/next/api/device.js
+  s_3fae50603aada4::t_a3b4b14a19869c 187-203
+src/next/components/ParamControls.jsx
+  s_3fae50603aada4::t_50221800906aec 1-48
+src/next/state/storage.js
+  s_3fae50603aada4::t_d7408a36a29c34 13,98-109
+src/next/pages/TvPage.jsx
+  s_3fae50603aada4::t_50221800906aec 1-11,15-34,38-86
+src/next/wizard/steps.js
+  s_3fae50603aada4::t_96d34509bf921c 1-54
+src/next/components/CornerEditor.jsx
+  s_3fae50603aada4::t_07821f81e22703 1-133
+src/next/state/DeviceProvider.jsx
+  s_3fae50603aada4::t_20f689f18befa9 195-198
+src/next/components/TargetPicker.jsx
+  s_3fae50603aada4::t_72238fca7513fc 1-41
+src/next/components/CamDetect.jsx
+  s_3fae50603aada4::t_ff28d35cbb3927 1-4,6-91
+  s_3fae50603aada4::t_5cdb557deb2ced 5
+src/next/wizard/Wizard.jsx
+  s_3fae50603aada4::t_79d538f2007f38 1-227
+src/next/pages/LightPage.jsx
+  s_3fae50603aada4::t_22b3d5c6d6b90d 13-116
+  s_3fae50603aada4::t_4ef4e71e5c14f0 134-146,153,180,247-248,254,281-282,299
+  s_3fae50603aada4::t_a62a4b3b7f5eda 1-12,117-133,147-152,154-179,181-246,249-253,255-280,283-298,300-302
+src/next/styles.css
+  s_3fae50603aada4::t_5a9afce0d09bdf 352-431
+src/next/routes.js
+  s_3fae50603aada4::t_d7408a36a29c34 2
+src/next/App.jsx
+  s_3fae50603aada4::t_22b3d5c6d6b90d 7,58,62
+src/next/components/Shell.jsx
+  s_3fae50603aada4::t_22b3d5c6d6b90d 14,20,36,50
+src/next/pages/DevicePage.jsx
+  s_3fae50603aada4::t_22b3d5c6d6b90d 58-65
+dev/mock-device.mjs
+  s_3fae50603aada4::t_bb9c65e8516ecb 8-9,28,31,40-41,63,82,88,91,102-114,140-141,143-145,150,155-163,184-185,191
+  s_3fae50603aada4::t_8b9b3ab472543a 32-39
+  s_3fae50603aada4::t_c2019e802eeabf 52,77-81
+src/next/wizard/steps.test.js
+  s_3fae50603aada4::t_c2019e802eeabf 1-54
+src/next/components/ModeTiles.jsx
+  s_3fae50603aada4::t_de231c81547660 1-48
+src/next/components/Slider.jsx
+  s_3fae50603aada4::t_b7b3adf9529745 1-94
+src/next/components/TvGlow.jsx
+  s_3fae50603aada4::t_b204dd221b94fa 1-45
+vite.config.js
+  s_3fae50603aada4::t_b793cfb94590bb 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "25fc839ace1f23a6a550a6334e65962e9e8964b5",
+  "prompts": {},
+  "sessions": {
+    "s_3fae50603aada4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d68d2f4-95c0-4f1b-b3aa-c702f9879a12",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
