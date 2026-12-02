@@ -54,3 +54,29 @@ automatically proxy the GitHub Pages build instead of running `npm run build`.
 ```
 
 If you use a different host name, update the URL accordingly.
+
+## Mock devices (no hardware)
+
+`dev/mock-device.mjs` simulates AmbiBack devices. Build first, then start it:
+
+```
+npm run build
+npm run mock
+```
+
+Each profile serves the API and `dist/`, so the new UI talks to it from the
+same origin:
+
+| Profile | Address |
+|---|---|
+| Camera | http://127.0.0.1:8088/next/ |
+| LED | http://127.0.0.1:8089/next/ |
+| Bridge | http://127.0.0.1:8090/next/ |
+| Claimed (device key `test-key`) | http://127.0.0.1:8091/next/ |
+| Old firmware without `/camdetect` | http://127.0.0.1:8092/next/ |
+| Slow (1.5 s per answer) | http://127.0.0.1:8093/next/ |
+
+One profile on another port: `node dev/mock-device.mjs led 9000`.
+The parameter names come from `test/fixtures/firmware-params.json`, a snapshot
+of the firmware's `/getparamatersasjson`. Update it when the firmware adds
+parameters.

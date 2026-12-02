@@ -1,0 +1,192 @@
+// API layer for one AmbiBack device.
+// - Answers with "ERROR" (or "invalid value") are errors even with HTTP 200.
+// - At most `maxConcurrent` requests run at once; the rest wait in a queue.
+// - Every request has a timeout.
+// - Writes to the same parameter that have not started yet are merged: only
+//   the newest value is sent, and every caller gets the same result.
+
+export const PROTECTED_PARAMS = new Set([
+  'setdeviceappass',
+  'setdeviceapssid',
+  'setwifiapenable',
+  'setprovisioningenable',
+  'setprovisioningtimeout',
+  'setrelaytarget',
+  'setrelaytodirect',
+  'setrelaywifidirect',
+  'setrelaymode',
+  'setdebugsyslogserver',
+  'setdebugsyslogport',
+  'setdebugsyslog',
+  'setdebugserial',
+  'setdebugultra',
+  'setwififail',
+  'sethuebridgeip',
+  'sethuebridgeuser',
+  'sethuebridgeclientkey',
+])
+
+export class DeviceError extends Error {
+  /** kind: 'device' (device said ERROR), 'http', 'timeout', 'network', 'blocked', 'aborted' */
+  constructor(kind, message) {
+    super(message)
+    this.name = 'DeviceError'
+    this.kind = kind
+  }
+}
+
+const ERROR_TEXT = /\bERROR\b|invalid value/i
+
+/** True when a device answer text reports a failure. */
+export function isErrorText(text) {
+  return typeof text === 'string' && ERROR_TEXT.test(text)
+}
+
+/** Cleans a device error text for display, e.g. 'console.log("ERROR, x")' -> 'ERROR, x'. */
+export function cleanErrorText(text) {
+  const s = String(text || '').trim()
+  const m = s.match(/console\.log\("(.*)"\);?/)
+  const inner = m ? m[1] : s
+  const idx = inner.indexOf(': ')
+  return (inner.startsWith('/') && idx > 0 ? inner.slice(idx + 2) : inner).trim()
+}
+
+export function normalizeBaseUrl(value) {
+  if (!value) return ''
+  const trimmed = String(value).trim()
+  if (!trimmed) return ''
+  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`
+  return withProto.replace(/\/+$/, '')
+}
+
+/** Host part of a base URL, e.g. 'http://192.168.1.5' -> '192.168.1.5'. */
+export function hostOf(baseUrl) {
+  return String(baseUrl || '').replace(/^https?:\/\//i, '').split('/')[0]
+}
+
+/**
+ * @param {object} opts
+ * @param {string} opts.baseUrl  '' means same origin
+ * @param {Function} [opts.fetch]
+ * @param {number} [opts.timeoutMs]
+ * @param {number} [opts.maxConcurrent]
+ * @param {() => string} [opts.getClaimKey]
+ * @param {string} [opts.pageProtocol]  location.protocol of the page, for mixed content detection
+ */
+export function createDeviceClient({
+  baseUrl = '',
+  fetch: fetchImpl = (...args) => globalThis.fetch(...args),
+  timeoutMs = 6000,
+  maxConcurrent = 2,
+  getClaimKey = () => '',
+  pageProtocol = typeof location !== 'undefined' ? location.protocol : 'http:',
+} = {}) {
+  let running = 0
+  const queue = []
+  const pendingWrites = new Map()
+  let closed = false
+
+  const blockedByPage = pageProtocol === 'https:' && /^http:/i.test(baseUrl)
+
+  function url(path) {
+    return baseUrl ? `${baseUrl}${path}` : path
+  }
+
+  function pump() {
+    while (running < maxConcurrent && queue.length) {
+      const job = queue.shift()
+      running += 1
+      job.start().finally(() => {
+        running -= 1
+        pump()
+      })
+    }
+  }
+
+  function schedule(start) {
+    return new Promise((resolve, reject) => {
+      queue.push({
+        start: () => start().then(resolve, reject),
+      })
+      pump()
+    })
+  }
+
+  async function rawRequest(path, as) {
+    if (closed) throw new DeviceError('aborted', 'Connection closed')
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      if (ctrl) ctrl.abort()
+    }, timeoutMs)
+    let res
+    try {
+      res = await fetchImpl(url(path), { mode: 'cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+    } catch (err) {
+      if (timedOut) throw new DeviceError('timeout', 'The device did not answer in time')
+      if (blockedByPage) throw new DeviceError('blocked', 'The browser blocked the connection to the device')
+      throw new DeviceError('network', (err && err.message) || 'Network error')
+    } finally {
+      clearTimeout(timer)
+    }
+    if (!res.ok) throw new DeviceError('http', `HTTP ${res.status}`)
+    if (as === 'json') {
+      try {
+        return await res.json()
+      } catch {
+        throw new DeviceError('device', 'The device sent an invalid answer')
+      }
+    }
+    const text = await res.text()
+    if (isErrorText(text)) throw new DeviceError('device', cleanErrorText(text))
+    return text
+  }
+
+  const request = (path, as = 'text') => schedule(() => rawRequest(path, as))
+
+  function withClaimKey(path) {
+    const key = getClaimKey()
+    if (!key) return path
+    return `${path}${path.includes('?') ? '&' : '?'}claimkey=${encodeURIComponent(key)}`
+  }
+
+  /** Merged write: newest value wins while the request has not started. */
+  function mergedWrite(key, buildPath, value) {
+    const pending = pendingWrites.get(key)
+    if (pending && !pending.started) {
+      pending.value = value
+      return pending.promise
+    }
+    const entry = { value, started: false, promise: null }
+    entry.promise = schedule(() => {
+      entry.started = true
+      if (pendingWrites.get(key) === entry) pendingWrites.delete(key)
+      return rawRequest(buildPath(entry.value), 'text')
+    })
+    pendingWrites.set(key, entry)
+    return entry.promise
+  }
+
+  const enc = encodeURIComponent
+
+  return {
+    baseUrl,
+    getParams: () => request('/getparamatersasjson', 'json'),
+    getStatus: () => request('/getstatusasjson', 'json'),
+    setParam: (param, value) =>
+      mergedWrite(`p:${param}`, (v) => {
+        const path = `/setparam?param=${enc(param)}&value=${enc(v)}`
+        return PROTECTED_PARAMS.has(param) ? withClaimKey(path) : path
+      }, value),
+    setPreset: (param, value) =>
+      mergedWrite(`r:${param}`, (v) => `/setpreset?param=${enc(param)}&value=${enc(v)}`, value),
+    setMode: (mode) => mergedWrite('mode', (v) => `/setcolormode?mode=${enc(v)}`, mode),
+    /** hex: 'RRGGBB'. The firmware expects WWRRGGBB; the old UI sends FF for W. */
+    setColor: (hex) => mergedWrite('color', (v) => `/setcolor?color=FF${enc(v.replace('#', '').toUpperCase())}`, hex),
+    close() {
+      closed = true
+      queue.length = 0
+    },
+  }
+}

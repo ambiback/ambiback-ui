@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+// Mock AmbiBack devices for development and tests. No real hardware needed.
+//
+//   node dev/mock-device.mjs            all profiles, ports 8088-8093
+//   node dev/mock-device.mjs led 9000   one profile on one port
+//
+// Profiles: cam, led, bridge, claimed (device key "test-key"),
+// old (firmware without /camdetect), slow (1.5 s per answer).
+// Every mock also serves ./dist, so http://127.0.0.1:8088/next/ is the new
+// UI talking to that mock from the same origin.
+import fs from 'node:fs'
+import http from 'node:http'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const root = path.resolve(here, '..')
+const { names } = JSON.parse(fs.readFileSync(path.join(root, 'test/fixtures/firmware-params.json'), 'utf8'))
+
+const PROFILES = {
+  cam: { port: 8088, type: 'AmbiBack.Controller CAM', name: 'Wohnzimmer TV', mode: '3' },
+  led: { port: 8089, type: 'AmbiBack LED Controller', name: 'LED Leiste', mode: '2', noCam: true },
+  bridge: { port: 8090, type: 'AmbiBack Bridge Controller', name: 'Bridge', mode: '4', noCam: true },
+  claimed: { port: 8091, type: 'AmbiBack.Controller CAM', name: 'Gekoppelt', mode: '3', claimKey: 'test-key' },
+  old: { port: 8092, type: 'AmbiBack.Controller CAM', name: 'Alte Firmware', mode: '3', version: '0.5.231', noCamdetect: true },
+  slow: { port: 8093, type: 'AmbiBack.Controller CAM', name: 'Langsam', mode: '3', delay: 1500 },
+}
+
+const DEFAULTS = {
+  deviceversion: '0.5.240', vertical: '18', horizontal: '32', direction: '1',
+  sidetop: '1', sideleft: '1', sideright: '1', sidebottom: '1',
+  sidetopbrightness: '100', sideleftbrightness: '100', siderightbrightness: '100', sidebottombrightness: '100',
+  framelength: '10', framedelay: '40', framesmoothing: '1', motionpreset: '2',
+  colorred: '255', colorgreen: '255', colorblue: '255', colorpreset: '1',
+  colorboost: '0', colorboostbalance: '50', colorboostmin: '0', colorboostred: '100', colorboostgreen: '100', colorboostblue: '100', colorboostthreshold: '0',
+  brightnesspreset: '3', colorvaluegain: '100', brightness: '255', minimumluminosity: '0', restorelastledmode: '0',
+  ambientpreset: '0', ambientspeed: '5', ambientintensity: '80', ambienthealthintensity: '80',
+  cammode: '2', camresolution: '4', camdetaillevel: '15', campreset: '3', camexposurepreset: '2', caminnerpreset: '3',
+  deviceid: 'AB12CD', devicemac: '24:6F:28:AB:12:CD', deviceip: '192.168.1.50', buttonmode: '0', wififailhandling: '0',
+}
+
+// Firmware ranges for the Light page (ambiwebserver_api.cpp).
+const RANGES = {
+  brightness: [0, 255], minimumluminosity: [0, 255], colorvaluegain: [0, 500],
+  colorboost: [0, 255], colorboostbalance: [0, 100], colorboostmin: [0, 255], colorboostthreshold: [0, 255],
+  colorboostred: [0, 255], colorboostgreen: [0, 255], colorboostblue: [0, 255],
+  ambientpreset: [0, 15], ambientspeed: [1, 10], ambientintensity: [1, 100], ambienthealthintensity: [1, 100],
+  framesmoothing: [0, 8], framelength: [10, 100], framedelay: [10, 500],
+}
+const PROTECTED = new Set(['setwififail', 'setrelaymode', 'setdebugserial', 'setdebugsyslog', 'setwifiapenable'])
+const PRESETS = {
+  colorpreset: { 1: { colorboost: 0, colorboostmin: 0, colorboostthreshold: 0 }, 2: { colorboost: 20, colorboostmin: 12, colorboostthreshold: 8 }, 3: { colorboost: 50, colorboostmin: 16, colorboostthreshold: 8 }, 4: { colorboost: 100, colorboostmin: 16, colorboostthreshold: 8 } },
+  brightnesspreset: { 1: { brightness: 255, colorvaluegain: 50 }, 2: { brightness: 255, colorvaluegain: 75 }, 3: { brightness: 255, colorvaluegain: 100 }, 4: { brightness: 255, colorvaluegain: 150 }, 5: { brightness: 255, colorvaluegain: 200 }, 6: { brightness: 255, colorvaluegain: 500 } },
+  motionpreset: { 1: { framesmoothing: 0, framelength: 10, framedelay: 10 }, 2: { framesmoothing: 1, framelength: 10, framedelay: 40 }, 3: { framesmoothing: 2, framelength: 10, framedelay: 50 }, 4: { framesmoothing: 2, framelength: 10, framedelay: 60 }, 5: { framesmoothing: 3, framelength: 10, framedelay: 70 } },
+}
+
+export function makeParams(profile) {
+  const p = {}
+  for (const n of names) p[n] = n in DEFAULTS ? DEFAULTS[n] : (/(ip|url|server|ssid|pass|user|name|type)$/.test(n) ? '' : '0')
+  p.devicetype = profile.type
+  p.devicename = profile.name
+  p.ledmode = profile.mode
+  if (profile.version) p.deviceversion = profile.version
+  if (profile.noCam) for (const k of Object.keys(p)) if (/^cam/.test(k)) delete p[k]
+  return p
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' }
+
+export function createMock(profile) {
+  const P = makeParams(profile)
+  const log = []
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://mock')
+    const head = (type) => ({ 'content-type': type, 'access-control-allow-origin': '*', 'cache-control': 'no-store' })
+    const text = (s) => { res.writeHead(200, head('text/plain')); res.end(s) }
+    const json = (o) => { res.writeHead(200, head('application/json')); res.end(JSON.stringify(o)) }
+    const answer = () => {
+      if (u.pathname.startsWith('/set')) log.push(u.pathname + u.search)
+      switch (u.pathname) {
+        case '/getparamatersasjson': return json(P)
+        case '/getstatusasjson': return json({ devicename: P.devicename, deviceip: P.deviceip, modestatus: P.ledmode, wifinetwork: 'Heimnetz', wifirssi: '-58', ledfps: '25', freeheap: '91000' })
+        case '/discover': return json([])
+        case '/setcolormode': {
+          const m = Number(u.searchParams.get('mode'))
+          if (!(m >= 0 && m <= 5)) return text('/setcolormode: ERROR, invalid MODE.')
+          P.ledmode = String(m)
+          return text(`/setcolormode: Switched to MODE${m}`)
+        }
+        case '/setcolor': {
+          const c = u.searchParams.get('color') || ''
+          if (c.length !== 8) return text('/setcolor: ERROR, colors invalid string to short')
+          P.ledmode = '2'
+          return text(`/setcolor: Successfully set Colorcode to ${c}`)
+        }
+        case '/setpreset': {
+          const key = (u.searchParams.get('param') || '').replace(/^set/, '')
+          const v = u.searchParams.get('value')
+          if (!(key in PRESETS) && key !== 'ambientpreset') return text(`console.log("ERROR, unknown request URL set${key}");`)
+          P[key] = v
+          Object.assign(P, PRESETS[key]?.[v] || {})
+          return text(`// Changed ${key} to ${v}`)
+        }
+        case '/setparam': {
+          const param = u.searchParams.get('param') || ''
+          const key = param.replace(/^set/, '')
+          const v = u.searchParams.get('value')
+          if (profile.claimKey && PROTECTED.has(param) && u.searchParams.get('claimkey') !== profile.claimKey) {
+            return text('/setparam: ERROR, device is claimed, claimkey missing or wrong')
+          }
+          if (!(key in P)) return text(`/setparam: ERROR, unknown parameter ${param}`)
+          const r = RANGES[key]
+          const n = Number(v)
+          if (r && !(n >= r[0] && n <= r[1])) return text('/setparam: ERROR, invalid value')
+          if (key === 'framedelay' && n < Number(P.framelength)) return text(`/setparam: ERROR, invalid value ${v}`)
+          P[key] = String(v)
+          return text(`/setparam: Successfully set new value ${v}`)
+        }
+        case '/camdetect':
+          if (profile.noCamdetect || profile.noCam) break
+          return json({ state: 0 })
+        default:
+      }
+      const file = path.join(root, 'dist', decodeURIComponent(u.pathname.endsWith('/') ? `${u.pathname}index.html` : u.pathname))
+      if (file.startsWith(path.join(root, 'dist')) && fs.existsSync(file) && fs.statSync(file).isFile()) {
+        res.writeHead(200, head(MIME[path.extname(file)] || 'application/octet-stream'))
+        return res.end(fs.readFileSync(file))
+      }
+      res.writeHead(404, head('text/plain'))
+      res.end('Not found')
+    }
+    if (profile.delay) setTimeout(answer, profile.delay)
+    else answer()
+  })
+  return { server, params: P, log }
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (isMain) {
+  const [only, portArg] = process.argv.slice(2)
+  const list = only ? [[only, { ...PROFILES[only], port: Number(portArg) || PROFILES[only]?.port }]] : Object.entries(PROFILES)
+  for (const [name, profile] of list) {
+    if (!profile || !profile.type) {
+      console.error(`Unknown profile ${name}. Use one of: ${Object.keys(PROFILES).join(', ')}`)
+      process.exit(1)
+    }
+    createMock(profile).server.listen(profile.port, '127.0.0.1', () => {
+      console.log(`${name.padEnd(8)} http://127.0.0.1:${profile.port}/next/`)
+    })
+  }
+}
+
+export { PROFILES }

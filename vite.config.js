@@ -15,6 +15,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // The new UI under /next/ is built separately and must never be
+        // answered from this service worker's cache.
+        navigateFallbackDenylist: [/\/next\//],
+      },
       manifest: {
         name: 'AmbiBack Controller',
         short_name: 'AmbiBack',
