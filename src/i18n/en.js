@@ -547,4 +547,5 @@ export default {
   'raw.copy': 'Copy',
   'raw.copied': 'Copied',
   'loading': 'Loading …',
+  'ambient.noSolid': 'Solid colours do not work on the bridge yet; the firmware only sends them to a LED strip so far. The scenes also run on Hue.',
 }

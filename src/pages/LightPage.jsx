@@ -154,6 +154,7 @@ export default function LightPage() {
             <SaveNote k="ambientpreset" />
           </div>
 
+          {caps.solidColor ? (<>
           <h3 className="sub-h">{t('ambient.colors')}</h3>
           <div className="swatches" role="group" aria-label={t('ambient.colors')} data-param="ambientcolor">
             {SWATCHES.map((s) => {
@@ -180,6 +181,9 @@ export default function LightPage() {
               />
             </label>
           </div>
+          </>) : (
+            <p className="hint" data-param="ambientcolor">{t('ambient.noSolid')}</p>
+          )}
 
           {caps.scenes && (
             <>

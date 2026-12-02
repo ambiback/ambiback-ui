@@ -5,8 +5,8 @@ const values = (o) => (k) => o[k]
 
 describe('wizard steps', () => {
   it('has camera and target steps only where the device has them', () => {
-    expect(wizardSteps({ led: true, camera: true, relay: true, ambient: true })).toEqual(['name', 'leds', 'camera', 'target', 'colors', 'done'])
-    expect(wizardSteps({ led: true, camera: false, relay: false, ambient: true })).toEqual(['name', 'leds', 'colors', 'done'])
+    expect(wizardSteps({ led: true, camera: true, relay: true, ambient: true, solidColor: true })).toEqual(['name', 'leds', 'camera', 'target', 'colors', 'done'])
+    expect(wizardSteps({ led: true, camera: false, relay: false, ambient: true, solidColor: true })).toEqual(['name', 'leds', 'colors', 'done'])
     expect(wizardSteps({ led: false, camera: false, relay: true, ambient: false })).toEqual(['name', 'target', 'done'])
   })
 })

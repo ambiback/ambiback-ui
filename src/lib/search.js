@@ -16,7 +16,7 @@ const SECTION_LABEL = {
 
 const EXTRAS = [
   { key: 'ledmode', label: 'mode.title', page: 'light', section: 'mode.title', level: 'easy' },
-  { key: 'ambientcolor', label: 'ambient.colors', page: 'light', section: 'ambient.title', level: 'easy', need: 'ambient' },
+  { key: 'ambientcolor', label: 'ambient.colors', page: 'light', section: 'ambient.title', level: 'easy', need: 'solidColor' },
   { key: 'ambientscenes', label: 'ambient.scenes', page: 'light', section: 'ambient.title', level: 'easy', need: 'scenes' },
   { key: 'camerapoint', label: 'cam.title', page: 'tv', section: 'cam.title', level: 'easy', need: 'camera' },
   { key: 'camdetect', label: 'detect.start', page: 'tv', section: 'cam.title', level: 'easy', need: 'camera' },
