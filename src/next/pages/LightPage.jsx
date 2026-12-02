@@ -1,0 +1,290 @@
+import { useState } from 'react'
+import Choice from '../components/Choice.jsx'
+import Dialog from '../components/Dialog.jsx'
+import ModeTiles from '../components/ModeTiles.jsx'
+import ParamField from '../components/ParamField.jsx'
+import SaveNote from '../components/SaveNote.jsx'
+import Slider from '../components/Slider.jsx'
+import TvGlow from '../components/TvGlow.jsx'
+import {
+  COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PRESET_CUSTOM, SCENES, SWATCHES, visibleParams,
+} from '../params/schema.js'
+import { useDevice, usePrefs } from '../state/context.js'
+import { getLastColor, KEYS, read, setLastColor, write } from '../state/storage.js'
+
+const toPercent = (raw) => Math.max(1, Math.round((Number(raw) / 255) * 100))
+const fromPercent = (pct) => Math.max(5, Math.min(255, Math.round((pct / 100) * 255)))
+
+function sceneGradient(colors) {
+  return colors ? `linear-gradient(90deg, ${colors.join(', ')})` : undefined
+}
+
+function Advanced({ section, titleKey, children }) {
+  const { advanced, t } = usePrefs()
+  if (!advanced) return null
+  return (
+    <details className="advanced">
+      <summary>{t(titleKey)}</summary>
+      <div className="advanced-body">
+        {children ?? null}
+        {section && <SectionParams section={section} />}
+      </div>
+    </details>
+  )
+}
+
+function SectionParams({ section }) {
+  const { caps, params, value } = useDevice()
+  const { t } = usePrefs()
+  const defs = visibleParams({ page: 'light', section, advanced: true, caps, params }).filter((d) => d.level === 'advanced')
+  return defs.map((d) => {
+    if (d.key === 'framedelay') {
+      const min = Math.max(d.min, Number(value('framelength')) || d.min)
+      return <ParamField key={d.key} def={{ ...d, min }} hint={t('param.framedelay.hint')} />
+    }
+    return <ParamField key={d.key} def={d} />
+  })
+}
+
+export default function LightPage() {
+  const { value, caps, params, api, base, status } = useDevice()
+  const { t, advanced } = usePrefs()
+  const [lastColor, setLastColorState] = useState(() => getLastColor(base))
+  const [askPulse, setAskPulse] = useState(null)
+
+  const mode = Number(value('ledmode'))
+  const preset = Number(value('ambientpreset'))
+  const sides = {
+    top: value('sidetop') !== '0',
+    right: value('sideright') !== '0',
+    bottom: value('sidebottom') !== '0',
+    left: value('sideleft') !== '0',
+  }
+  const has = (k) => params && Object.prototype.hasOwnProperty.call(params, k)
+
+  // TV preview content
+  const allScenes = [...SCENES, ...HEALTH_SCENES]
+  const sceneObj = allScenes.find((s) => s.value === preset)
+  let caption
+  let note = null
+  if (mode === MODE.AMBIENT) {
+    if (preset > 0 && sceneObj) caption = t('tv.caption.scene', { scene: t(`scene.${preset}`) })
+    else {
+      const named = SWATCHES.find((s) => s.hex === lastColor)
+      caption = named ? t('tv.caption.colorNamed', { name: t(`swatch.${named.id}`) }) : t(lastColor ? 'tv.caption.color' : 'tv.caption.colorUnknown')
+    }
+    note = t('tv.caption.note')
+  } else {
+    caption = t({ 0: 'tv.caption.off', 1: 'tv.caption.video', 3: 'tv.caption.camera', 4: 'tv.caption.relay', 5: 'tv.caption.demo' }[mode] || 'tv.caption.off')
+  }
+
+  const pickColor = (hex) => {
+    const clean = hex.replace('#', '').toUpperCase()
+    setLastColorState(clean)
+    setLastColor(base, clean)
+    api.setColor(clean)
+  }
+
+  const startScene = (s) => {
+    if (s.pulses && read(KEYS.pulseNotice) !== '1') {
+      setAskPulse(s)
+      return
+    }
+    api.setScene(s.value, mode !== MODE.AMBIENT)
+  }
+
+  const health = isHealthScene(preset)
+  const intensityDef = paramDef(health ? 'ambienthealthintensity' : 'ambientintensity')
+  const speedDef = paramDef('ambientspeed')
+  const brightnessDef = paramDef('brightness')
+  const colorDef = paramDef('colorpreset')
+  const motionDef = paramDef('motionpreset')
+  const deviceName = (status && status.devicename) || (params && params.devicename) || ''
+
+  return (
+    <div className="page page-light">
+      <h1 className="visually-hidden">{t('tab.light')}{deviceName ? `: ${deviceName}` : ''}</h1>
+      <TvGlow
+        mode={mode}
+        sides={sides}
+        color={lastColor ? `#${lastColor}` : null}
+        scene={mode === MODE.AMBIENT && preset > 0 && sceneObj ? sceneObj.preview : null}
+        caption={caption}
+        note={note}
+      />
+
+      <ModeTiles />
+
+      {has('brightness') && (
+        <section className="card" aria-label={t('brightness.title')}>
+          <Slider
+            label={t('brightness.title')}
+            value={toPercent(value('brightness'))}
+            min={1}
+            max={100}
+            step={1}
+            format={(v) => t('brightness.value', { value: v })}
+            onSend={(pct) => api.setParam(brightnessDef, fromPercent(pct))}
+            saveKey="brightness"
+          />
+          <Advanced section="brightness" titleKey="section.brightness.advanced">
+            <ParamField def={brightnessDef} />
+          </Advanced>
+        </section>
+      )}
+
+      {caps.ambient && (
+        <section className="card" aria-labelledby="amb-h">
+          <div className="card-head">
+            <h2 id="amb-h">{t('ambient.title')}</h2>
+            <SaveNote k="ambientpreset" />
+          </div>
+
+          <h3 className="sub-h">{t('ambient.colors')}</h3>
+          <div className="swatches" role="group" aria-label={t('ambient.colors')}>
+            {SWATCHES.map((s) => {
+              const on = mode === MODE.AMBIENT && preset === 0 && lastColor === s.hex
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`swatch ${on ? 'is-on' : ''}`}
+                  style={{ '--swatch': `#${s.hex}` }}
+                  aria-pressed={on}
+                  aria-label={t(`swatch.${s.id}`)}
+                  title={t(`swatch.${s.id}`)}
+                  onClick={() => pickColor(s.hex)}
+                />
+              )
+            })}
+            <label className="swatch swatch-custom" title={t('ambient.custom')}>
+              <span className="visually-hidden">{t('ambient.custom')}</span>
+              <input
+                type="color"
+                value={`#${lastColor || 'FFB46B'}`}
+                onChange={(e) => pickColor(e.target.value)}
+              />
+            </label>
+          </div>
+
+          {caps.scenes && (
+            <>
+              <h3 className="sub-h">{t('ambient.scenes')}</h3>
+              <div className="scenes" role="group" aria-label={t('ambient.scenes')}>
+                {SCENES.filter((s) => s.value > 0).map((s) => {
+                  const on = mode === MODE.AMBIENT && preset === s.value
+                  return (
+                    <button key={s.value} type="button" className={`scene ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={() => startScene(s)}>
+                      <span className="scene-preview" style={{ background: sceneGradient(s.preview) }} aria-hidden="true" />
+                      <span>{t(`scene.${s.value}`)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <h3 className="sub-h">{t('ambient.health')}</h3>
+              <div className="scenes" role="group" aria-label={t('ambient.health')}>
+                {HEALTH_SCENES.map((s) => {
+                  const on = mode === MODE.AMBIENT && preset === s.value
+                  return (
+                    <button key={s.value} type="button" className={`scene ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={() => startScene(s)}>
+                      <span className="scene-preview" style={{ background: sceneGradient(s.preview) }} aria-hidden="true" />
+                      <span>{t(`scene.${s.value}`)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              {health && (
+                <p className="hint scene-info">
+                  {t(`scene.${preset}.info`)}
+                  {HEALTH_SCENES.find((s) => s.value === preset)?.pulses && <> {t('scene.pulseNote')}</>}
+                </p>
+              )}
+
+              {has('ambientspeed') && (
+                <Slider
+                  label={t('param.ambientspeed')}
+                  value={value('ambientspeed')}
+                  min={speedDef.min}
+                  max={speedDef.max}
+                  step={1}
+                  showNumber={advanced}
+                  onSend={(v) => api.setParam(speedDef, v)}
+                  saveKey="ambientspeed"
+                />
+              )}
+              {has(intensityDef.key) && (
+                <Slider
+                  label={t(`param.${intensityDef.key}`)}
+                  value={value(intensityDef.key)}
+                  min={intensityDef.min}
+                  max={intensityDef.max}
+                  step={1}
+                  showNumber={advanced}
+                  onSend={(v) => api.setParam(intensityDef, v)}
+                  saveKey={intensityDef.key}
+                />
+              )}
+              <Advanced titleKey="section.ambient.advanced">
+                {has(health ? 'ambientintensity' : 'ambienthealthintensity') && (
+                  <ParamField def={paramDef(health ? 'ambientintensity' : 'ambienthealthintensity')} />
+                )}
+              </Advanced>
+            </>
+          )}
+        </section>
+      )}
+
+      {(has('colorpreset') || has('motionpreset')) && (
+        <section className="card" aria-labelledby="col-h">
+          <div className="card-head">
+            <h2 id="col-h">{t('colors.title')}</h2>
+          </div>
+          {has('colorpreset') && (
+            <Choice
+              label={t('colors.preset')}
+              value={value('colorpreset')}
+              options={[...COLOR_PRESETS, ...(String(value('colorpreset')) === String(PRESET_CUSTOM) ? [PRESET_CUSTOM] : [])]
+                .map((o) => ({ value: o, label: o === PRESET_CUSTOM ? t('preset.custom') : t(`colorpreset.${o}`) }))}
+              onChange={(o) => api.setParam(colorDef, o)}
+              saveKey="colorpreset"
+            />
+          )}
+          <Advanced section="colors" titleKey="section.colors.advanced">
+            <p className="hint">{t('customHint')}</p>
+          </Advanced>
+          {has('motionpreset') && (
+            <Choice
+              label={t('motion.preset')}
+              value={value('motionpreset')}
+              options={[...MOTION_PRESETS, ...(String(value('motionpreset')) === String(PRESET_CUSTOM) ? [PRESET_CUSTOM] : [])]
+                .map((o) => ({ value: o, label: o === PRESET_CUSTOM ? t('preset.custom') : t(`motionpreset.${o}`) }))}
+              onChange={(o) => api.setParam(motionDef, o)}
+              saveKey="motionpreset"
+            />
+          )}
+          <Advanced section="motion" titleKey="section.motion.advanced">
+            <p className="hint">{t('customHint')}</p>
+          </Advanced>
+        </section>
+      )}
+
+      {askPulse && (
+        <Dialog
+          title={t('pulse.title')}
+          confirmLabel={t('pulse.start')}
+          cancelLabel={t('pulse.cancel')}
+          onCancel={() => setAskPulse(null)}
+          onConfirm={() => {
+            write(KEYS.pulseNotice, '1')
+            const s = askPulse
+            setAskPulse(null)
+            api.setScene(s.value, mode !== MODE.AMBIENT)
+          }}
+        >
+          <p>{t('pulse.text')}</p>
+        </Dialog>
+      )}
+    </div>
+  )
+}

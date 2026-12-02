@@ -1,0 +1,54 @@
+import { hostOf } from '../api/device.js'
+import { useDevice, usePrefs } from '../state/context.js'
+
+const TABS = [
+  { id: 'light', icon: <><circle cx="12" cy="10" r="5" /><path d="M9.5 18h5M10 21h4" /></> },
+  { id: 'tv', icon: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8" /></> },
+  { id: 'device', icon: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M10 7h4M12 17h.01" /></> },
+]
+
+function connText(conn, t) {
+  return t({ online: 'conn.online', connecting: 'conn.connecting', offline: 'conn.offline', retrying: 'conn.retrying', none: 'conn.none' }[conn])
+}
+
+export default function Shell({ route, children }) {
+  const { conn, status, params, base, target } = useDevice()
+  const { t } = usePrefs()
+  const name = (status && status.devicename) || (params && params.devicename) || (target && !target.sameOrigin ? hostOf(base) : '') || t('app.title')
+
+  return (
+    <div className="shell">
+      <a className="skip" href="#/" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>{t('skip')}</a>
+      <header className="topbar">
+        <div className="topbar-name">
+          <span className="device-name">{name}</span>
+          <span className={`conn conn-${conn}`}>
+            <span className="conn-dot" aria-hidden="true" />
+            {connText(conn, t)}
+          </span>
+        </div>
+        <a className="topbar-switch" href="#/device" aria-label={t('device.change')}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M7 7h11l-3-3M17 17H6l3 3" />
+          </svg>
+        </a>
+      </header>
+      <nav className="tabbar" aria-label={t('nav.label')}>
+        {TABS.map((tab) => (
+          <a
+            key={tab.id}
+            href={`#/${tab.id}`}
+            className={`tab ${route === tab.id ? 'is-on' : ''}`}
+            aria-current={route === tab.id ? 'page' : undefined}
+          >
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tab.icon}</svg>
+            <span>{t(`tab.${tab.id}`)}</span>
+          </a>
+        ))}
+      </nav>
+      <main id="main" className="main" tabIndex={-1}>
+        {children}
+      </main>
+    </div>
+  )
+}
