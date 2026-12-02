@@ -1,0 +1,79 @@
+playwright.config.js
+  s_3fae50603aada4::t_d9a8cbffe2907a 15
+src/state/DeviceProvider.jsx
+  s_3fae50603aada4::t_123603218b9763 1-258
+README.md
+  s_3fae50603aada4::t_d85f2291196378 9-18,21-22,27-29,44-46
+src/i18n/en.js
+  s_3fae50603aada4::t_123603218b9763 1-550
+index.html
+  s_3fae50603aada4::t_d9a8cbffe2907a 5-11
+AGENTS.md
+  s_3fae50603aada4::t_d85f2291196378 14-28,35-46,50-62,104-105,115-116,144
+e2e/next.spec.js
+  s_3fae50603aada4::t_b7707e4947adec 174-191
+  s_3fae50603aada4::t_d9a8cbffe2907a 3,26
+public/icon.svg
+  s_3fae50603aada4::t_c790a02239ca25 1-16
+scripts/check-size.mjs
+  s_3fae50603aada4::t_d9a8cbffe2907a 1,7
+src/i18n/de.js
+  s_3fae50603aada4::t_123603218b9763 1-550
+test/mock-device.test.js
+  s_3fae50603aada4::t_d9a8cbffe2907a 4-5
+docs/device-loader.html
+  s_3fae50603aada4::t_cbf482c3938a6e 1-41
+dev/README.md
+  s_3fae50603aada4::t_d85f2291196378 72-83
+vite.config.js
+  s_3fae50603aada4::t_ceb9c57e761d05 5-45,50-51,55,57-59,62-63,67,69-70,72-79,83-86
+README.de.md
+  s_3fae50603aada4::t_d85f2291196378 9-18,21-22,27-29,37,44-46,48
+package.json
+  s_3fae50603aada4::t_d9a8cbffe2907a 9,11-13,15
+scripts/make-icons.mjs
+  s_3fae50603aada4::t_2e9667d4ac3d23 1-12,14-26
+  s_3fae50603aada4::t_b2920b41913082 13
+src/routes.js
+  s_3fae50603aada4::t_123603218b9763 1-20
+.github/workflows/ci.yml
+  s_3fae50603aada4::t_d9a8cbffe2907a 21,24
+src/main.jsx
+  s_3fae50603aada4::t_123603218b9763 1-29
+src/state/storage.js
+  s_3fae50603aada4::t_123603218b9763 1-137
+dev/mock-device.mjs
+  s_3fae50603aada4::t_d9a8cbffe2907a 11-14,19,213-220,279
+public/next/index.html
+  s_3fae50603aada4::t_d9a8cbffe2907a 1-5
+src/params/schema.test.js
+  s_3fae50603aada4::t_d9a8cbffe2907a 1-132
+src/state/state.test.js
+  s_3fae50603aada4::t_123603218b9763 1-107
+eslint.config.js
+  s_3fae50603aada4::t_d9a8cbffe2907a 8
+src/pages/DevicePage.jsx
+  s_3fae50603aada4::t_123603218b9763 1-220
+src/lib/search.test.js
+  s_3fae50603aada4::t_d9a8cbffe2907a 1-33
+src/App.jsx
+  s_3fae50603aada4::t_d3ad4cc24b5b56 1-65
+src/pages/HuePage.jsx
+  s_3fae50603aada4::t_b469febf943a2b 1-230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "27a3b5cb6c2fcc81a41557bd0c195ade46963120",
+  "prompts": {},
+  "sessions": {
+    "s_3fae50603aada4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d68d2f4-95c0-4f1b-b3aa-c702f9879a12",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
