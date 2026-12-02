@@ -454,7 +454,7 @@ input[type='range']:disabled { opacity: 0.5; }
 @keyframes flash { 0%, 30% { box-shadow: 0 0 0 4px var(--accent); } 100% { box-shadow: 0 0 0 4px transparent; } }
 .search-backdrop { align-items: flex-start; padding-top: calc(12px + env(safe-area-inset-top)); }
 .dialog.search { max-width: 560px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
-.search input[type='search'] {
+.search input[type='search'], .hue-search input[type='search'] {
   width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px;
   border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit;
 }
@@ -480,8 +480,6 @@ input[type='range']:disabled { opacity: 0.5; }
 .device-row-name { font-weight: 600; }
 .device-row-meta { font-size: 0.8125rem; color: var(--text-2); }
 .scan { margin-top: 12px; }
-.hue-lights { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.hue-light { border-top: 1px solid var(--line); padding-top: 12px; }
 .hue-zones { position: relative; display: grid; grid-template-columns: 44px 1fr 44px; grid-template-rows: auto 88px auto; gap: 6px; max-width: 340px; margin: 8px auto; }
 .hue-zone-row { display: flex; gap: 6px; justify-content: space-between; }
 .hue-zone-top { grid-column: 1 / 4; grid-row: 1; }
@@ -492,7 +490,44 @@ input[type='range']:disabled { opacity: 0.5; }
 .hue-zone { flex: 1; min-width: 44px; min-height: 44px; border-radius: 8px; border: 2px dashed var(--line); background: var(--fill); color: var(--text-2); font: inherit; font-weight: 600; cursor: pointer; }
 .hue-zone.is-on { border: 2px solid var(--ok); background: color-mix(in srgb, var(--ok) 22%, var(--card)); color: var(--text); }
 
+/* Hue: overview of all lights, rooms with compact rows, detail sheet */
+.hue-overview { margin: 4px 0 8px; }
+.hue-overview-sum { font-weight: 600; margin: 0; }
+.hue-zones-overview ul { list-style: none; margin: 0; padding: 0; }
+.hue-cover { position: relative; flex: 1; min-width: 36px; min-height: 36px; border-radius: 8px; border: 2px dashed var(--line); background: var(--fill); color: var(--text-2); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.875rem; }
+.hue-cover.is-on { border: 2px solid var(--ok); background: color-mix(in srgb, var(--ok) 22%, var(--card)); color: var(--text); }
+.hue-cover-count { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ok); color: var(--card); font-size: 0.75rem; line-height: 20px; text-align: center; }
+.hue-zones-overview { grid-template-columns: 36px 1fr 36px; grid-template-rows: auto 64px auto; max-width: 300px; }
+.hue-search { margin: 12px 0 4px; }
+.hue-search input { width: 100%; }
+.hue-room { border-top: 1px solid var(--line); margin-top: 8px; }
+.hue-room-h { margin: 0; font-size: 1rem; }
+.hue-room-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.hue-room-name { font-weight: 600; }
+.hue-room-count { flex: 1; color: var(--text-2); font-size: 0.875rem; font-weight: 400; }
+.hue-room-chev { color: var(--text-2); width: 1em; text-align: center; }
+.hue-rows { list-style: none; margin: 0 0 8px; padding: 0; }
+.hue-rows-sep { font-size: 0.8125rem; font-weight: 600; color: var(--text-2); padding: 10px 0 2px; }
+.hue-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 2px 0; }
+.hue-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 8px 6px 0; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.hue-row-main:disabled { cursor: default; }
+.hue-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hue-row-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hue-row-meta { font-size: 0.8125rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hue-row-meta.is-warn { color: var(--warn, var(--text-2)); }
+.hue-row-chev { color: var(--text-2); font-size: 1.25rem; }
+.hue-row-blink { flex-basis: 100%; margin: 0 0 4px 52px; }
+.mini-tv { width: 40px; height: 28px; flex: none; }
+.mini-tv .mini-off { fill: var(--fill); stroke: var(--line); stroke-width: 0.6; }
+.mini-tv .mini-on { fill: var(--ok); }
+.mini-tv .mini-screen { fill: var(--tv-screen); stroke: var(--tv-bezel); stroke-width: 1; }
+.hue-row:not(.is-used) .mini-tv { opacity: 0.5; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 10px; background: none; color: var(--text-2); cursor: pointer; }
+.dialog.hue-sheet { max-width: 440px; max-height: calc(100vh - 32px); overflow: auto; }
+.hue-sheet-meta { margin: -4px 0 8px; }
+
 @media (hover: hover) {
+  .hue-row-main:hover:not(:disabled), .hue-room-btn:hover, .icon-btn:hover { background: var(--fill); }
   .device-row:hover { background: var(--fill); }
 
   .topbar-switch:hover { background: var(--fill); }

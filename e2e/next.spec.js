@@ -163,13 +163,37 @@ test('pairing a Hue bridge and choosing zones', async ({ page }) => {
   await page.getByLabel('Adresse der Bridge').fill('127.0.0.1:8095')
   await page.getByRole('button', { name: 'Koppeln' }).click()
   await expect(page.getByText('Verbunden mit der Bridge')).toBeVisible()
-  await expect(page.getByRole('switch', { name: /Stehlampe/ })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Stehlampe verwenden' })).toBeVisible()
   await expect(page.getByRole('switch', { name: /Flur/ })).toHaveCount(0)
-  await page.getByRole('switch', { name: /Stehlampe/ }).click()
-  await page.getByRole('button', { name: 'Bereich 1 (Oben)' }).first().click()
+  // 20 colour lights in the bridge's rooms; before setup every room is open.
+  await expect(page.getByRole('switch', { name: /^(?!Philips).* verwenden$/ })).toHaveCount(20)
+  await expect(page.getByRole('button', { name: /^Wohnzimmer/ })).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText('0 von 20 Lampen in Verwendung')).toBeVisible()
+
+  // Use a light and pick a zone in its sheet.
+  await page.getByRole('switch', { name: 'Stehlampe verwenden' }).click()
+  await page.getByRole('button', { name: 'Stehlampe einstellen' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Stehlampe' })
+  await sheet.getByRole('button', { name: 'Bereich 1 (Oben)' }).click()
+  await sheet.getByRole('button', { name: 'Fertig' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByText('Bereiche 1')).toBeVisible()
+  await expect(page.getByText('1 von 20 Lampen in Verwendung')).toBeVisible()
   const settings = await page.evaluate(() => fetch('/controllersettings_hue.js?id=00:17:88:01:00:aa:bb:01-0b').then((r) => r.text()))
   expect(settings).toContain('.enabled = true')
   expect(settings).toContain('.zones[0] = true')
+
+  // After a reload only rooms with used lights are open; the search finds lights in closed rooms.
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Wohnzimmer/ })).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('button', { name: /^Küche/ })).toHaveAttribute('aria-expanded', 'false')
+  await page.getByPlaceholder('Lampe suchen').fill('küche')
+  await expect(page.getByRole('switch', { name: /^(?!Philips).* verwenden$/ })).toHaveCount(2)
+
+  // Blink goes straight to the bridge.
+  await page.getByRole('button', { name: 'Küche Decke blinken lassen' }).click()
+  await expect(page.getByText('Die Lampe hat kurz geblinkt.')).toBeVisible()
+  expect(await page.evaluate(() => fetch('http://127.0.0.1:8095/blinks').then((r) => r.json()))).toEqual(['12'])
 })
 
 test('a device page loads the UI through device.js and talks to that device', async ({ page }) => {

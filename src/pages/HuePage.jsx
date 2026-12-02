@@ -1,88 +1,12 @@
 import { useEffect, useId, useState } from 'react'
 import Dialog from '../components/Dialog.jsx'
+import HueLights from '../components/HueLights.jsx'
 import ParamField from '../components/ParamField.jsx'
 import ResetButton from '../components/ResetButton.jsx'
-import Slider from '../components/Slider.jsx'
 import Toggle from '../components/Toggle.jsx'
-import { bridgeLights, discoverBridges, HUE_ZONES, pairBridge, parseHueLight } from '../lib/hue.js'
+import { bridgeLights, bridgeRooms, discoverBridges, pairBridge } from '../lib/hue.js'
 import { paramDef, visibleParams } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
-
-/** One Hue light: include, zones on the drawn TV, and (Advanced) brightness and colour correction. */
-function HueLight({ light }) {
-  const { api } = useDevice()
-  const { t, advanced } = usePrefs()
-  const [s, setS] = useState(null)
-  const [err, setErr] = useState('')
-  const id = light.uniqueid
-
-  useEffect(() => {
-    let alive = true
-    api.client()?.hueLightSettings(id)
-      .then((text) => { if (alive) setS(parseHueLight(text, id)) })
-      .catch((e) => { if (alive) setErr(e.message) })
-    return () => { alive = false }
-  }, [api, id])
-
-  const send = async (param, value, zone) => {
-    setErr('')
-    try {
-      await api.client().setHueLight(param, id, value, zone)
-    } catch (e) {
-      setErr(e.message)
-    }
-  }
-  const patch = (p) => setS((cur) => ({ ...cur, ...p }))
-
-  if (!s) return <li className="hue-light"><span>{light.name}</span> <span className="hint">{err || t('loading')}</span></li>
-
-  return (
-    <li className="hue-light">
-      <Toggle
-        label={`${light.name}`}
-        hint={light.productname}
-        checked={s.enabled}
-        onChange={(on) => { patch({ enabled: on }); send('sethuelightenable', on ? 1 : 0) }}
-        param={`hue-${id}`}
-      />
-      {s.enabled && (
-        <div className="hue-zones" role="group" aria-label={t('hue.zones', { name: light.name })}>
-          {Object.entries(HUE_ZONES).map(([side, zones]) => (
-            <div key={side} className={`hue-zone-row hue-zone-${side}`}>
-              {zones.map((z) => (
-                <button
-                  key={z}
-                  type="button"
-                  className={`hue-zone ${s.zones[z] ? 'is-on' : ''}`}
-                  aria-pressed={s.zones[z]}
-                  aria-label={t('hue.zone', { n: z + 1, side: t(`side.${side}`) })}
-                  onClick={() => {
-                    const zones2 = s.zones.slice()
-                    zones2[z] = !zones2[z]
-                    patch({ zones: zones2 })
-                    send('sethuelightzone', zones2[z] ? 1 : 0, z)
-                  }}
-                >
-                  {z + 1}
-                </button>
-              ))}
-            </div>
-          ))}
-          <div className="hue-zone-tv" aria-hidden="true" />
-        </div>
-      )}
-      {s.enabled && advanced && (
-        <>
-          <Slider label={t('hue.brightness')} value={s.colbrightness} min={0} max={255} showNumber onSend={(v) => { patch({ colbrightness: v }); send('sethuelightcolbrightness', v) }} />
-          {[['colcorred', 'red'], ['colcorgreen', 'green'], ['colcorblue', 'blue']].map(([k, c]) => (
-            <Slider key={k} label={t(`hue.cor.${c}`)} value={s[k]} min={1} max={200} showNumber onSend={(v) => { patch({ [k]: v }); send(`sethuelight${k}`, v) }} />
-          ))}
-        </>
-      )}
-      {err && <p className="note-error">{err}</p>}
-    </li>
-  )
-}
 
 export default function HuePage() {
   const { params, status, value, api, caps, refresh } = useDevice()
@@ -92,6 +16,7 @@ export default function HuePage() {
   const [msg, setMsg] = useState(null)
   const [pairing, setPairing] = useState(false)
   const [lights, setLights] = useState(null)
+  const [rooms, setRooms] = useState([])
   const [askDisconnect, setAskDisconnect] = useState(false)
   const on = String(value('huesupportenabled')) === '1'
   const savedIp = value('huebridgeip') || ''
@@ -101,14 +26,20 @@ export default function HuePage() {
 
   const loadLights = async (ipArg = savedIp, userArg = user) => {
     try {
-      const list = await bridgeLights(ipArg, userArg)
+      const [list, roomList] = await Promise.all([
+        bridgeLights(ipArg, userArg),
+        bridgeRooms(ipArg, userArg).catch(() => []), // rooms only sort the list
+      ])
+      setRooms(roomList)
       setLights(list)
       setMsg(null)
-      await api.client()?.refreshHue()
     } catch (e) {
       setLights([])
       setMsg({ ok: false, text: t('hue.lightsFailed', { msg: e.message }) })
+      return
     }
+    // Lets the device read the lights again; the list above does not depend on it.
+    api.client()?.refreshHue().catch(() => {})
   }
 
   useEffect(() => {
@@ -197,7 +128,7 @@ export default function HuePage() {
           <h2 id="lights-h">{t('hue.lights')}</h2>
           {lights === null && <p className="hint">{t('loading')}</p>}
           {lights && lights.length === 0 && <p className="hint">{t('hue.noLights')}</p>}
-          {lights && lights.length > 0 && <ul className="hue-lights">{lights.map((l) => <HueLight key={l.uniqueid} light={l} />)}</ul>}
+          {lights && lights.length > 0 && <HueLights lights={lights} rooms={rooms} bridge={{ ip: savedIp, user }} />}
         </section>
       )}
 

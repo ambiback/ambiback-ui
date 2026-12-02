@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compareVersions, firmwareOptions } from './firmware.js'
-import { colorLights, parseHueLight, pairBridge } from './hue.js'
+import { blinkLight, colorLights, groupLights, pairBridge, parseHueLight, roomsFromGroups, zoneCoverage } from './hue.js'
 
 describe('firmware versions', () => {
   it('compares major, minor and build numerically', () => {
@@ -36,6 +36,53 @@ describe('hue', () => {
       3: { type: 'Extended color light' },
     })
     expect(list.map((l) => l.uniqueid)).toEqual(['a'])
+    expect(list[0].key).toBe('1')
+  })
+
+  const zones = (...on) => Array.from({ length: 12 }, (_, i) => on.includes(i))
+  const lights = [
+    { key: '1', uniqueid: 'a', name: 'Sofa' },
+    { key: '2', uniqueid: 'b', name: 'Lamp 10' },
+    { key: '3', uniqueid: 'c', name: 'Lamp 2' },
+    { key: '4', uniqueid: 'd', name: 'Balkon' },
+  ]
+  const settings = { a: { enabled: true, zones: zones(0, 5) }, b: { enabled: false, zones: zones(0) }, c: { enabled: true, zones: zones(0) } }
+
+  it('reads rooms from the bridge groups', () => {
+    const rooms = roomsFromGroups({ 1: { type: 'Entertainment', name: 'E', lights: ['1'] }, 2: { type: 'Room', name: 'Wohnzimmer', lights: [1, 2, 3] } })
+    expect(rooms).toEqual([{ name: 'Wohnzimmer', lights: ['1', '2', '3'] }])
+  })
+
+  it('groups lights by room, used first, the rest in a last group', () => {
+    const g = groupLights(lights, [{ name: 'Wohnzimmer', lights: ['1', '2', '3'] }], settings)
+    expect(g.map((x) => x.name)).toEqual(['Wohnzimmer', ''])
+    expect(g[0].used.map((l) => l.name)).toEqual(['Lamp 2', 'Sofa'])
+    expect(g[0].unused.map((l) => l.name)).toEqual(['Lamp 10'])
+    expect(g[1].unused.map((l) => l.name)).toEqual(['Balkon'])
+  })
+
+  it('filters lights by name and drops empty rooms', () => {
+    const g = groupLights(lights, [{ name: 'Wohnzimmer', lights: ['1', '2', '3'] }], settings, 'balk')
+    expect(g).toEqual([{ name: '', used: [], unused: [lights[3]] }])
+  })
+
+  it('counts the used lights per zone', () => {
+    const c = zoneCoverage(lights, settings)
+    expect(c[0].map((l) => l.name)).toEqual(['Sofa', 'Lamp 2'])
+    expect(c[5].map((l) => l.name)).toEqual(['Sofa'])
+    expect(c[1]).toEqual([])
+  })
+
+  it('lets a light blink through the bridge and reports bridge errors', async () => {
+    let call
+    await blinkLight('1.2.3.4', 'u', '7', async (url, opts) => {
+      call = { url, opts }
+      return { ok: true, json: async () => [{ success: {} }] }
+    })
+    expect(call.url).toBe('http://1.2.3.4/api/u/lights/7/state')
+    expect(call.opts).toEqual({ method: 'PUT', body: '{"alert":"select"}' })
+    await expect(blinkLight('1.2.3.4', 'u', '9', async () => ({ ok: true, json: async () => [{ error: { description: 'resource not available' } }] })))
+      .rejects.toThrow('resource not available')
   })
 
   it('asks the bridge for a client key and explains a missing button press', async () => {

@@ -232,5 +232,9 @@ export function createDeviceClient({
       closed = true
       queue.length = 0
     },
+    /** Undoes close(); React StrictMode runs effect cleanups once before the real mount. */
+    open() {
+      closed = false
+    },
   }
 }

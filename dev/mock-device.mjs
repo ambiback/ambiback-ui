@@ -245,23 +245,48 @@ export function createMock(profile, peers = []) {
   return { server, params: P, log, hueLights }
 }
 
-/** Simulated Hue bridge: pairing (POST /api) and two colour lights. */
+/** Simulated Hue bridge: pairing (POST /api), 20 colour lights and a white one in rooms, blink (PUT state). */
 export function createHueBridge() {
-  return http.createServer((req, res) => {
+  const color = (name, room, product = 'Hue color lamp') => ({ name, room, type: 'Extended color light', productname: product })
+  const list = [
+    color('Stehlampe', 'Wohnzimmer'), color('Lightstrip', 'Wohnzimmer', 'Hue lightstrip plus'),
+    color('TV links', 'Wohnzimmer', 'Hue play'), color('TV rechts', 'Wohnzimmer', 'Hue play'), color('Sofa', 'Wohnzimmer'),
+    color('Regal oben', 'Wohnzimmer', 'Hue lightstrip plus'), color('Regal unten', 'Wohnzimmer', 'Hue lightstrip plus'),
+    color('Esstisch 1', 'Essen'), color('Esstisch 2', 'Essen'), color('Esstisch 3', 'Essen'),
+    color('Küche Zeile', 'Küche', 'Hue lightstrip plus'), color('Küche Decke', 'Küche'),
+    color('Bett links', 'Schlafzimmer'), color('Bett rechts', 'Schlafzimmer'), color('Schrank', 'Schlafzimmer', 'Hue lightstrip plus'),
+    color('Schreibtisch', 'Büro'), color('Monitor', 'Büro', 'Hue play'),
+    color('Bad Spiegel', 'Bad'), color('Gartenlicht', ''), color('Balkon', ''),
+    { name: 'Flur', room: '', type: 'Dimmable light', productname: 'Hue white lamp' },
+  ]
+  const lights = {}
+  list.forEach((l, i) => {
+    const key = String(i + 1)
+    lights[key] = { name: l.name, type: l.type, productname: l.productname, uniqueid: `00:17:88:01:00:aa:bb:${String(i + 1).padStart(2, '0')}-0b` }
+  })
+  const groups = { 1: { name: 'AmbiBack Entertainment', type: 'Entertainment', class: 'TV', lights: ['3', '4'] } }
+  for (const room of [...new Set(list.map((l) => l.room).filter(Boolean))]) {
+    groups[Object.keys(groups).length + 1] = { name: room, type: 'Room', class: 'Living room', lights: list.flatMap((l, i) => (l.room === room ? [String(i + 1)] : [])) }
+  }
+  const blinks = []
+  const server = http.createServer((req, res) => {
     const head = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS' }
     if (req.method === 'OPTIONS') { res.writeHead(204, head); return res.end() }
     const u = new URL(req.url, 'http://bridge')
     res.writeHead(200, head)
     if (req.method === 'POST' && u.pathname === '/api') return res.end(JSON.stringify([{ success: { username: 'mock-user', clientkey: 'MOCKCLIENTKEY' } }]))
-    if (/^\/api\/[^/]+\/lights$/.test(u.pathname)) {
-      return res.end(JSON.stringify({
-        1: { name: 'Stehlampe', type: 'Extended color light', productname: 'Hue color lamp', uniqueid: '00:17:88:01:00:aa:bb:01-0b' },
-        2: { name: 'Lightstrip', type: 'Extended color light', productname: 'Hue lightstrip plus', uniqueid: '00:17:88:01:00:aa:bb:02-0b' },
-        3: { name: 'Flur', type: 'Dimmable light', productname: 'Hue white lamp', uniqueid: '00:17:88:01:00:aa:bb:03-0b' },
-      }))
+    if (/^\/api\/[^/]+\/lights$/.test(u.pathname)) return res.end(JSON.stringify(lights))
+    if (/^\/api\/[^/]+\/groups$/.test(u.pathname)) return res.end(JSON.stringify(groups))
+    const st = u.pathname.match(/^\/api\/[^/]+\/lights\/([^/]+)\/state$/)
+    if (req.method === 'PUT' && st) {
+      if (!lights[st[1]]) return res.end(JSON.stringify([{ error: { type: 3, description: 'resource not available' } }]))
+      blinks.push(st[1])
+      return res.end(JSON.stringify([{ success: { [`/lights/${st[1]}/state/alert`]: 'select' } }]))
     }
+    if (u.pathname === '/blinks') return res.end(JSON.stringify(blinks))
     res.end('[]')
   })
+  return server
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
