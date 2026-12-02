@@ -199,3 +199,17 @@ test('the bridge offers Ambient scenes, without solid colours', async ({ page })
   await expect.poll(async () => (await params(page)).ambientpreset).toBe('1')
   expect((await params(page)).ledmode).toBe('2')
 })
+
+test('the bridge explains the TV layout and links to Hue', async ({ page }) => {
+  await page.goto(URL(8090, 'tv'))
+  await expect(page.getByRole('heading', { name: 'Bildaufteilung', level: 2 })).toBeVisible()
+  await expect(page.getByText(/in 12 Bereiche auf/)).toBeVisible()
+  await page.getByRole('link', { name: 'Bereiche je Lampe auf der Hue-Seite wählen' }).click()
+  await expect(page).toHaveURL(/#\/hue$/)
+})
+
+test('LED devices keep the TV page title without the bridge hint', async ({ page }) => {
+  await page.goto(URL(8089, 'tv'))
+  await expect(page.getByRole('heading', { name: 'LEDs am Fernseher', level: 2 })).toBeVisible()
+  await expect(page.getByTestId('bridge-layout-hint')).toHaveCount(0)
+})
