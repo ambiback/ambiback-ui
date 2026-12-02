@@ -22,6 +22,31 @@ test('Ambient works on a camera device', async ({ page }) => {
   expect((await params(page)).ledmode).toBe('2')
 })
 
+test('the light page puts what the mode needs first', async ({ page }) => {
+  await page.goto(URL(8088))
+  await page.getByRole('button', { name: /^Kamera/ }).click()
+  // Camera mode: colour strength is open, colours and scenes are folded away.
+  await expect(page.getByRole('radiogroup', { name: 'Farbstärke' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Feuer' })).toBeHidden()
+  await page.getByText('Farbe und Szenen', { exact: true }).click()
+  await page.getByRole('button', { name: 'Feuer' }).click()
+  await expect.poll(async () => (await params(page)).ledmode).toBe('2')
+  // Ambient mode: scenes open, colour strength folded.
+  await expect(page.getByRole('heading', { name: 'Farbe und Szenen', level: 2 })).toBeVisible()
+  await expect(page.getByRole('radiogroup', { name: 'Farbstärke' })).toBeHidden()
+})
+
+test('the connection lists devices by name and the device page stays short in Easy', async ({ page }) => {
+  await page.goto(URL(8088, 'tv'))
+  await expect(page.getByRole('radio', { name: /^Sendet an LED Leiste/ })).toBeVisible()
+  await expect(page.getByText('127.0.0.1:8089', { exact: true })).toBeVisible()
+  await page.goto(URL(8088, 'device'))
+  await expect(page.getByRole('heading', { name: 'Einrichtung und Neustart' })).toBeVisible()
+  await expect(page.getByText(/^Geräteschlüssel/)).toHaveCount(0)
+  await page.getByRole('switch', { name: /Alle Einstellungen zeigen/ }).check()
+  await expect(page.getByText(/^Geräteschlüssel/)).toBeVisible()
+})
+
 test('old routes lead to the new pages', async ({ page }) => {
   await page.goto('http://127.0.0.1:8088/#/camera')
   await expect(page).toHaveURL(/#\/tv$/)
@@ -244,6 +269,8 @@ test('the preview address /next/ forwards to the UI', async ({ page }) => {
 test('the bridge offers Ambient scenes, without solid colours', async ({ page }) => {
   await page.goto(URL(8090))
   await expect(page.getByRole('button', { name: /Ambient/ })).toBeVisible()
+  // The bridge shows the picture, so colours and scenes are folded away below.
+  await page.getByText('Farbe und Szenen', { exact: true }).click()
   await expect(page.getByRole('button', { name: 'Rot', exact: true })).toHaveCount(0)
   await expect(page.getByText('Feste Farben gehen auf der Bridge noch nicht')).toBeVisible()
   await page.getByRole('button', { name: 'Feuer' }).click()

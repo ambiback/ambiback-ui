@@ -48,6 +48,30 @@ function SectionParams({ section }) {
   })
 }
 
+/** A card that is either open, or folded away with its title and a hint. */
+function FoldCard({ id, title, hint, folded, head, children }) {
+  if (folded) {
+    return (
+      <details className="card card-fold" data-fold={id}>
+        <summary>
+          <span className="fold-title">{title}</span>
+          {hint && <span className="hint">{hint}</span>}
+        </summary>
+        <div className="fold-body">{children}</div>
+      </details>
+    )
+  }
+  return (
+    <section className="card" aria-labelledby={`${id}-h`}>
+      <div className="card-head">
+        <h2 id={`${id}-h`}>{title}</h2>
+        {head}
+      </div>
+      {children}
+    </section>
+  )
+}
+
 export default function LightPage() {
   const { value, caps, params, api, base, status } = useDevice()
   const { t, advanced, lang } = usePrefs()
@@ -56,6 +80,7 @@ export default function LightPage() {
   const [wizardState, setWizardStateLocal] = useState(() => getWizardState(base))
 
   const mode = Number(value('ledmode'))
+  const picture = mode === MODE.CAMERA || mode === MODE.VIDEO || mode === MODE.RELAY
   const preset = Number(value('ambientpreset'))
   const sides = {
     top: value('sidetop') !== '0',
@@ -106,76 +131,8 @@ export default function LightPage() {
   const motionDef = paramDef('motionpreset')
   const deviceName = (status && status.devicename) || (params && params.devicename) || ''
 
-  return (
-    <div className="page page-light">
-      <h1 className="visually-hidden">{t('tab.light')}{deviceName ? `: ${deviceName}` : ''}</h1>
-      <TvGlow
-        mode={mode}
-        sides={sides}
-        color={lastColor ? `#${lastColor}` : null}
-        scene={mode === MODE.AMBIENT && preset > 0 && sceneObj ? sceneObj.preview : null}
-        caption={caption}
-        note={note}
-      />
-
-      <ModeTiles />
-
-      {has('brightness') && (
-        <section className="card" aria-label={t('brightness.title')}>
-          <Slider
-            label={t('brightness.title')}
-            value={toPercent(value('brightness'))}
-            min={1}
-            max={100}
-            step={1}
-            format={(v) => t('brightness.value', { value: v })}
-            onSend={(pct) => api.setParam(brightnessDef, fromPercent(pct))}
-            saveKey="brightness"
-          />
-          {has('brightnesspreset') && (
-            <Choice
-              label={t('brightness.level')}
-              value={value('brightnesspreset')}
-              options={[...BRIGHTNESS_PRESETS, ...(String(value('brightnesspreset')) === String(PRESET_CUSTOM) ? [PRESET_CUSTOM] : [])]
-                .map((o) => ({ value: o, label: o === PRESET_CUSTOM ? t('preset.custom') : t(`brightnesspreset.${o}`) }))}
-              onChange={(o) => api.setParam(paramDef('brightnesspreset'), o)}
-              saveKey="brightnesspreset"
-            />
-          )}
-          {has('colorvaluegain') && (
-            <Slider
-              label={t('param.colorvaluegain')}
-              value={Number(value('colorvaluegain'))}
-              min={gainDef.min}
-              max={gainDef.max}
-              step={gainDef.step}
-              format={formatGain}
-              hint={t('brightness.gainHint')}
-              onSend={(v) => api.setParam(gainDef, v)}
-              saveKey="colorvaluegain"
-            />
-          )}
-          <Advanced section="brightness" titleKey="section.brightness.advanced" reset="light:brightness" />
-        </section>
-      )}
-
-      {!wizardState && (
-        <section className="card card-invite" aria-labelledby="wiz-invite-h">
-          <h2 id="wiz-invite-h">{t('wiz.invite.title')}</h2>
-          <p>{t('wiz.invite.text')}</p>
-          <div className="row">
-            <a className="btn btn-primary" href="#/wizard">{t('wiz.invite.start')}</a>
-            <button type="button" className="btn btn-plain" onClick={() => { setWizardState(base, 'skipped'); setWizardStateLocal('skipped') }}>{t('wiz.invite.later')}</button>
-          </div>
-        </section>
-      )}
-
-      {caps.ambient && (
-        <section className="card" aria-labelledby="amb-h">
-          <div className="card-head">
-            <h2 id="amb-h">{t('ambient.title')}</h2>
-            <SaveNote k="ambientpreset" />
-          </div>
+  const ambientCard = caps.ambient && (
+        <FoldCard key="amb" id="amb" title={t('ambient.title')} head={<SaveNote k="ambientpreset" />} folded={picture} hint={t('fold.ambient.hint')}>
 
           {caps.solidColor ? (<>
           <h3 className="sub-h">{t('ambient.colors')}</h3>
@@ -273,14 +230,11 @@ export default function LightPage() {
               </Advanced>
             </>
           )}
-        </section>
-      )}
+        </FoldCard>
+  )
 
-      {(has('colorpreset') || has('motionpreset')) && (
-        <section className="card" aria-labelledby="col-h">
-          <div className="card-head">
-            <h2 id="col-h">{t('colors.title')}</h2>
-          </div>
+  const colorsCard = (has('colorpreset') || has('motionpreset')) && (
+        <FoldCard key="col" id="col" title={t('colors.title')} folded={!picture} hint={t('fold.colors.hint')}>
           {has('colorpreset') && (
             <Choice
               label={t('colors.preset')}
@@ -307,6 +261,77 @@ export default function LightPage() {
           <Advanced section="motion" titleKey="section.motion.advanced" reset="light:motion">
             <p className="hint">{t('customHint')}</p>
           </Advanced>
+        </FoldCard>
+  )
+
+  return (
+    <div className="page page-light page-cols">
+      <h1 className="visually-hidden">{t('tab.light')}{deviceName ? `: ${deviceName}` : ''}</h1>
+      <div className="col col-main">
+      <TvGlow
+        mode={mode}
+        sides={sides}
+        color={lastColor ? `#${lastColor}` : null}
+        scene={mode === MODE.AMBIENT && preset > 0 && sceneObj ? sceneObj.preview : null}
+        caption={caption}
+        note={note}
+      />
+
+      <ModeTiles />
+
+      {has('brightness') && (
+        <section className="card" aria-label={t('brightness.title')}>
+          <Slider
+            label={t('brightness.title')}
+            value={toPercent(value('brightness'))}
+            min={1}
+            max={100}
+            step={1}
+            format={(v) => t('brightness.value', { value: v })}
+            onSend={(pct) => api.setParam(brightnessDef, fromPercent(pct))}
+            saveKey="brightness"
+          />
+          {has('brightnesspreset') && (
+            <Choice
+              label={t('brightness.level')}
+              value={value('brightnesspreset')}
+              options={[...BRIGHTNESS_PRESETS, ...(String(value('brightnesspreset')) === String(PRESET_CUSTOM) ? [PRESET_CUSTOM] : [])]
+                .map((o) => ({ value: o, label: o === PRESET_CUSTOM ? t('preset.custom') : t(`brightnesspreset.${o}`) }))}
+              onChange={(o) => api.setParam(paramDef('brightnesspreset'), o)}
+              saveKey="brightnesspreset"
+            />
+          )}
+          {has('colorvaluegain') && (
+            <Slider
+              label={t('param.colorvaluegain')}
+              value={Number(value('colorvaluegain'))}
+              min={gainDef.min}
+              max={gainDef.max}
+              step={gainDef.step}
+              format={formatGain}
+              hint={t('brightness.gainHint')}
+              onSend={(v) => api.setParam(gainDef, v)}
+              saveKey="colorvaluegain"
+            />
+          )}
+          <Advanced section="brightness" titleKey="section.brightness.advanced" reset="light:brightness" />
+        </section>
+      )}
+
+      </div>
+
+      <div className="col col-side">
+        {picture ? <>{colorsCard}{ambientCard}</> : <>{ambientCard}{colorsCard}</>}
+      </div>
+
+      {!wizardState && (
+        <section className="card card-invite" aria-labelledby="wiz-invite-h">
+          <h2 id="wiz-invite-h">{t('wiz.invite.title')}</h2>
+          <p>{t(caps.camera ? 'wiz.invite.text' : 'wiz.invite.textNoCam')}</p>
+          <div className="row">
+            <a className="btn btn-primary" href="#/wizard">{t('wiz.invite.start')}</a>
+            <button type="button" className="btn btn-plain" onClick={() => { setWizardState(base, 'skipped'); setWizardStateLocal('skipped') }}>{t('wiz.invite.later')}</button>
+          </div>
         </section>
       )}
 

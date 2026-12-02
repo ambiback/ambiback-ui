@@ -25,7 +25,10 @@ export default function TargetPicker() {
   const list = (devices || []).filter((d) => d && d.DeviceMAC && d.DeviceMAC !== own)
   const options = [
     { value: '', label: t('target.self') },
-    ...list.map((d) => ({ value: d.DeviceMAC, label: t('target.sendTo', { name: d.DeviceName || d.DeviceIP, ip: d.DeviceIP }) })),
+    ...list
+      .slice()
+      .sort((a, b) => String(a.DeviceName || a.DeviceIP).localeCompare(String(b.DeviceName || b.DeviceIP)))
+      .map((d) => ({ value: d.DeviceMAC, label: t('target.sendTo', { name: d.DeviceName || d.DeviceIP }), sub: d.DeviceName ? d.DeviceIP : undefined })),
   ]
   if (current && !options.some((o) => o.value === current)) {
     options.push({ value: current, label: t('target.saved', { id: current }) })
@@ -33,7 +36,7 @@ export default function TargetPicker() {
 
   return (
     <>
-      <Choice label={t('target.title')} value={current} options={options} onChange={(v) => api.setParam(def, v)} saveKey="ambibackrelayto" />
+      <Choice label={t('target.title')} value={current} options={options} onChange={(v) => api.setParam(def, v)} saveKey="ambibackrelayto" list />
       {devices === null && <p className="hint">{t('target.searching')}</p>}
       {devices && list.length === 0 && <p className="hint">{t('target.none')}</p>}
     </>
