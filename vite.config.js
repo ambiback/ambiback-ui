@@ -59,6 +59,10 @@ export default defineConfig({
       injectRegister: false,
       registerType: 'autoUpdate',
       workbox: {
+        // Take over at once, so a page still running the old UI gets the new one
+        // on its next load instead of waiting until every tab is closed.
+        skipWaiting: true,
+        clientsClaim: true,
         cleanupOutdatedCaches: true,
         globIgnores: ['device.js', 'next/**'],
         navigateFallbackDenylist: [/\/next\//],
