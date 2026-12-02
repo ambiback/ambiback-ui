@@ -71,7 +71,7 @@ export default function HuePage() {
 
   return (
     <div className="page">
-      <p><a href="#/device">‹ {t('tab.device')}</a></p>
+      <p><a className="back-link" href="#/device">‹ {t('tab.device')}</a></p>
       <h1>{t('hue.title')}</h1>
 
       <section className="card" aria-label={t('hue.title')}>

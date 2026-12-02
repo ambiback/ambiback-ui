@@ -47,7 +47,7 @@ export default function ParamField({ def, hint }) {
     return (
       <TextField
         label={label}
-        hint={def.writeOnly ? t('param.writeOnly') : hint}
+        hint={def.writeOnly ? t('param.writeOnlyText') : hint}
         value={def.writeOnly ? '' : raw}
         type={def.type}
         min={def.min}

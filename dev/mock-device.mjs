@@ -30,6 +30,8 @@ const PROFILES = {
   old: { port: 8092, type: 'AmbiBack.Controller CAM', name: 'Alte Firmware', mode: '3', version: '0.5.231', noCamdetect: true },
   slow: { port: 8093, type: 'AmbiBack.Controller CAM', name: 'Langsam', mode: '3', delay: 1500 },
   camfail: { port: 8094, type: 'AmbiBack.Controller CAM', name: 'Erkennung scheitert', mode: '3', detectFails: true },
+  // A development build that is newer than the update server's latest release (0.5.245).
+  devbuild: { port: 8096, type: 'AmbiBack.Controller CAM', name: 'Entwickler-Build', mode: '3', version: '0.5.250' },
 }
 
 // A drawn camera picture: a TV in a room, slightly skewed like a real camera view.

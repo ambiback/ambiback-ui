@@ -41,8 +41,11 @@ export default function FirmwareCard() {
   const options = firmwareOptions(index, advanced)
   const latest = index ? fmt(index) : null
   const newer = latest && compareVersions(latest, installed) > 0
+  // Development builds can be newer than anything the update server offers.
+  const ahead = latest && installed && compareVersions(installed, latest) > 0
   const force = index && Number(index.forceupdate) === 1
   const chosen = options.find((o) => o.version === pick)
+  const direction = chosen ? compareVersions(chosen.version, installed) : 0 // 1 update, 0 same, -1 older
   const allowed = chosen && (force || compareVersions(chosen.version, installed) >= 0 || (index && Number(index.allowdowngrade) === 1))
 
   const start = async () => {
@@ -90,7 +93,7 @@ export default function FirmwareCard() {
         {check === 'checking' && <p className="hint">{t('fw.checking')}</p>}
         {check === 'unsupported' && <p className="hint">{t('fw.tooOld')}</p>}
         {check === 'error' && <p className="note-error">{t('fw.checkFailed')}</p>}
-        {check === 'done' && !newer && !force && <p className="note-ok">{t('fw.upToDate')}</p>}
+        {check === 'done' && !newer && !force && <p className="note-ok">{ahead ? t('fw.ahead', { v: latest }) : t('fw.upToDate')}</p>}
         {run && run.state === 'running' && <p className="hint">{t('fw.running')}</p>}
         {run && run.state === 'done' && <p className="note-ok">{run.message}</p>}
         {run && run.state === 'error' && <p className="note-error">{run.message}</p>}
@@ -110,8 +113,8 @@ export default function FirmwareCard() {
           <button type="button" className="btn" onClick={doCheck} disabled={check === 'checking'}>{t('fw.check')}</button>
         )}
         {(newer || force || advanced) && chosen && (
-          <button type="button" className="btn btn-primary" onClick={() => setAsk(true)} disabled={!allowed || (run && run.state === 'running')}>
-            {t('fw.update', { v: pick })}
+          <button type="button" className={direction > 0 ? 'btn btn-primary' : 'btn'} onClick={() => setAsk(true)} disabled={!allowed || (run && run.state === 'running')}>
+            {t(direction > 0 ? 'fw.update' : direction < 0 ? 'fw.downgrade' : 'fw.reinstall', { v: pick })}
           </button>
         )}
         {advanced && (() => {

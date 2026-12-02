@@ -30,8 +30,8 @@ export const MOTION_PRESETS = [1, 2, 3, 4, 5]
 export const PARAMS = [
   // Brightness
   { key: 'brightness', write: 'setbrightness', preset: 'brightnesspreset', type: 'range', min: 5, max: 255, step: 5, page: 'light', section: 'brightness', level: 'easy', def: 255 },
-  { key: 'brightnesspreset', write: 'setbrightnesspreset', via: 'preset', type: 'select', options: [...BRIGHTNESS_PRESETS, PRESET_CUSTOM], page: 'light', section: 'brightness', level: 'advanced', def: 3 },
-  { key: 'colorvaluegain', write: 'setcolorvaluegain', preset: 'brightnesspreset', type: 'range', min: 100, max: 500, step: 5, page: 'light', section: 'brightness', level: 'advanced', def: 100 },
+  { key: 'brightnesspreset', write: 'setbrightnesspreset', via: 'preset', type: 'select', options: [...BRIGHTNESS_PRESETS, PRESET_CUSTOM], page: 'light', section: 'brightness', level: 'easy', def: 3 },
+  { key: 'colorvaluegain', write: 'setcolorvaluegain', preset: 'brightnesspreset', type: 'range', min: 25, max: 500, step: 5, page: 'light', section: 'brightness', level: 'easy', def: 100 },
   { key: 'minimumluminosity', write: 'setminimumluminosity', type: 'range', min: 0, max: 255, step: 5, page: 'light', section: 'brightness', level: 'advanced', def: 0 },
 
   // Ambient
