@@ -1,0 +1,75 @@
+src/next/params/schema.test.js
+  s_3fae50603aada4::t_fec7403fce4995 11,15-24,29
+src/next/components/Shell.jsx
+  s_3fae50603aada4::t_1029e62e049b2e 1,3,19,33-39,61
+dev/mock-device.mjs
+  s_3fae50603aada4::t_e66af665477086 162
+  s_3fae50603aada4::t_59dc0d75288ccc 16,111,154-156
+  s_3fae50603aada4::t_ebf39ecef3f54d 74
+  s_3fae50603aada4::t_55e5de44467ffa 53-58
+  s_3fae50603aada4::t_0baabf7dbdd11b 75-76
+src/next/components/CamDetect.jsx
+  s_3fae50603aada4::t_1029e62e049b2e 78
+src/next/components/ParamField.jsx
+  s_3fae50603aada4::t_44880631964315 1-2,5,7,9-36,40-41,43-63,66-76,80-92
+src/next/lib/search.js
+  s_3fae50603aada4::t_dcea0d709da10f 1-95
+src/next/components/ModeTiles.jsx
+  s_3fae50603aada4::t_1029e62e049b2e 21
+src/next/pages/TvPage.jsx
+  s_3fae50603aada4::t_1029e62e049b2e 3,79
+  s_3fae50603aada4::t_3fbe2b476ee2ac 80
+src/next/lib/search.test.js
+  s_3fae50603aada4::t_59dc0d75288ccc 1-33
+src/next/styles.css
+  s_3fae50603aada4::t_e66af665477086 435-466,474
+  s_3fae50603aada4::t_b5fe63cb1f8300 101
+src/next/params/schema.js
+  s_3fae50603aada4::t_7c3b33af084ae5 146-147,150-151,156,301-311
+  s_3fae50603aada4::t_97a9999fb39abb 123
+  s_3fae50603aada4::t_ca1b262e5bc94d 89-122,124-145,148-149,152-155,157,169,285-300
+src/next/components/CameraTuning.jsx
+  s_3fae50603aada4::t_aa99a7cabf7b8c 1-72
+src/next/components/Toggle.jsx
+  s_3fae50603aada4::t_1029e62e049b2e 5,8
+src/next/components/ResetButton.jsx
+  s_3fae50603aada4::t_0544afe28023da 1-42
+src/next/pages/LightPage.jsx
+  s_3fae50603aada4::t_1029e62e049b2e 6,23,32,133,158,187,242,267,280
+src/next/i18n/de.js
+  s_3fae50603aada4::t_a4b40a9795f795 299-404
+src/next/components/SearchDialog.jsx
+  s_3fae50603aada4::t_190527a07e0249 1-69
+src/next/components/Slider.jsx
+  s_3fae50603aada4::t_1029e62e049b2e 21,46
+src/next/state/DeviceProvider.jsx
+  s_3fae50603aada4::t_7c3b33af084ae5 174-175,178,185-186,198-205,227-230
+test/fixtures/firmware-params.json
+  s_3fae50603aada4::t_fec7403fce4995 140-280
+src/next/components/CornerEditor.jsx
+  s_3fae50603aada4::t_1029e62e049b2e 75
+src/next/i18n/en.js
+  s_3fae50603aada4::t_a4b40a9795f795 299-404
+src/next/components/Choice.jsx
+  s_3fae50603aada4::t_1029e62e049b2e 5,8
+e2e/next.spec.js
+  s_3fae50603aada4::t_4bc79279d24aa8 105-131
+src/next/pages/DevicePage.jsx
+  s_3fae50603aada4::t_1029e62e049b2e 59,68,75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dcd3f526e6e0b570da59facc668ac243454ecb8e",
+  "prompts": {},
+  "sessions": {
+    "s_3fae50603aada4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d68d2f4-95c0-4f1b-b3aa-c702f9879a12",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
