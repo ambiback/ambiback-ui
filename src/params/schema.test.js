@@ -108,10 +108,18 @@ describe('capabilities and modes', () => {
     expect(availableModes(caps, false)).toEqual([MODE.OFF, MODE.AMBIENT, MODE.VIDEO, MODE.DEMO])
   })
 
-  it('hides Ambient on the bridge', () => {
+  it('offers Ambient scenes on the bridge, but no solid colours', () => {
     const caps = deriveCaps(bridgeParams)
-    expect(caps.ambient).toBe(false)
-    expect(availableModes(caps, false)).not.toContain(MODE.AMBIENT)
+    expect(caps.ambient).toBe(true)
+    expect(caps.scenes).toBe(true)
+    expect(caps.solidColor).toBe(false)
+    expect(availableModes(caps, false)).toContain(MODE.AMBIENT)
+  })
+
+  it('keeps Ambient hidden on a bridge without scene support', () => {
+    const { ambientpreset, ...old } = bridgeParams
+    expect(ambientpreset).toBeDefined()
+    expect(deriveCaps(old).ambient).toBe(false)
   })
 
   it('shows Relay only in Advanced', () => {

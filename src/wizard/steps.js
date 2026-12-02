@@ -6,7 +6,7 @@ export function wizardSteps(caps) {
   if (caps.led) steps.push('leds')
   if (caps.camera) steps.push('camera')
   if (caps.relay) steps.push('target')
-  if (caps.ambient) steps.push('colors')
+  if (caps.solidColor) steps.push('colors')
   steps.push('done')
   return steps
 }

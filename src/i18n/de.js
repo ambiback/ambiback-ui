@@ -547,4 +547,5 @@ export default {
   'raw.copy': 'Kopieren',
   'raw.copied': 'Kopiert',
   'loading': 'Wird geladen …',
+  'ambient.noSolid': 'Feste Farben gehen auf der Bridge noch nicht; die Firmware gibt sie bisher nur an einen LED-Streifen aus. Die Szenen laufen auch über Hue.',
 }
