@@ -6,16 +6,27 @@ Web interface for AmbiBack devices, built with React and Vite. It runs as a stan
 
 It is part of the [AmbiBack project](https://github.com/ambiback). [AmbiBack Manager](https://github.com/ambiback/ambiback-manager) embeds this interface as its full-control view.
 
+<img src="docs/screenshots/next-light-phone-light.jpg" width="200" alt="Light page on a phone"> <img src="docs/screenshots/next-tv-phone-light.jpg" width="200" alt="TV page with the LED layout"> <img src="docs/screenshots/next-light-phone-dark.jpg" width="200" alt="Light page in dark mode">
+
+## What it does
+
+- **Light:** mode, brightness, ambient colours and scenes, colour strength and motion.
+- **TV:** LED layout on a drawn TV, camera picture with the TV corners (also found automatically on newer firmware), picture settings, where the colours go.
+- **Device:** name, Wi-Fi, firmware updates, restart, device key, Philips Hue, and in Advanced all other settings, DreamScreen, debugging, a parameter setter and the raw data.
+- A setup wizard, a device switcher, and a search over all settings.
+- Easy shows what you need day to day; the **Advanced** switch under Device shows every setting. German and English, light and dark follow the browser.
+
 ## Status
 
-- The production build succeeds and is published on GitHub Pages.
-- **The migrated state has not been tested against a real device.**
-- `npm run lint` still reported errors at the time of migration.
+- Built and tested against simulated devices (unit and end-to-end tests run on every pull request).
+- **Not yet tested on real hardware.** Please report what does not work.
 - AmbiBack devices have not been on sale for around five years. This repository is for DIY use and further development, with no product support. More at [ambiback.de](https://www.ambiback.de/).
 
 ## Usage
 
-The published version is at <https://ambiback.github.io/ambiback-ui/>. Select a device in the app or pass its address directly, for example with `?device=192.168.0.50`. Paired devices need their device key for protected actions. It is shown in AmbiBack Manager and is entered on the System page.
+The published version is at <https://ambiback.github.io/ambiback-ui/>. Choose a device with the ⇄ button or pass its address, for example `?device=192.168.0.50`. Browsers may block a page loaded over HTTPS from talking to a device over HTTP; then open the interface from the device (`http://<device>/ui`, once the firmware serves the loader page in `docs/device-loader.html`).
+
+Claimed devices ask for their device key when a protected setting is changed. The key is shown in AmbiBack Manager and is stored only in your browser.
 
 ## Hardware
 
@@ -30,7 +41,9 @@ npm ci
 npm run dev
 ```
 
-`npm run build` creates a production version in `dist/`. See [dev/README.md](dev/README.md) for the local proxy used to reach a real device.
+- `npm run build` creates `dist/`, including `device.js` for device pages.
+- `npm run mock` starts simulated devices (see [dev/README.md](dev/README.md)); `npm test` runs the unit tests, `npm run e2e` the Playwright tests against the mock.
+- `npm run lint` and `npm run size` (130 KB gzip budget) run in CI with the tests.
 
 Every push to `main` builds the app with GitHub Actions and publishes it to GitHub Pages.
 

@@ -8,13 +8,15 @@
 // old (firmware without /camdetect), slow (1.5 s per answer),
 // camfail (corner detection fails).
 // A simulated Philips Hue bridge runs on port 8095 (pair with 127.0.0.1:8095).
-// Every mock also serves ./dist, so http://127.0.0.1:8088/next/ is the new
-// UI talking to that mock from the same origin.
+// Every mock also serves ./dist, so http://127.0.0.1:8088/ is the UI talking
+// to that mock from the same origin, and /ui is the loader page the firmware
+// is asked to serve (it loads /device.js from the address in ?ui=, default
+// this mock).
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PARAMS } from '../src/next/params/schema.js'
+import { PARAMS } from '../src/params/schema.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
@@ -208,6 +210,14 @@ export function createMock(profile, peers = []) {
           P[real] = fromSchema && fromSchema.scale ? String(Number(v) / fromSchema.scale) : String(v)
           return text(`/setparam: Successfully set new value ${v}`)
         }
+        case '/ui': {
+          // Loader page as proposed for the firmware (docs/device-loader.html).
+          const from = u.searchParams.get('ui') || ''
+          const page = fs.readFileSync(path.join(root, 'docs/device-loader.html'), 'utf8')
+            .replace('https://ambiback.github.io/ambiback-ui/device.js', from ? `${from}/device.js` : '/device.js')
+          res.writeHead(200, head('text/html; charset=utf-8'))
+          return res.end(page)
+        }
         case '/camdetect':
           if (profile.noCamdetect || profile.noCam) break
           if (u.searchParams.has('start')) detect = { state: 1, message: '', polls: 0 }
@@ -266,7 +276,7 @@ if (isMain) {
       process.exit(1)
     }
     createMock(profile, peers).server.listen(profile.port, '127.0.0.1', () => {
-      console.log(`${name.padEnd(8)} http://127.0.0.1:${profile.port}/next/`)
+      console.log(`${name.padEnd(8)} http://127.0.0.1:${profile.port}/`)
     })
   }
   if (!only) createHueBridge().listen(8095, '127.0.0.1', () => console.log('huebridge 127.0.0.1:8095'))

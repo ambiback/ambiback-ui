@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-const URL = (port, hash = 'light') => `http://127.0.0.1:${port}/next/#/${hash}`
+const URL = (port, hash = 'light') => `http://127.0.0.1:${port}/#/${hash}`
 const params = (page) => page.evaluate(() => fetch('/getparamatersasjson').then((r) => r.json()))
 
 test.beforeEach(async ({ page }) => {
@@ -23,7 +23,7 @@ test('Ambient works on a camera device', async ({ page }) => {
 })
 
 test('old routes lead to the new pages', async ({ page }) => {
-  await page.goto('http://127.0.0.1:8088/next/#/camera')
+  await page.goto('http://127.0.0.1:8088/#/camera')
   await expect(page).toHaveURL(/#\/tv$/)
   await expect(page.getByRole('heading', { name: 'Fernseher', level: 1 })).toBeVisible()
 })
@@ -170,4 +170,22 @@ test('pairing a Hue bridge and choosing zones', async ({ page }) => {
   const settings = await page.evaluate(() => fetch('/controllersettings_hue.js?id=00:17:88:01:00:aa:bb:01-0b').then((r) => r.text()))
   expect(settings).toContain('.enabled = true')
   expect(settings).toContain('.zones[0] = true')
+})
+
+test('a device page loads the UI through device.js and talks to that device', async ({ page }) => {
+  // Loader on the LED mock, UI files from the camera mock (standing in for GitHub Pages).
+  await page.goto('http://127.0.0.1:8089/ui?ui=http://127.0.0.1:8088')
+  await expect(page.getByText('LED Leiste').first()).toBeVisible()
+  await expect(page.getByText('Verbunden')).toBeVisible()
+  expect(await page.evaluate(() => window.__AMBIBACK_SAME_ORIGIN__)).toBe(true)
+})
+
+test('the device page offers the basic page when the UI cannot load', async ({ page }) => {
+  await page.goto('http://127.0.0.1:8089/ui?ui=http://127.0.0.1:1')
+  await expect(page.getByRole('link', { name: 'Open the basic page' })).toBeVisible({ timeout: 12000 })
+})
+
+test('the preview address /next/ forwards to the UI', async ({ page }) => {
+  await page.goto('http://127.0.0.1:8088/next/?x=1#/tv')
+  await expect(page).toHaveURL('http://127.0.0.1:8088/?x=1#/tv')
 })

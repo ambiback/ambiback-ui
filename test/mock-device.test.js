@@ -1,8 +1,8 @@
 // The API layer against the mock device over real HTTP.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createMock, PROFILES } from '../dev/mock-device.mjs'
-import { createDeviceClient } from '../src/next/api/device.js'
-import { deriveCaps } from '../src/next/state/caps.js'
+import { createDeviceClient } from '../src/api/device.js'
+import { deriveCaps } from '../src/state/caps.js'
 
 const servers = []
 async function start(name) {

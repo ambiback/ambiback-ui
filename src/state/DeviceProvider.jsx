@@ -1,0 +1,258 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createDeviceClient, DeviceError, normalizeBaseUrl } from '../api/device.js'
+import { paramDef, PRESET_CUSTOM, PRESET_GROUPS } from '../params/schema.js'
+import { deriveCaps } from './caps.js'
+import { DeviceCtx } from './context.js'
+import { afterPoll, setLocal, valueOf, writeFinished, writeStarted } from './overrides.js'
+import { addRecent, getClaimKey, KEYS, read as readKey, rememberName, resolveStartDevice, setClaimKey, write } from './storage.js'
+
+const POLL_MS = 5000
+const STATUS_EVERY = 2 // status on every 2nd poll
+const BACKOFF_MS = [2000, 4000, 8000, 15000]
+const SAVED_MS = 1500
+
+/** Device keys are stored per device URL; the device itself (same origin) uses its origin. */
+const keyId = (base) => base || (typeof location !== 'undefined' ? location.origin : '')
+
+function startDevice() {
+  if (typeof window === 'undefined') return null
+  return resolveStartDevice({
+    search: window.location.search,
+    stored: (() => {
+      try {
+        return localStorage.getItem(KEYS.base) || ''
+      } catch {
+        return ''
+      }
+    })(),
+    hostname: window.location.hostname,
+    protocol: window.location.protocol,
+    loadedByDevice: Boolean(window.__AMBIBACK_SAME_ORIGIN__),
+  })
+}
+
+/**
+ * Holds the connection to one device: params, status, polling with
+ * reconnect, and writes with local overrides.
+ */
+export default function DeviceProvider({ children }) {
+  const [target, setTarget] = useState(startDevice)
+  const [params, setParams] = useState(null)
+  const [status, setStatus] = useState(null)
+  const [conn, setConn] = useState(target ? 'connecting' : 'none')
+  const [error, setError] = useState(null)
+  const [overrides, setOverrides] = useState({})
+  const [saveState, setSaveState] = useState({})
+  // Pending request for the device key: { retry } after a 403 from a claimed device.
+  const [keyPrompt, setKeyPrompt] = useState(null)
+
+  const base = target ? target.base : null
+  const client = useMemo(() => {
+    if (base == null) return null
+    return createDeviceClient({ baseUrl: base, getClaimKey: () => getClaimKey(keyId(base)) })
+  }, [base])
+
+  // Guards against answers from a previous device.
+  const clientRef = useRef(client)
+  useEffect(() => {
+    clientRef.current = client
+    return () => client && client.close()
+  }, [client])
+
+  // Latest values for callbacks that must not change identity.
+  const overridesRef = useRef(overrides)
+  const paramsRef = useRef(params)
+  useEffect(() => {
+    overridesRef.current = overrides
+    paramsRef.current = params
+  }, [overrides, params])
+
+  const pollTimer = useRef(null)
+  const failures = useRef(0)
+  const pollCount = useRef(0)
+  const savedTimers = useRef({})
+
+  const poll = useCallback(async () => {
+    const c = clientRef.current
+    if (!c) return
+    clearTimeout(pollTimer.current)
+    const startedAt = Date.now()
+    const withStatus = pollCount.current % STATUS_EVERY === 0
+    pollCount.current += 1
+    try {
+      const [p, s] = await Promise.all([c.getParams(), withStatus ? c.getStatus().catch(() => null) : Promise.resolve(undefined)])
+      if (clientRef.current !== c) return
+      setParams(p)
+      if (s !== undefined && s !== null) setStatus(s)
+      setOverrides((o) => afterPoll(o, startedAt))
+      setConn('online')
+      setError(null)
+      failures.current = 0
+      if (c.baseUrl) {
+        addRecent(c.baseUrl)
+        rememberName(c.baseUrl, p && p.devicename)
+      }
+    } catch (err) {
+      if (clientRef.current !== c) return
+      failures.current += 1
+      setError(err instanceof DeviceError ? err : new DeviceError('network', String(err)))
+      setConn((prev) => (prev === 'online' || prev === 'retrying' ? 'retrying' : 'offline'))
+    }
+    if (clientRef.current !== c) return
+    const delay = failures.current
+      ? BACKOFF_MS[Math.min(failures.current - 1, BACKOFF_MS.length - 1)]
+      : (Number(readKey(KEYS.poll)) * 1000 || POLL_MS)
+    pollTimer.current = setTimeout(() => {
+      if (document.visibilityState === 'visible') poll()
+    }, delay)
+  }, [])
+
+  // (Re)start when the device changes; reset everything from the old one.
+  useEffect(() => {
+    setParams(null)
+    setStatus(null)
+    setOverrides({})
+    setSaveState({})
+    setError(null)
+    setConn(client ? 'connecting' : 'none')
+    failures.current = 0
+    pollCount.current = 0
+    if (client) poll()
+    return () => clearTimeout(pollTimer.current)
+  }, [client, poll])
+
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === 'visible' && clientRef.current) poll()
+      else clearTimeout(pollTimer.current)
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [poll])
+
+  const refreshSoon = useRef(null)
+  const scheduleRefresh = useCallback(() => {
+    clearTimeout(refreshSoon.current)
+    refreshSoon.current = setTimeout(() => poll(), 400)
+  }, [poll])
+
+  /** Runs one write for `key` with optimistic value and per-key save state. */
+  const run = useCallback(async (key, value, send, extra = {}) => {
+    const c = clientRef.current
+    if (!c) return false
+    const all = { ...extra, [key]: value }
+    const finish = (ok) => setOverrides((o) => {
+      let n = o
+      for (const k of Object.keys(all)) n = writeFinished(n, k, Date.now(), ok)
+      return n
+    })
+    setOverrides((o) => {
+      let n = o
+      for (const [k, v] of Object.entries(all)) n = writeStarted(setLocal(n, k, v, Date.now()), k)
+      return n
+    })
+    clearTimeout(savedTimers.current[key])
+    setSaveState((s) => ({ ...s, [key]: { state: 'saving' } }))
+    try {
+      await send(c)
+      if (clientRef.current !== c) return false
+      finish(true)
+      setSaveState((s) => ({ ...s, [key]: { state: 'saved' } }))
+      savedTimers.current[key] = setTimeout(() => {
+        setSaveState((s) => {
+          if (!s[key] || s[key].state !== 'saved') return s
+          const next = { ...s }
+          delete next[key]
+          return next
+        })
+      }, SAVED_MS)
+      scheduleRefresh()
+      return true
+    } catch (err) {
+      if (clientRef.current !== c) return false
+      finish(false)
+      const retry = () => run(key, value, send, extra)
+      if (err.kind === 'claimed') setKeyPrompt({ retry })
+      setSaveState((s) => ({ ...s, [key]: { state: 'error', message: err.message, retry } }))
+      scheduleRefresh()
+      return false
+    }
+  }, [scheduleRefresh])
+
+  const api = useMemo(() => ({
+    setParam: (def, value) => {
+      const send = (c) => (def.via === 'preset' ? c.setPreset(def.write, value) : c.setParam(def.write, value))
+      // Scaled values (e.g. 15 % sent, 0.15 reported) keep the reported form locally.
+      const local = def.scale ? Number(value) / def.scale : value
+      const group = def.preset
+      if (!group || String(valueOf(overridesRef.current, paramsRef.current, group)) === String(PRESET_CUSTOM)) {
+        return run(def.key, local, send)
+      }
+      // Switch the preset to custom, keep the group's other current values, then write.
+      const keep = PRESET_GROUPS[group]
+        .filter((k) => k !== def.key)
+        .map((k) => [paramDef(k), valueOf(overridesRef.current, paramsRef.current, k)])
+        .filter(([d, v]) => d && v != null && v !== '')
+        .map(([d, v]) => [d, d.scale ? Math.round(Number(v) * d.scale) : v])
+      return run(def.key, local, async (c) => {
+        await c.setPreset(paramDef(group).write, PRESET_CUSTOM)
+        for (const [d, v] of keep) await c.setParam(d.write, v)
+        await send(c)
+      }, { [group]: String(PRESET_CUSTOM) })
+    },
+    setMode: (mode) => run('ledmode', String(mode), (c) => c.setMode(mode)),
+    /** Solid colour: scene 0, then the colour (setcolor also switches to Ambient). */
+    setColor: (hex) => run('ambientpreset', '0', async (c) => {
+      await c.setParam('setambientpreset', 0)
+      await c.setColor(hex)
+    }, { ledmode: '2' }),
+    /** Applies a RESETS list: [['preset' | 'param', key, value], ...]. */
+    reset: (id, list) => run(`reset:${id}`, '1', async (c) => {
+      for (const [kind, key, v] of list) {
+        const d = paramDef(key)
+        if (kind === 'preset') await c.setPreset(d.write, v)
+        else await c.setParam(d.write, v)
+      }
+    }),
+    /** Camera corner i (0-3 = TL, TR, BL, BR) in % of the picture. */
+    setCorner: (i, x, y) => run(`corner${i}`, `${x},${y}`, (c) => c.setCameraPoint(i + 1, x, y)),
+    /** The current device client, for reads that are not parameters (picture, detection, discovery). */
+    client: () => clientRef.current,
+    setScene: (value, switchMode) => run('ambientpreset', String(value), async (c) => {
+      if (switchMode) await c.setMode(2)
+      await c.setParam('setambientpreset', value)
+    }, switchMode ? { ledmode: '2' } : {}),
+  }), [run])
+
+  const connect = useCallback((address) => {
+    const n = normalizeBaseUrl(address)
+    if (!n) return
+    write(KEYS.base, n)
+    const url = new URL(window.location.href)
+    url.searchParams.set('device', n.replace(/^https?:\/\//, ''))
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    setTarget({ base: n, sameOrigin: false })
+  }, [])
+
+  const caps = useMemo(() => deriveCaps(params), [params])
+  const value = useCallback((key) => {
+    const v = valueOf(overrides, params, key)
+    return v === undefined && status ? status[key] : v
+  }, [overrides, params, status])
+
+  /** Saves the device key for this device only and repeats the refused change. */
+  const submitKey = useCallback((key) => {
+    if (base != null) setClaimKey(keyId(base), key)
+    const p = keyPrompt
+    setKeyPrompt(null)
+    if (p && key) p.retry()
+  }, [base, keyPrompt])
+
+  const ctx = useMemo(() => ({
+    target, base, conn, error, params, status, caps, value, saveState, api, connect, refresh: poll, keyPrompt, submitKey,
+    /** Runs any device call with save feedback under key, e.g. reboot. */
+    action: (key, send) => run(key, '1', send),
+  }), [target, base, conn, error, params, status, caps, value, saveState, api, connect, poll, keyPrompt, submitKey, run])
+
+  return <DeviceCtx.Provider value={ctx}>{children}</DeviceCtx.Provider>
+}
