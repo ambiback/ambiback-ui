@@ -52,7 +52,9 @@ describe('mock device', () => {
   })
 
   it('rejects protected writes on claimed devices without the key', async () => {
-    await expect(claimed.client.setParam('setwififail', 1)).rejects.toMatchObject({ kind: 'http', message: 'HTTP 403' })
+    await expect(claimed.client.setParam('setwififail', 1)).rejects.toMatchObject({ kind: 'claimed' })
+    const withKey = createDeviceClient({ baseUrl: claimed.client.baseUrl, pageProtocol: 'http:', getClaimKey: () => 'test-key' })
+    await expect(withKey.setParam('setwififail', 1)).resolves.toMatch(/Successfully/)
   })
 })
 

@@ -155,6 +155,36 @@ export const PARAMS = [
   { key: 'camcolorbar', write: 'setcamcolorbar', type: 'bool', page: 'tv', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 0, writeOnly: true },
   { key: 'camagainceilingsensor', write: 'setcamagainceilingsensor', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], labels: ['x2', 'x4', 'x8', 'x16', 'x32', 'x64', 'x128'], page: 'tv', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 0, writeOnly: true },
 
+
+  // Device page (Advanced unless noted). Protected values need the device key on claimed devices.
+  { key: 'restorelastledmode', write: 'setrestorelastledmode', type: 'bool', page: 'device', section: 'general', level: 'advanced', def: 0 },
+  { key: 'buttonmode', write: 'setbuttonmode', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], page: 'device', section: 'general', level: 'advanced', def: 0 },
+  { key: 'wififailhandling', write: 'setwififail', type: 'select', options: [0, 1, 2], page: 'device', section: 'general', level: 'advanced', protected: true, def: 0 },
+  { key: 'deviceapenabled', write: 'setwifiapenable', type: 'bool', page: 'device', section: 'ap', level: 'advanced', protected: true, def: 0 },
+  { key: 'provisioningenabled', write: 'setprovisioningenable', type: 'bool', page: 'device', section: 'ap', level: 'advanced', protected: true, def: 1 },
+  { key: 'provisioningtimeoutminutes', write: 'setprovisioningtimeout', type: 'range', min: 1, max: 60, step: 1, page: 'device', section: 'ap', level: 'advanced', protected: true, def: 5 },
+  { key: 'ambibackrelaydirect', write: 'setrelaytodirect', type: 'bool', page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 0 },
+  { key: 'ambibackrelaywifidirect', write: 'setrelaywifidirect', type: 'bool', page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 0 },
+  { key: 'ambibackrelaymode', write: 'setrelaymode', type: 'select', options: [1, 2], labels: { 1: 'UDP', 2: 'TCP' }, page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 1 },
+  { key: 'debugsyslogserver', write: 'setdebugsyslogserver', type: 'text', page: 'device', section: 'debug', level: 'advanced', protected: true, def: '' },
+  { key: 'debugsyslogport', write: 'setdebugsyslogport', type: 'number', min: 1, max: 65535, page: 'device', section: 'debug', level: 'advanced', protected: true, def: 514 },
+  { key: 'debugserial', write: 'setdebugserial', type: 'bool', page: 'device', section: 'debug', level: 'advanced', protected: true, def: 0 },
+  { key: 'debugsyslog', write: 'setdebugsyslog', type: 'bool', page: 'device', section: 'debug', level: 'advanced', protected: true, def: 0 },
+  { key: 'debugultra', write: 'setdebugultra', type: 'bool', page: 'device', section: 'debug', level: 'advanced', protected: true, def: 0 },
+  { key: 'dreamscreensupport', write: 'setdreamscreensupport', type: 'bool', page: 'device', section: 'dreamscreen', level: 'advanced', when: (c) => c.dreamscreen, def: 0 },
+  { key: 'dreamscreenemulation', write: 'setdreamscreenemulation', type: 'bool', page: 'device', section: 'dreamscreen', level: 'advanced', when: (c) => c.dreamscreen, def: 0 },
+  { key: 'dreamscreengroupid', write: 'setdreamscreengroup', type: 'number', min: 0, max: 255, page: 'device', section: 'dreamscreen', level: 'advanced', when: (c) => c.dreamscreen, def: 0 },
+  { key: 'dreamscreenlowcolorsmoothing', write: 'setdreamscreencolorsmoothing', type: 'number', min: 0, max: 255, page: 'device', section: 'dreamscreen', level: 'advanced', when: (c) => c.dreamscreen, def: 0 },
+
+  // Philips Hue (own page under Device)
+  { key: 'huesupportenabled', write: 'sethuesupport', type: 'bool', page: 'hue', section: 'hue', level: 'easy', when: (c) => c.hue, def: 0 },
+  { key: 'huebridgeip', write: 'sethuebridgeip', type: 'text', page: 'hue', section: 'hue', level: 'easy', when: (c) => c.hue, protected: true, def: '' },
+  { key: 'hueubridgeuser', write: 'sethuebridgeuser', type: 'text', page: 'hue', section: 'hue-advanced', level: 'advanced', when: (c) => c.hue, protected: true, def: '' },
+  { key: 'hueclientkey', write: 'sethuebridgeclientkey', type: 'text', page: 'hue', section: 'hue-advanced', level: 'advanced', when: (c) => c.hue, protected: true, writeOnly: true, def: '' },
+  { key: 'huepreset', write: 'sethuepreset', via: 'preset', type: 'select', options: [1, 2, 3, PRESET_CUSTOM], page: 'hue', section: 'hue-advanced', level: 'advanced', when: (c) => c.hue, def: 2 },
+  { key: 'hueframelength', write: 'sethueframelength', type: 'range', min: 20, max: 100, step: 5, page: 'hue', section: 'hue-advanced', level: 'advanced', when: (c) => c.hue, preset: 'huepreset', def: 28 },
+  { key: 'huehandshaketimeout', write: 'sethuehandshaketimeout', type: 'range', min: 5, max: 60, step: 1, page: 'hue', section: 'hue-advanced', level: 'advanced', when: (c) => c.hue, preset: 'huepreset', def: 10 },
+
   // TV: where the colours go. Value: MAC of the target, '' = this device drives the LEDs.
   { key: 'ambibackrelayto', write: 'setrelaytarget', type: 'text', page: 'tv', section: 'target', level: 'easy', when: (c) => c.relay, protected: true, def: '' },
 ]
@@ -167,6 +197,7 @@ export const PRESET_GROUPS = {
   colorpreset: ['colorboost', 'colorboostmin', 'colorboostthreshold'],
   motionpreset: ['framesmoothing', 'framelength', 'framedelay'],
   caminnerpreset: ['caminnerhori', 'caminnervert'],
+  huepreset: ['hueframelength', 'huehandshaketimeout'],
 }
 
 const BY_KEY = new Map(PARAMS.map((p) => [p.key, p]))
@@ -308,4 +339,5 @@ export const RESETS = {
   'light:motion': [['preset', 'motionpreset', 2]],
   'light:ambient': [['param', 'ambientspeed', 5], ['param', 'ambientintensity', 80], ['param', 'ambienthealthintensity', 80]],
   'tv:cam-area': [['preset', 'caminnerpreset', 3]],
+  'hue:advanced': [['preset', 'huepreset', 2]],
 }

@@ -7,6 +7,7 @@
 // Profiles: cam, led, bridge, claimed (device key "test-key"),
 // old (firmware without /camdetect), slow (1.5 s per answer),
 // camfail (corner detection fails).
+// A simulated Philips Hue bridge runs on port 8095 (pair with 127.0.0.1:8095).
 // Every mock also serves ./dist, so http://127.0.0.1:8088/next/ is the new
 // UI talking to that mock from the same origin.
 import fs from 'node:fs'
@@ -84,6 +85,7 @@ export function makeParams(profile) {
   p.devicename = profile.name
   p.ledmode = profile.mode
   if (profile.version) p.deviceversion = profile.version
+  p.firmwarebaseurl = profile.noCamdetect ? '' : 'https://firmware.example.invalid/'
   if (profile.noCam) {
     for (const k of Object.keys(p)) if (/^cam/.test(k)) delete p[k]
   } else {
@@ -99,7 +101,14 @@ export function createMock(profile, peers = []) {
   const P = makeParams(profile)
   const log = []
   let detect = { state: 0, message: '', polls: 0 }
+  let update = null
+  const hueLights = {}
+  const claimed = (u) => profile.claimKey && u.searchParams.get('claimkey') !== profile.claimKey
   const server = http.createServer((req, res) => {
+    const forbidden = () => {
+      res.writeHead(403, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
+      res.end(JSON.stringify({ success: '0', status: 0, error: 'device_claimed', message: 'Device key required' }))
+    }
     const u = new URL(req.url, 'http://mock')
     const head = (type) => ({ 'content-type': type, 'access-control-allow-origin': '*', 'cache-control': 'no-store' })
     const text = (s) => { res.writeHead(200, head('text/plain')); res.end(s) }
@@ -110,6 +119,34 @@ export function createMock(profile, peers = []) {
         case '/getparamatersasjson': return json(P)
         case '/getstatusasjson': return json({ devicename: P.devicename, deviceip: P.deviceip, modestatus: P.ledmode, wifinetwork: 'Heimnetz', wifirssi: '-58', ledfps: '25', freeheap: '91000', ...(profile.noCam ? {} : { camfps: '25', camagcgain: '3', camaecvalue: P.camaecvalue }) })
         case '/discover': return json(peers.filter((d) => d.DeviceMAC !== P.devicemac))
+        case '/reboot':
+        case '/startwps':
+          if (claimed(u)) return forbidden()
+          return text(`${u.pathname}: OK`)
+        case '/getfirmwareindex':
+          if (!P.firmwarebaseurl) break
+          return json({ major: 0, minor: 5, build: 245, allowdowngrade: 1, downgradebuilds: [{ major: 0, minor: 5, build: 231 }], allowbeta: 1, betabuilds: [{ major: 0, minor: 6, build: 1 }] })
+        case '/autoupdate':
+          if (claimed(u)) return forbidden()
+          update = { polls: 0, version: u.searchParams.get('version') }
+          return json({ status: 1 })
+        case '/updatestatus':
+          if (!update) return json({ status: 0 })
+          if (++update.polls < 3) return json({ status: 1 })
+          P.deviceversion = update.version
+          update = null
+          return json({ status: 0, reboot: 1 })
+        case '/getscannetworksasjson': return json({ networks: { 0: { SSID: 'Heimnetz' }, 1: { SSID: 'DreamScreen-1234' } } })
+        case '/refresh_hue_devices':
+        case '/refresh_dreamscreen_devices':
+        case '/dreamscreenaddtonetwork':
+          return text(`${u.pathname}: OK`)
+        case '/controllersettings_hue.js': {
+          const id = u.searchParams.get('id') || ''
+          const l = hueLights[id] || { enabled: false, zones: {} }
+          const z = Array.from({ length: 12 }, (_, i) => `hueVars['${id}'].zones[${i}] = ${Boolean(l.zones[i])};`).join('\n')
+          return text(`hueVars['${id}'].enabled = ${l.enabled};\n${z}\nhueVars['${id}'].colbrightness = '${l.colbrightness || 255}';\nhueVars['${id}'].colcorred = '100';\nhueVars['${id}'].colcorgreen = '100';\nhueVars['${id}'].colcorblue = '100';`)
+        }
         case '/cam.jpg':
           if (profile.noCam) break
           res.writeHead(200, head('image/svg+xml'))
@@ -144,6 +181,15 @@ export function createMock(profile, peers = []) {
         }
         case '/setparam': {
           const param = u.searchParams.get('param') || ''
+          if (u.searchParams.has('id') && param.startsWith('sethuelight')) {
+            const id = u.searchParams.get('id')
+            const l = (hueLights[id] = hueLights[id] || { enabled: false, zones: {} })
+            const val = u.searchParams.get('value')
+            if (param === 'sethuelightenable') l.enabled = val === '1'
+            else if (param === 'sethuelightzone') l.zones[u.searchParams.get('zone')] = val === '1'
+            else l[param.replace('sethuelight', '')] = val
+            return text(`/setparam: Successfully set ${param}`)
+          }
           const key = param.replace(/^set/, '')
           const v = u.searchParams.get('value')
           if (profile.claimKey && PROTECTED.has(param) && u.searchParams.get('claimkey') !== profile.claimKey) {
@@ -186,7 +232,26 @@ export function createMock(profile, peers = []) {
     if (profile.delay) setTimeout(answer, profile.delay)
     else answer()
   })
-  return { server, params: P, log }
+  return { server, params: P, log, hueLights }
+}
+
+/** Simulated Hue bridge: pairing (POST /api) and two colour lights. */
+export function createHueBridge() {
+  return http.createServer((req, res) => {
+    const head = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS' }
+    if (req.method === 'OPTIONS') { res.writeHead(204, head); return res.end() }
+    const u = new URL(req.url, 'http://bridge')
+    res.writeHead(200, head)
+    if (req.method === 'POST' && u.pathname === '/api') return res.end(JSON.stringify([{ success: { username: 'mock-user', clientkey: 'MOCKCLIENTKEY' } }]))
+    if (/^\/api\/[^/]+\/lights$/.test(u.pathname)) {
+      return res.end(JSON.stringify({
+        1: { name: 'Stehlampe', type: 'Extended color light', productname: 'Hue color lamp', uniqueid: '00:17:88:01:00:aa:bb:01-0b' },
+        2: { name: 'Lightstrip', type: 'Extended color light', productname: 'Hue lightstrip plus', uniqueid: '00:17:88:01:00:aa:bb:02-0b' },
+        3: { name: 'Flur', type: 'Dimmable light', productname: 'Hue white lamp', uniqueid: '00:17:88:01:00:aa:bb:03-0b' },
+      }))
+    }
+    res.end('[]')
+  })
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
@@ -204,6 +269,7 @@ if (isMain) {
       console.log(`${name.padEnd(8)} http://127.0.0.1:${profile.port}/next/`)
     })
   }
+  if (!only) createHueBridge().listen(8095, '127.0.0.1', () => console.log('huebridge 127.0.0.1:8095'))
 }
 
 export { PROFILES }

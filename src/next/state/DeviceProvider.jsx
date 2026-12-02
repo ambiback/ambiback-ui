@@ -4,12 +4,15 @@ import { paramDef, PRESET_CUSTOM, PRESET_GROUPS } from '../params/schema.js'
 import { deriveCaps } from './caps.js'
 import { DeviceCtx } from './context.js'
 import { afterPoll, setLocal, valueOf, writeFinished, writeStarted } from './overrides.js'
-import { addRecent, getClaimKey, KEYS, resolveStartDevice, write } from './storage.js'
+import { addRecent, getClaimKey, KEYS, read as readKey, rememberName, resolveStartDevice, setClaimKey, write } from './storage.js'
 
 const POLL_MS = 5000
 const STATUS_EVERY = 2 // status on every 2nd poll
 const BACKOFF_MS = [2000, 4000, 8000, 15000]
 const SAVED_MS = 1500
+
+/** Device keys are stored per device URL; the device itself (same origin) uses its origin. */
+const keyId = (base) => base || (typeof location !== 'undefined' ? location.origin : '')
 
 function startDevice() {
   if (typeof window === 'undefined') return null
@@ -39,11 +42,13 @@ export default function DeviceProvider({ children }) {
   const [error, setError] = useState(null)
   const [overrides, setOverrides] = useState({})
   const [saveState, setSaveState] = useState({})
+  // Pending request for the device key: { retry } after a 403 from a claimed device.
+  const [keyPrompt, setKeyPrompt] = useState(null)
 
   const base = target ? target.base : null
   const client = useMemo(() => {
     if (base == null) return null
-    return createDeviceClient({ baseUrl: base, getClaimKey: () => getClaimKey(base) })
+    return createDeviceClient({ baseUrl: base, getClaimKey: () => getClaimKey(keyId(base)) })
   }, [base])
 
   // Guards against answers from a previous device.
@@ -82,7 +87,10 @@ export default function DeviceProvider({ children }) {
       setConn('online')
       setError(null)
       failures.current = 0
-      if (c.baseUrl) addRecent(c.baseUrl)
+      if (c.baseUrl) {
+        addRecent(c.baseUrl)
+        rememberName(c.baseUrl, p && p.devicename)
+      }
     } catch (err) {
       if (clientRef.current !== c) return
       failures.current += 1
@@ -92,7 +100,7 @@ export default function DeviceProvider({ children }) {
     if (clientRef.current !== c) return
     const delay = failures.current
       ? BACKOFF_MS[Math.min(failures.current - 1, BACKOFF_MS.length - 1)]
-      : POLL_MS
+      : (Number(readKey(KEYS.poll)) * 1000 || POLL_MS)
     pollTimer.current = setTimeout(() => {
       if (document.visibilityState === 'visible') poll()
     }, delay)
@@ -162,7 +170,9 @@ export default function DeviceProvider({ children }) {
     } catch (err) {
       if (clientRef.current !== c) return false
       finish(false)
-      setSaveState((s) => ({ ...s, [key]: { state: 'error', message: err.message, retry: () => run(key, value, send, extra) } }))
+      const retry = () => run(key, value, send, extra)
+      if (err.kind === 'claimed') setKeyPrompt({ retry })
+      setSaveState((s) => ({ ...s, [key]: { state: 'error', message: err.message, retry } }))
       scheduleRefresh()
       return false
     }
@@ -229,9 +239,19 @@ export default function DeviceProvider({ children }) {
     return v === undefined && status ? status[key] : v
   }, [overrides, params, status])
 
+  /** Saves the device key for this device only and repeats the refused change. */
+  const submitKey = useCallback((key) => {
+    if (base != null) setClaimKey(keyId(base), key)
+    const p = keyPrompt
+    setKeyPrompt(null)
+    if (p && key) p.retry()
+  }, [base, keyPrompt])
+
   const ctx = useMemo(() => ({
-    target, base, conn, error, params, status, caps, value, saveState, api, connect, refresh: poll,
-  }), [target, base, conn, error, params, status, caps, value, saveState, api, connect, poll])
+    target, base, conn, error, params, status, caps, value, saveState, api, connect, refresh: poll, keyPrompt, submitKey,
+    /** Runs any device call with save feedback under key, e.g. reboot. */
+    action: (key, send) => run(key, '1', send),
+  }), [target, base, conn, error, params, status, caps, value, saveState, api, connect, poll, keyPrompt, submitKey, run])
 
   return <DeviceCtx.Provider value={ctx}>{children}</DeviceCtx.Provider>
 }

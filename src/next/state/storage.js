@@ -11,6 +11,8 @@ export const KEYS = {
   pulseNotice: 'ambiback.next.pulseNoticeSeen',
   lastColor: 'ambiback.next.lastColor',
   wizard: 'ambiback.next.wizard',
+  names: 'ambiback.next.names',
+  poll: 'ambiback.next.pollSeconds',
 }
 
 const RECENT_MAX = 10
@@ -67,6 +69,30 @@ export function addRecent(baseUrl) {
 export function getClaimKey(baseUrl) {
   const keys = readJson(KEYS.claimKeys, {})
   return (keys && typeof keys === 'object' && keys[baseUrl]) || ''
+}
+
+/** Stores the device key for one device ('' removes it). Same storage as the current UI. */
+export function setClaimKey(baseUrl, key) {
+  if (!baseUrl) return
+  const keys = readJson(KEYS.claimKeys, {}) || {}
+  const k = String(key || '').trim()
+  if (k) keys[baseUrl] = k
+  else delete keys[baseUrl]
+  writeJson(KEYS.claimKeys, keys)
+}
+
+/** Last known device names, so lists can show names instead of addresses. */
+export function getNames() {
+  const map = readJson(KEYS.names, {})
+  return map && typeof map === 'object' ? map : {}
+}
+
+export function rememberName(baseUrl, name) {
+  if (!baseUrl || !name) return
+  const map = getNames()
+  if (map[baseUrl] === name) return
+  map[baseUrl] = name
+  writeJson(KEYS.names, map)
 }
 
 /** Last colour chosen in this browser for a device (the firmware does not report it). */

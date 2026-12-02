@@ -1,8 +1,14 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import ConnectForm from '../components/ConnectForm.jsx'
+import { ConfirmAction, DeviceKey, ParamSetter, RawView } from '../components/DeviceTools.jsx'
+import FirmwareCard from '../components/FirmwareCard.jsx'
 import OldUiLink from '../components/OldUiLink.jsx'
+import ParamField from '../components/ParamField.jsx'
+import TextField from '../components/TextField.jsx'
 import { hostOf } from '../api/device.js'
+import { paramDef, visibleParams } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
+import { KEYS, read, write } from '../state/storage.js'
 
 function signalWord(rssi, t) {
   const n = Number(rssi)
@@ -12,30 +18,98 @@ function signalWord(rssi, t) {
   return t('signal.weak')
 }
 
+function Group({ id, titleKey, children }) {
+  const { t } = usePrefs()
+  return (
+    <details className="advanced group" data-group={id}>
+      <summary>{t(titleKey)}</summary>
+      <div className="advanced-body">{children}</div>
+    </details>
+  )
+}
+
+function SectionParams({ section }) {
+  const { caps, params } = useDevice()
+  const defs = visibleParams({ page: 'device', section, advanced: true, caps, params })
+  return defs.map((d) => <ParamField key={d.key} def={d} />)
+}
+
+function DreamscreenTools() {
+  const { api } = useDevice()
+  const { t } = usePrefs()
+  const [nets, setNets] = useState([])
+  const [ssid, setSsid] = useState('')
+  const [msg, setMsg] = useState(null)
+  const call = async (fn) => {
+    setMsg(null)
+    try {
+      const r = await fn(api.client())
+      setMsg({ ok: true, text: typeof r === 'string' ? r : t('save.saved') })
+      return r
+    } catch (err) {
+      setMsg({ ok: false, text: err.message })
+      return null
+    }
+  }
+  return (
+    <>
+      <div className="row">
+        <button type="button" className="btn" onClick={() => call((c) => c.refreshDreamscreen())}>{t('ds.refresh')}</button>
+        <button
+          type="button"
+          className="btn"
+          onClick={async () => {
+            const r = await call((c) => c.scanNetworks())
+            if (r && r.networks) setNets(Object.values(r.networks).map((n) => n && n.SSID).filter(Boolean))
+          }}
+        >
+          {t('ds.scan')}
+        </button>
+      </div>
+      <div className="field">
+        <label htmlFor="ds-ssid">{t('ds.ssid')}</label>
+        <div className="connect-row">
+          <input id="ds-ssid" type="text" list="ds-nets" value={ssid} onChange={(e) => setSsid(e.target.value)} autoComplete="off" />
+          <datalist id="ds-nets">{nets.map((n) => <option key={n} value={n} />)}</datalist>
+          <button type="button" className="btn" disabled={!ssid.trim()} onClick={() => call((c) => c.addDreamscreenToNetwork(ssid.trim()))}>{t('ds.add')}</button>
+        </div>
+      </div>
+      {msg && <p className={msg.ok ? 'note-ok' : 'note-error'} role="status">{msg.text}</p>}
+    </>
+  )
+}
+
 export default function DevicePage() {
-  const { params, status, base, target } = useDevice()
+  const { params, status, base, target, caps, value, api } = useDevice()
   const { t, advanced, setAdvanced, langChoice, setLang } = usePrefs()
   const advId = useId()
   const langId = useId()
+  const pollId = useId()
+  const [poll, setPoll] = useState(() => read(KEYS.poll, '5'))
+  const has = (k) => params && Object.prototype.hasOwnProperty.call(params, k)
 
   const rows = []
   if (params) {
-    rows.push([t('device.name'), (status && status.devicename) || params.devicename])
     rows.push([t('device.firmware'), params.deviceversion])
     rows.push([t('device.address'), params.deviceip || (base ? hostOf(base) : '')])
     if (status && status.wifinetwork) {
       const word = signalWord(status.wifirssi, t)
       rows.push([t('device.wifi'), `${status.wifinetwork}${word ? ` (${t('device.signal')}: ${word}, ${status.wifirssi} dBm)` : ''}`])
     }
-    if (advanced) rows.push([t('device.type'), params.devicetype])
+    if (advanced) {
+      rows.push([t('device.type'), params.devicetype])
+      rows.push([t('device.id'), params.deviceid])
+      rows.push([t('device.mac'), params.devicemac])
+    }
   }
 
   return (
     <div className="page">
       <h1>{t('device.title')}</h1>
 
-      {rows.length > 0 && (
-        <section className="card">
+      {params && (
+        <section className="card" aria-label={t('device.title')}>
+          <TextField label={t('device.name')} value={value('devicename')} onSend={(v) => v && api.setParam(paramDef('devicename'), v)} saveKey="devicename" />
           <dl className="facts">
             {rows.map(([k, v]) => (
               <div key={k}>
@@ -47,19 +121,42 @@ export default function DevicePage() {
         </section>
       )}
 
+      {params && caps.hue && (
+        <a className="card card-link" href="#/hue" data-param="hue">
+          <span>
+            <strong>{t('hue.title')}</strong>
+            <span className="hint">{String(value('huesupportenabled')) === '1' ? (status && status.hueerror ? t('hue.state.error') : t('hue.state.on')) : t('hue.state.off')}</span>
+          </span>
+          <span aria-hidden="true">›</span>
+        </a>
+      )}
+
+      {params && <FirmwareCard />}
+
+      {params && (
+        <section className="card" aria-labelledby="act-h">
+          <h2 id="act-h">{t('device.actions')}</h2>
+          <ConfirmAction
+            k="reboot"
+            label={t('reboot.button')}
+            title={t('reboot.title')}
+            text={t('reboot.text')}
+            confirm={t('reboot.button')}
+            run={(c) => c.reboot()}
+          />
+          <DeviceKey />
+          <div className="field" data-param="wizard">
+            <a className="btn" href="#/wizard">{t('wiz.again')}</a>
+            <p className="hint">{t('wiz.again.text')}</p>
+          </div>
+        </section>
+      )}
+
       {!(target && target.sameOrigin && params) && (
         <section className="card" aria-labelledby="conn-h">
           <h2 id="conn-h">{params ? t('device.change') : t('connect.title')}</h2>
           {!params && <p className="hint">{t('connect.intro')}</p>}
           <ConnectForm />
-        </section>
-      )}
-
-      {params && (
-        <section className="card" aria-labelledby="wiz-h" data-param="wizard">
-          <h2 id="wiz-h">{t('wiz.invite.title')}</h2>
-          <p className="hint">{t('wiz.again.text')}</p>
-          <a className="btn" href="#/wizard">{t('wiz.again')}</a>
         </section>
       )}
 
@@ -80,7 +177,44 @@ export default function DevicePage() {
             <option value="en">{t('lang.en')}</option>
           </select>
         </div>
+        {advanced && (
+          <div className="field" data-param="poll">
+            <label htmlFor={pollId}>{t('settings.poll')}</label>
+            <select id={pollId} value={poll} onChange={(e) => { setPoll(e.target.value); write(KEYS.poll, e.target.value) }}>
+              {['2', '5', '10', '30'].map((s) => <option key={s} value={s}>{t('settings.pollEvery', { s })}</option>)}
+            </select>
+          </div>
+        )}
       </section>
+
+      {params && advanced && (
+        <section className="card" aria-labelledby="adv-h">
+          <h2 id="adv-h">{t('device.advanced')}</h2>
+          <Group id="general" titleKey="section.general"><SectionParams section="general" /></Group>
+          {has('deviceapenabled') && (
+            <Group id="ap" titleKey="section.ap">
+              <SectionParams section="ap" />
+              <dl className="facts">
+                <div><dt>{t('ap.ssid')}</dt><dd>{params.deviceapssid || t('unknown')}</dd></div>
+                <div><dt>{t('ap.pass')}</dt><dd>{params.deviceappass ? '••••••' : t('unknown')}</dd></div>
+              </dl>
+            </Group>
+          )}
+          {caps.relay && <Group id="relay" titleKey="section.relay"><SectionParams section="relay" /></Group>}
+          {caps.dreamscreen && (
+            <Group id="dreamscreen" titleKey="section.dreamscreen">
+              <SectionParams section="dreamscreen" />
+              <DreamscreenTools />
+            </Group>
+          )}
+          <Group id="debug" titleKey="section.debug">
+            <SectionParams section="debug" />
+            <ConfirmAction k="wps" label={t('wps.button')} title={t('wps.title')} text={t('wps.text')} confirm={t('wps.button')} run={(c) => c.startWps()} />
+          </Group>
+          <Group id="paramsetter" titleKey="section.paramsetter"><ParamSetter /></Group>
+          <Group id="raw" titleKey="section.raw"><RawView /></Group>
+        </section>
+      )}
 
       <OldUiLink hash="system" />
     </div>

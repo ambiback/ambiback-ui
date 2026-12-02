@@ -69,7 +69,7 @@ describe('routes', () => {
     expect(routeFromHash('#/setup')).toBe('tv')
     expect(routeFromHash('#/system')).toBe('device')
     expect(routeFromHash('#/firmware')).toBe('device')
-    expect(routeFromHash('#/hue')).toBe('device')
+    expect(routeFromHash('#/hue')).toBe('hue')
     expect(routeFromHash('')).toBe('light')
     expect(routeFromHash('#/tv')).toBe('tv')
   })
