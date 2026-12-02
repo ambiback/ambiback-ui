@@ -42,6 +42,7 @@ test('the connection lists devices by name and the device page stays short in Ea
   await expect(page.getByText('127.0.0.1:8089', { exact: true })).toBeVisible()
   await page.goto(URL(8088, 'device'))
   await expect(page.getByRole('heading', { name: 'Einrichtung und Neustart' })).toBeVisible()
+  await expect(page.getByText('Führt noch einmal durch Name, LEDs, Kamera und Farbtest.')).toBeVisible()
   await expect(page.getByText(/^Geräteschlüssel/)).toHaveCount(0)
   await page.getByRole('switch', { name: /Alle Einstellungen zeigen/ }).check()
   await expect(page.getByText(/^Geräteschlüssel/)).toBeVisible()
@@ -276,6 +277,11 @@ test('the bridge offers Ambient scenes, without solid colours', async ({ page })
   await page.getByRole('button', { name: 'Feuer' }).click()
   await expect.poll(async () => (await params(page)).ambientpreset).toBe('1')
   expect((await params(page)).ledmode).toBe('2')
+})
+
+test('devices without a camera do not mention one in the setup', async ({ page }) => {
+  await page.goto(URL(8090, 'device'))
+  await expect(page.getByText('Führt noch einmal durch Name, LEDs und Farbtest.')).toBeVisible()
 })
 
 test('the bridge explains the TV layout and links to Hue', async ({ page }) => {
