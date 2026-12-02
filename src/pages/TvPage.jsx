@@ -39,7 +39,13 @@ export default function TvPage() {
 
       {caps.led && (
         <section className="card" aria-labelledby="leds-h">
-          <h2 id="leds-h">{t('leds.title')}</h2>
+          <h2 id="leds-h">{t(caps.bridge ? 'leds.title.bridge' : 'leds.title')}</h2>
+          {caps.bridge && (
+            <p className="hint" data-testid="bridge-layout-hint">
+              {t('leds.bridgeHint')}
+              {caps.hue && <> <a href="#/hue">{t('leds.bridgeHueLink')}</a></>}
+            </p>
+          )}
           <LedLayout />
           {count('horizontal')}
           {count('vertical')}
