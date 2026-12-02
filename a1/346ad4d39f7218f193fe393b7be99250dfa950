@@ -1,0 +1,279 @@
+src/state/context.js
+  s_3fae50603aada4::t_e9279ab644b13e 1-12
+src/components/SaveNote.jsx
+  s_3fae50603aada4::t_15a87b5111009f 1-20
+scripts/check-size.mjs
+  s_3fae50603aada4::t_d364a99e08219b 2-6,8-26
+  s_3fae50603aada4::t_d9a8cbffe2907a 1,7
+src/state/caps.js
+  s_3fae50603aada4::t_2843540c6b0b6e 1-6,8-13,19-25
+  s_3fae50603aada4::t_68f61ca3035c36 7
+  s_3fae50603aada4::t_6c63931107e733 14-18
+dev/README.md
+  s_3fae50603aada4::t_fb27c03e532bc0 57-71,84-88
+  s_3fae50603aada4::t_d85f2291196378 72-83
+src/state/state.test.js
+  s_3fae50603aada4::t_aa883cd4279738 1-3,5-71,73-76,77-86,91-107
+  s_3fae50603aada4::t_538fdc2430fef6 72
+  s_3fae50603aada4::t_123603218b9763 1-107
+src/components/Shell.jsx
+  s_3fae50603aada4::t_0c99d7b52306de 27
+  s_3fae50603aada4::t_a48b85a9bf6138 2,6-17,19-20,23-25,28-35,44-46,48,50-54,57-62,67-72
+  s_3fae50603aada4::t_22b3d5c6d6b90d 18,26,49,63
+  s_3fae50603aada4::t_1029e62e049b2e 1,5,21,36-42,64
+  s_3fae50603aada4::t_28826172865cd5 3-4,22,43,47,65-66
+  s_3fae50603aada4::t_538fdc2430fef6 55-56
+eslint.config.js
+  s_3fae50603aada4::t_eb5da5d48a0ff5 10,17,29,31
+  s_3fae50603aada4::t_831c9ea3a165d0 32
+  s_3fae50603aada4::t_0394aa2b37bc1f 30
+  s_3fae50603aada4::t_d9a8cbffe2907a 8
+package.json
+  s_3fae50603aada4::t_221865874c1906 14-15,32-33
+  s_3fae50603aada4::t_5afe462a7fb9d9 24
+  s_3fae50603aada4::t_d9a8cbffe2907a 9,11-13,15
+src/components/ConnectForm.jsx
+  s_3fae50603aada4::t_1bd3ba2b309bc0 1-70
+src/state/DeviceProvider.jsx
+  s_3fae50603aada4::t_9a988a832bb729 1-6,8-13,17-29,31-45,48-51,53-90,95-103,105-173,177-184,187-188,190-195,198-208,221-237,250-251,256-258
+  s_3fae50603aada4::t_20f689f18befa9 217-220
+  s_3fae50603aada4::t_7c3b33af084ae5 185-186,189,196-197,209-216,238-241
+  s_3fae50603aada4::t_acddd80c57b78c 14-16,52,245
+  s_3fae50603aada4::t_b4ff8ca3d174de 46-47,91-94,174-176,243-244,246-250,252-255
+  s_3fae50603aada4::t_538fdc2430fef6 7,104
+  s_3fae50603aada4::t_123603218b9763 1-258
+src/components/Choice.jsx
+  s_3fae50603aada4::t_fe35f7cb7ae53c 1-4,6-7,9-27
+  s_3fae50603aada4::t_1029e62e049b2e 5,8
+src/styles.css
+  s_3fae50603aada4::t_e2eefa39c1918a 1-100,102-189,191-227,229-235,238-300,304-355,495,498-503,505-509
+  s_3fae50603aada4::t_6661c0295eb6d6 228,365
+  s_3fae50603aada4::t_0706e56ae393a3 392-393
+  s_3fae50603aada4::t_5a9afce0d09bdf 356-364,366-391,394-437
+  s_3fae50603aada4::t_e66af665477086 438-469,504
+  s_3fae50603aada4::t_b5fe63cb1f8300 101
+  s_3fae50603aada4::t_538fdc2430fef6 470-494,496-497
+  s_3fae50603aada4::t_40d83df806601c 190
+  s_3fae50603aada4::t_0c0206c3f1f766 236-237
+  s_3fae50603aada4::t_f2af4a29ca5c50 301-303
+src/api/device.test.js
+  s_3fae50603aada4::t_cab3ecadb20a0e 1-126
+src/state/PrefsProvider.jsx
+  s_3fae50603aada4::t_89010b774d229f 1-30
+dev/mock-device.mjs
+  s_3fae50603aada4::t_049fe638e12607 119
+  s_3fae50603aada4::t_941f0b94c747fa 1-7,15-18,20-31,33-34,46-55,63-72,74-76,80-89,97-101,103-104,109,114-118,120-121,164-185,195-197,200,206-209,211-212,221-222,232-244,265-270,273-277,280-281,283-285
+  s_3fae50603aada4::t_c2019e802eeabf 62,91-95
+  s_3fae50603aada4::t_bb9c65e8516ecb 8-9,32,35,44-45,73,96,102,105,123,152-163,198-199,201,205,223-231,271-272,278
+  s_3fae50603aada4::t_8b9b3ab472543a 36-43
+  s_3fae50603aada4::t_e66af665477086 210
+  s_3fae50603aada4::t_59dc0d75288ccc 122,202-204
+  s_3fae50603aada4::t_ebf39ecef3f54d 77
+  s_3fae50603aada4::t_55e5de44467ffa 56-61
+  s_3fae50603aada4::t_0baabf7dbdd11b 78-79
+  s_3fae50603aada4::t_b80ecff8c8f3ed 10,90,106-108,124-151,186-194,245-264,282
+  s_3fae50603aada4::t_7a4373b186d80e 110-113
+  s_3fae50603aada4::t_d9a8cbffe2907a 11-14,19,213-220,279
+src/lib/throttle.js
+  s_3fae50603aada4::t_ad041de6792a3e 7
+  s_3fae50603aada4::t_05f35f3e7d0ff7 1-6,8-38
+src/state/overrides.js
+  s_3fae50603aada4::t_5c9bbb7864e83a 1-47
+src/components/Dialog.jsx
+  s_3fae50603aada4::t_2d30dea09f05d3 1-59
+src/api/device.js
+  s_3fae50603aada4::t_7bb507bb8090ba 1-29,31-49,52-132,145-197,231-236
+  s_3fae50603aada4::t_9a63c2e794b091 50-51
+  s_3fae50603aada4::t_a3b4b14a19869c 198-214
+  s_3fae50603aada4::t_b4ff8ca3d174de 30,133-144
+  s_3fae50603aada4::t_bd47fbca262f31 215-230
+src/routes.js
+  s_3fae50603aada4::t_5251419b2051c8 1,3-8,9-19
+  s_3fae50603aada4::t_112f16827d2119 20
+  s_3fae50603aada4::t_538fdc2430fef6 2
+  s_3fae50603aada4::t_123603218b9763 1-20
+src/params/schema.test.js
+  s_3fae50603aada4::t_16b93c92f0e171 1,3-5,7-10,12-14,25-28,30,32-66,84-129,131-132
+  s_3fae50603aada4::t_77bdf1cd7034b7 6,67-83,130
+  s_3fae50603aada4::t_fec7403fce4995 11,15-24,29
+  s_3fae50603aada4::t_1e5969711767ef 31
+  s_3fae50603aada4::t_d9a8cbffe2907a 1-132
+src/i18n/index.js
+  s_3fae50603aada4::t_c426e0c0d28771 1-24
+test/mock-device.test.js
+  s_3fae50603aada4::t_6f696de1888586 1-3,6-54,84-85
+  s_3fae50603aada4::t_c2019e802eeabf 58-83
+  s_3fae50603aada4::t_38247b9b4e8563 55-57
+  s_3fae50603aada4::t_d9a8cbffe2907a 4-5
+.github/workflows/ci.yml
+  s_3fae50603aada4::t_25fa1793cd7ac0 1-20,22-23
+  s_3fae50603aada4::t_c99d1b1c528f17 25-26
+  s_3fae50603aada4::t_d9a8cbffe2907a 21,24
+src/state/storage.js
+  s_3fae50603aada4::t_258a3c8f281876 1-12,16-73,98-111,115-116,118-119,121-125
+  s_3fae50603aada4::t_d7408a36a29c34 13,126-137
+  s_3fae50603aada4::t_b4ff8ca3d174de 14,74-96
+  s_3fae50603aada4::t_538fdc2430fef6 15
+  s_3fae50603aada4::t_15863929ec5ad4 97
+  s_3fae50603aada4::t_123603218b9763 1-137
+test/fixtures/firmware-params.json
+  s_3fae50603aada4::t_f002976d92ff55 1-139,281-282
+  s_3fae50603aada4::t_fec7403fce4995 140-280
+package-lock.json
+  s_3fae50603aada4::t_05686cd9bf8cc2 1-13,14-17,19-2071,2085-2086,2087-3123,3124-5064,5078-5079,5090-5091,5092-5190,5191-5446,5447-6990
+  s_3fae50603aada4::t_75cf67f64af31a 18,2072-2084,5065-5077,5080-5089
+src/components/ModeTiles.jsx
+  s_3fae50603aada4::t_b67dd2fa6fa913 1-20,22-48
+  s_3fae50603aada4::t_1029e62e049b2e 21
+src/components/Slider.jsx
+  s_3fae50603aada4::t_f5c53794c01d6c 1-20,22-45,47-95
+  s_3fae50603aada4::t_1029e62e049b2e 21,46
+src/components/TvGlow.jsx
+  s_3fae50603aada4::t_2e360d0b707425 1-45
+src/pages/LightPage.jsx
+  s_3fae50603aada4::t_7be99fbb74b205 1-5,7-13,15-22,24-31,33-55,57-132,134-138,150-157,159-186,188-241,243-266,268-279,281-304
+  s_3fae50603aada4::t_22b3d5c6d6b90d 14,56
+  s_3fae50603aada4::t_4ef4e71e5c14f0 139-148
+  s_3fae50603aada4::t_a62a4b3b7f5eda 149
+  s_3fae50603aada4::t_1029e62e049b2e 6,23,32,133,158,187,242,267,280
+vite.config.js
+  s_3fae50603aada4::t_56b5d82bd8a04b 1-4,46-49,52-54,56,60-61,64-66,68,71,80-82,87
+  s_3fae50603aada4::t_ceb9c57e761d05 5-45,50-51,55,57-59,62-63,67,69-70,72-79,83-86
+src/components/Toggle.jsx
+  s_3fae50603aada4::t_bca1b4df4ebf41 1-4,6-7,9-19
+  s_3fae50603aada4::t_1029e62e049b2e 5,8
+src/i18n/en.js
+  s_3fae50603aada4::t_bc55272836bb7e 175-246,247-293
+  s_3fae50603aada4::t_a4b40a9795f795 294-399
+  s_3fae50603aada4::t_f003fabb7771e7 549
+  s_3fae50603aada4::t_ceb9d305b6c5c5 415-548
+  s_3fae50603aada4::t_819587632f6f91 400-414
+  s_3fae50603aada4::t_123603218b9763 1-550
+src/wizard/steps.js
+  s_3fae50603aada4::t_96d34509bf921c 1-54
+src/components/ParamControls.jsx
+  s_3fae50603aada4::t_50221800906aec 1-48
+src/components/CornerEditor.jsx
+  s_3fae50603aada4::t_07821f81e22703 1-74,76-133
+  s_3fae50603aada4::t_1029e62e049b2e 75
+src/wizard/Wizard.jsx
+  s_3fae50603aada4::t_17c31db1d47902 203
+  s_3fae50603aada4::t_79d538f2007f38 1-202,204-227
+src/wizard/steps.test.js
+  s_3fae50603aada4::t_c2019e802eeabf 1-54
+src/components/CamDetect.jsx
+  s_3fae50603aada4::t_5cdb557deb2ced 5
+  s_3fae50603aada4::t_ff28d35cbb3927 1-4,6-77,79-91
+  s_3fae50603aada4::t_1029e62e049b2e 78
+src/components/LedLayout.jsx
+  s_3fae50603aada4::t_0706e56ae393a3 9-10
+  s_3fae50603aada4::t_5585a083788e87 19,26
+  s_3fae50603aada4::t_927666d1955d94 1-8,11-18,20-25,27-82
+src/pages/TvPage.jsx
+  s_3fae50603aada4::t_50221800906aec 1-2,4-12,16-35,39-74,75-78,81-88
+  s_3fae50603aada4::t_1029e62e049b2e 3,79
+  s_3fae50603aada4::t_3fbe2b476ee2ac 80
+.gitignore
+  s_3fae50603aada4::t_0394aa2b37bc1f 31-32
+e2e/next.spec.js
+  s_3fae50603aada4::t_7e0c5164911033 1-2,4-25,27-104
+  s_3fae50603aada4::t_4bc79279d24aa8 105-131
+  s_3fae50603aada4::t_25fbbc1c048a61 132-173
+  s_3fae50603aada4::t_b7707e4947adec 174-191
+  s_3fae50603aada4::t_d9a8cbffe2907a 3,26
+src/components/TargetPicker.jsx
+  s_3fae50603aada4::t_72238fca7513fc 1-41
+playwright.config.js
+  s_3fae50603aada4::t_7e0c5164911033 1-14,16-18
+  s_3fae50603aada4::t_d9a8cbffe2907a 15
+src/components/ParamField.jsx
+  s_3fae50603aada4::t_44880631964315 1-2,5,8,10-37,41-42,44-45,62-80,83-93,97-109
+  s_3fae50603aada4::t_40d83df806601c 7,46-60
+  s_3fae50603aada4::t_646b71394c894c 61
+src/lib/search.js
+  s_3fae50603aada4::t_dcea0d709da10f 1-12,15-25,34-104
+  s_3fae50603aada4::t_538fdc2430fef6 13-14
+  s_3fae50603aada4::t_ceb9d305b6c5c5 26-33
+src/lib/search.test.js
+  s_3fae50603aada4::t_59dc0d75288ccc 1,3-33
+  s_3fae50603aada4::t_d9a8cbffe2907a 1-33
+src/params/schema.js
+  s_3fae50603aada4::t_7c3b33af084ae5 146-147,150-151,156,332-341,343
+  s_3fae50603aada4::t_97a9999fb39abb 123
+  s_3fae50603aada4::t_ca1b262e5bc94d 89-122,124-145,148-149,152-155,157,199,316-331
+  s_3fae50603aada4::t_bd47fbca262f31 158-187,200,342
+src/components/CameraTuning.jsx
+  s_3fae50603aada4::t_aa99a7cabf7b8c 1-72
+src/components/ResetButton.jsx
+  s_3fae50603aada4::t_0544afe28023da 1-42
+src/i18n/de.js
+  s_3fae50603aada4::t_a4b40a9795f795 294-399
+  s_3fae50603aada4::t_819587632f6f91 400-414
+  s_3fae50603aada4::t_ceb9d305b6c5c5 415-548
+  s_3fae50603aada4::t_f003fabb7771e7 549
+  s_3fae50603aada4::t_123603218b9763 1-550
+src/components/SearchDialog.jsx
+  s_3fae50603aada4::t_190527a07e0249 1-69
+src/components/TextField.jsx
+  s_3fae50603aada4::t_973de507034103 1-54
+src/components/KeyDialog.jsx
+  s_3fae50603aada4::t_0500bb9a61e202 1-55
+src/components/FirmwareCard.jsx
+  s_3fae50603aada4::t_7518c5ca90adc5 37
+  s_3fae50603aada4::t_f67d0594c9f748 1-2,4-36,38-130
+  s_3fae50603aada4::t_ae2f824a4928dc 3
+src/pages/DevicePage.jsx
+  s_3fae50603aada4::t_b7e857c454fdbe 1,3-4,5-6,8,10,20-80,82,86-88,98-102,109-111,123-153,179-186,189-216
+  s_3fae50603aada4::t_11e16eef98ab50 217
+  s_3fae50603aada4::t_123603218b9763 1-220
+src/lib/hue.js
+  s_3fae50603aada4::t_f803f71329c2c6 1-64
+src/components/DeviceSwitcher.jsx
+  s_3fae50603aada4::t_28826172865cd5 72
+  s_3fae50603aada4::t_e60d4cb5d71ead 1-71,73-139
+src/components/DeviceTools.jsx
+  s_3fae50603aada4::t_669fd99b2eab4c 1-134
+src/lib/firmware.js
+  s_3fae50603aada4::t_ae2f824a4928dc 1-29
+src/lib/device-libs.test.js
+  s_3fae50603aada4::t_abd148d0479666 1-52
+README.md
+  s_3fae50603aada4::t_d85f2291196378 9-18,21-22,27-29,44-46
+index.html
+  s_3fae50603aada4::t_d9a8cbffe2907a 5-11
+AGENTS.md
+  s_3fae50603aada4::t_d85f2291196378 14-28,35-46,50-62,104-105,115-116,144
+public/icon.svg
+  s_3fae50603aada4::t_c790a02239ca25 1-16
+docs/device-loader.html
+  s_3fae50603aada4::t_cbf482c3938a6e 1-41
+README.de.md
+  s_3fae50603aada4::t_d85f2291196378 9-18,21-22,27-29,37,44-46,48
+scripts/make-icons.mjs
+  s_3fae50603aada4::t_2e9667d4ac3d23 1-12,14-26
+  s_3fae50603aada4::t_b2920b41913082 13
+src/main.jsx
+  s_3fae50603aada4::t_123603218b9763 1-29
+public/next/index.html
+  s_3fae50603aada4::t_d9a8cbffe2907a 1-5
+src/App.jsx
+  s_3fae50603aada4::t_d3ad4cc24b5b56 1-65
+src/pages/HuePage.jsx
+  s_3fae50603aada4::t_b469febf943a2b 1-230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a1346ad4d39f7218f193fe393b7be99250dfa950",
+  "prompts": {},
+  "sessions": {
+    "s_3fae50603aada4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d68d2f4-95c0-4f1b-b3aa-c702f9879a12",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
