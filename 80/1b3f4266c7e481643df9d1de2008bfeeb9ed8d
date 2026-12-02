@@ -1,0 +1,51 @@
+src/styles.css
+  s_3fae50603aada4::t_f1c73052acc7ff 218,222,566
+  s_3fae50603aada4::t_d04d5b634117a2 546-565,567-578
+src/pages/DevicePage.jsx
+  s_3fae50603aada4::t_7636b780996097 10,89-90,139-142,151
+src/components/ModeTiles.jsx
+  s_3fae50603aada4::t_7636b780996097 11
+src/components/ParamControls.jsx
+  s_3fae50603aada4::t_7636b780996097 7,17
+src/components/Choice.jsx
+  s_3fae50603aada4::t_7636b780996097 5,10,20,24
+src/components/TargetPicker.jsx
+  s_3fae50603aada4::t_7636b780996097 28-31,39
+src/i18n/de.js
+  s_3fae50603aada4::t_7636b780996097 32,226-229,240,262,421,584-587
+  s_3fae50603aada4::t_f1c73052acc7ff 579
+src/i18n/en.js
+  s_3fae50603aada4::t_f1c73052acc7ff 579
+  s_3fae50603aada4::t_7636b780996097 32,226-229,240,262,421,584-587
+src/pages/TvPage.jsx
+  s_3fae50603aada4::t_30aaefec2ab1e3 61
+  s_3fae50603aada4::t_7636b780996097 37,39,62-69,85,95,97
+e2e/next.spec.js
+  s_3fae50603aada4::t_3080402fdcf7f6 25-26,28-40,43-44,46,48-49
+  s_3fae50603aada4::t_2c2912889cf5d3 41-42
+  s_3fae50603aada4::t_af6e13151c7b31 272-273
+  s_3fae50603aada4::t_3506a0b6b5f53d 27
+  s_3fae50603aada4::t_52c5a21a8d68ad 45,47
+src/params/schema.js
+  s_3fae50603aada4::t_7636b780996097 21-22
+src/pages/LightPage.jsx
+  s_3fae50603aada4::t_8e436b7aa02f62 51-74,83,134,233-234,236,264-325
+  s_3fae50603aada4::t_af6e13151c7b31 326-334
+  s_3fae50603aada4::t_2c2912889cf5d3 135,237
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "801b3f4266c7e481643df9d1de2008bfeeb9ed8d",
+  "prompts": {},
+  "sessions": {
+    "s_3fae50603aada4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d68d2f4-95c0-4f1b-b3aa-c702f9879a12",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
