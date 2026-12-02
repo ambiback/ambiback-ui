@@ -1,0 +1,45 @@
+dev/mock-device.mjs
+  s_3fae50603aada4::t_26c7db62111d08 33-34
+src/pages/LightPage.jsx
+  s_3fae50603aada4::t_dcd17631dc015f 53
+  s_3fae50603aada4::t_19da9fdd2226b5 11,103-104,135-158
+src/i18n/en.js
+  s_3fae50603aada4::t_19da9fdd2226b5 113,116-118,121,577-579
+  s_3fae50603aada4::t_4818c033eaf243 583
+  s_3fae50603aada4::t_d361d2db522860 580-582
+src/i18n/de.js
+  s_3fae50603aada4::t_19da9fdd2226b5 113,116-118,121,577-579
+  s_3fae50603aada4::t_d361d2db522860 580-582
+  s_3fae50603aada4::t_4818c033eaf243 583
+src/params/schema.js
+  s_3fae50603aada4::t_19da9fdd2226b5 33-34
+src/styles.css
+  s_3fae50603aada4::t_4818c033eaf243 62
+dev/README.md
+  s_3fae50603aada4::t_26c7db62111d08 79
+src/components/FirmwareCard.jsx
+  s_3fae50603aada4::t_d361d2db522860 44-45,48,96,116-117
+e2e/next.spec.js
+  s_3fae50603aada4::t_b3ea0ef2edff13 156-157,163-164
+  s_3fae50603aada4::t_26c7db62111d08 153-155,158-162,165-179
+src/components/ParamField.jsx
+  s_3fae50603aada4::t_b836dba08e6cee 50
+src/pages/HuePage.jsx
+  s_3fae50603aada4::t_65d81c80e7d2a4 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e9d0ca96fd7a21021c6188c942bf12fbeea4b4ce",
+  "prompts": {},
+  "sessions": {
+    "s_3fae50603aada4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d68d2f4-95c0-4f1b-b3aa-c702f9879a12",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
