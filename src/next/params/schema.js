@@ -12,9 +12,16 @@
 // Ranges follow the firmware's /setparam checks (ambiwebserver_api.cpp) and
 // the legacy UI sliders. Labels live in the language files under `param.<key>`.
 //
-// This list covers the Light page. The TV and Device pages follow in later steps.
+// This list covers the Light and TV pages. The Device page follows later.
 
 export const PRESET_CUSTOM = 999
+
+// Camera presets (legacy UI order). Easy shows the adaptive TV modes only.
+export const CAM_WB_PRESETS = [1, 2, 3, 4, 5, 6]
+export const CAM_EXPOSURE_PRESETS_EASY = [7, 1, 2, 8]
+export const CAM_EXPOSURE_PRESETS = [7, 1, 2, 8, 6, 3, 4, 5]
+export const CAM_INNER_PRESETS = [1, 2, 3, 4, 5]
+export const CAM_AUTO_OFF_DELAYS = [5, 10, 15, 20, 30, 60, 120]
 
 export const COLOR_PRESETS = [1, 2, 3, 4]
 export const BRIGHTNESS_PRESETS = [1, 2, 3, 4, 5, 6]
@@ -49,6 +56,38 @@ export const PARAMS = [
   { key: 'framelength', write: 'setframelength', preset: 'motionpreset', type: 'range', min: 10, max: 100, step: 5, page: 'light', section: 'motion', level: 'advanced', def: 10 },
   // The firmware also requires framedelay >= framelength.
   { key: 'framedelay', write: 'setframedelay', preset: 'motionpreset', type: 'range', min: 10, max: 500, step: 5, page: 'light', section: 'motion', level: 'advanced', def: 40 },
+
+  // Device
+  { key: 'devicename', write: 'setdevicename', type: 'text', page: 'device', section: 'general', level: 'easy', def: 'AmbiBack' },
+
+  // TV: LED layout
+  { key: 'horizontal', write: 'sethorizontal', type: 'range', min: 8, max: 120, step: 1, page: 'tv', section: 'leds', level: 'easy', when: (c) => c.led, def: 32 },
+  { key: 'vertical', write: 'setvertical', type: 'range', min: 8, max: 60, step: 1, page: 'tv', section: 'leds', level: 'easy', when: (c) => c.led, def: 18 },
+  { key: 'direction', write: 'setdirection', type: 'select', options: [1, 2, 3, 4, 5, 6, 7, 8], page: 'tv', section: 'leds', level: 'easy', when: (c) => c.led, def: 1 },
+  { key: 'sidetop', write: 'setsidetop', type: 'bool', page: 'tv', section: 'leds', level: 'easy', when: (c) => c.led, def: 1 },
+  { key: 'sideright', write: 'setsideright', type: 'bool', page: 'tv', section: 'leds', level: 'easy', when: (c) => c.led, def: 1 },
+  { key: 'sidebottom', write: 'setsidebottom', type: 'bool', page: 'tv', section: 'leds', level: 'easy', when: (c) => c.led, def: 1 },
+  { key: 'sideleft', write: 'setsideleft', type: 'bool', page: 'tv', section: 'leds', level: 'easy', when: (c) => c.led, def: 1 },
+  { key: 'sidetopbrightness', write: 'settopbrightness', type: 'range', min: 0, max: 100, step: 1, page: 'tv', section: 'leds', level: 'advanced', when: (c) => c.led, def: 100 },
+  { key: 'siderightbrightness', write: 'setrightbrightness', type: 'range', min: 0, max: 100, step: 1, page: 'tv', section: 'leds', level: 'advanced', when: (c) => c.led, def: 100 },
+  { key: 'sidebottombrightness', write: 'setbottombrightness', type: 'range', min: 0, max: 100, step: 1, page: 'tv', section: 'leds', level: 'advanced', when: (c) => c.led, def: 100 },
+  { key: 'sideleftbrightness', write: 'setleftbrightness', type: 'range', min: 0, max: 100, step: 1, page: 'tv', section: 'leds', level: 'advanced', when: (c) => c.led, def: 100 },
+  // LED colour correction (the strip's white point)
+  { key: 'colorred', write: 'setcolorred', type: 'range', min: 1, max: 255, step: 1, page: 'tv', section: 'leds', level: 'advanced', when: (c) => c.led, def: 255 },
+  { key: 'colorgreen', write: 'setcolorgreen', type: 'range', min: 1, max: 255, step: 1, page: 'tv', section: 'leds', level: 'advanced', when: (c) => c.led, def: 255 },
+  { key: 'colorblue', write: 'setcolorblue', type: 'range', min: 1, max: 255, step: 1, page: 'tv', section: 'leds', level: 'advanced', when: (c) => c.led, def: 255 },
+
+  // TV: camera picture
+  { key: 'camhmirror', write: 'setcamhmirror', type: 'bool', page: 'tv', section: 'camera', level: 'easy', when: (c) => c.camera, def: 0 },
+  { key: 'camvflip', write: 'setcamvflip', type: 'bool', page: 'tv', section: 'camera', level: 'easy', when: (c) => c.camera, def: 0 },
+  { key: 'campreset', write: 'setcampreset', via: 'preset', type: 'select', options: [...CAM_WB_PRESETS, PRESET_CUSTOM], page: 'tv', section: 'camera', level: 'easy', when: (c) => c.camera, def: 3 },
+  { key: 'camexposurepreset', write: 'setcamexposurepreset', via: 'preset', type: 'select', options: [...CAM_EXPOSURE_PRESETS, PRESET_CUSTOM], page: 'tv', section: 'camera', level: 'easy', when: (c) => c.camera, def: 2 },
+  { key: 'caminnerpreset', write: 'setcaminnerpreset', via: 'preset', type: 'select', options: [...CAM_INNER_PRESETS, PRESET_CUSTOM], page: 'tv', section: 'camera', level: 'easy', when: (c) => c.camera, def: 3 },
+  { key: 'camautoonoff', write: 'setcamautoonoff', type: 'bool', page: 'tv', section: 'camera', level: 'easy', when: (c) => c.camera, def: 0 },
+  { key: 'camautoonoffdelay', write: 'setcamautoonoffdelay', type: 'select', options: CAM_AUTO_OFF_DELAYS, unit: 's', page: 'tv', section: 'camera', level: 'advanced', when: (c) => c.camera, def: 15 },
+
+  // TV: where the colours go. Value: MAC of the target, '' = this device drives the LEDs.
+  { key: 'ambibackrelayto', write: 'setrelaytarget', type: 'text', page: 'tv', section: 'target', level: 'easy', when: (c) => c.relay, protected: true, def: '' },
 ]
 
 // Members of a preset group are overwritten by the firmware when the preset is
@@ -143,3 +182,33 @@ export const SWATCHES = [
   { id: 'purple', hex: '8A00FF' },
   { id: 'pink', hex: 'FF2A8A' },
 ]
+
+// LED start corner and direction (setdirection 1-8, see the legacy LED setup).
+// corner: 'tl' | 'tr' | 'br' | 'bl'; cw: clockwise.
+const DIRS = { 1: ['br', false], 2: ['tr', false], 3: ['tl', false], 4: ['bl', false], 5: ['tr', true], 6: ['tl', true], 7: ['bl', true], 8: ['br', true] }
+
+export function decodeDirection(value) {
+  const d = DIRS[Number(value)] || DIRS[1]
+  return { corner: d[0], cw: d[1] }
+}
+
+export function encodeDirection(corner, cw) {
+  const hit = Object.entries(DIRS).find(([, d]) => d[0] === corner && d[1] === cw)
+  return hit ? Number(hit[0]) : 1
+}
+
+// Camera corner points: /setcamerapoint point 1-4 = TL, TR, BL, BR;
+// /getparamatersasjson camerapoint keys 0-3 in the same order. Values in % of the picture.
+export const CORNERS = ['tl', 'tr', 'bl', 'br']
+
+export function readCorners(params) {
+  const cp = params && params.camerapoint
+  if (!cp || typeof cp !== 'object') return null
+  const out = {}
+  for (let i = 0; i < 4; i++) {
+    const p = cp[i] ?? cp[String(i)]
+    if (!p) return null
+    out[CORNERS[i]] = { x: Number(p.x), y: Number(p.y) }
+  }
+  return out
+}

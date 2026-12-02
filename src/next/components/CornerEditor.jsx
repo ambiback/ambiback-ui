@@ -1,0 +1,133 @@
+import { useEffect, useRef, useState } from 'react'
+import { CORNERS, readCorners } from '../params/schema.js'
+import { useDevice, usePrefs } from '../state/context.js'
+import SaveNote from './SaveNote.jsx'
+
+const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)))
+
+function timeText(date, lang) {
+  try {
+    return date.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  } catch {
+    return date.toTimeString().slice(0, 8)
+  }
+}
+
+/**
+ * Camera picture with the four TV corners. Drag a corner, or focus it and use
+ * the arrow keys (1 %, with Shift 5 %). The picture only reloads on request.
+ */
+export default function CornerEditor({ reloadKey = 0 }) {
+  const { params, api } = useDevice()
+  const { t, lang } = usePrefs()
+  const [stamp, setStamp] = useState(() => Date.now())
+  const [loaded, setLoaded] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [drag, setDrag] = useState(null) // { key, x, y }
+  const [local, setLocal] = useState({})
+  const boxRef = useRef(null)
+
+  const device = readCorners(params)
+
+  // A detection or wizard step can ask for a fresh picture.
+  useEffect(() => {
+    if (reloadKey) {
+      /* eslint-disable-next-line react-hooks/set-state-in-effect -- reload on request */
+      setStamp(Date.now())
+    }
+  }, [reloadKey])
+
+  // Forget local positions once the device reports them.
+  useEffect(() => {
+    if (!device) return
+    /* eslint-disable-next-line react-hooks/set-state-in-effect -- sync with device */
+    setLocal((l) => {
+      const next = { ...l }
+      let changed = false
+      for (const k of Object.keys(l)) {
+        if (device[k] && device[k].x === l[k].x && device[k].y === l[k].y) {
+          delete next[k]
+          changed = true
+        }
+      }
+      return changed ? next : l
+    })
+  }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!device) return null
+  const pos = (k) => (drag && drag.key === k ? drag : local[k] || device[k])
+
+  const commit = (k, p) => {
+    setLocal((l) => ({ ...l, [k]: { x: p.x, y: p.y } }))
+    api.setCorner(CORNERS.indexOf(k), p.x, p.y)
+  }
+
+  const fromEvent = (e) => {
+    const r = boxRef.current.getBoundingClientRect()
+    return { x: clamp(((e.clientX - r.left) / r.width) * 100), y: clamp(((e.clientY - r.top) / r.height) * 100) }
+  }
+
+  const client = api.client()
+  const src = client ? client.camUrl(stamp) : ''
+  const pts = ['tl', 'tr', 'br', 'bl'].map((k) => `${pos(k).x},${pos(k).y * 0.75}`).join(' ')
+
+  return (
+    <div className="corners">
+      <div className="corners-box" ref={boxRef}>
+        {!failed && (
+          <img
+            src={src}
+            alt={t('cam.alt')}
+            onLoad={() => { setLoaded(new Date()); setFailed(false) }}
+            onError={() => setFailed(true)}
+            draggable="false"
+          />
+        )}
+        {failed && <div className="corners-missing">{t('cam.noPicture')}</div>}
+        <svg className="corners-area" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points={pts} />
+        </svg>
+        {CORNERS.map((k) => {
+          const p = pos(k)
+          return (
+            <button
+              key={k}
+              type="button"
+              className={`corner-handle ${drag && drag.key === k ? 'is-drag' : ''}`}
+              style={{ left: `${p.x}%`, top: `${p.y}%` }}
+              aria-label={t('cam.corner', { corner: t(`corner.${k}`), x: p.x, y: p.y })}
+              onPointerDown={(e) => {
+                e.preventDefault()
+                e.currentTarget.setPointerCapture(e.pointerId)
+                setDrag({ key: k, ...p })
+              }}
+              onPointerMove={(e) => {
+                if (drag && drag.key === k) setDrag({ key: k, ...fromEvent(e) })
+              }}
+              onPointerUp={() => {
+                if (drag && drag.key === k) commit(k, drag)
+                setDrag(null)
+              }}
+              onPointerCancel={() => setDrag(null)}
+              onKeyDown={(e) => {
+                const step = e.shiftKey ? 5 : 1
+                const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key]
+                if (!d) return
+                e.preventDefault()
+                commit(k, { x: clamp(p.x + d[0]), y: clamp(p.y + d[1]) })
+              }}
+            />
+          )
+        })}
+      </div>
+      <div className="corners-bar">
+        <span className="hint">
+          {loaded ? t('cam.takenAt', { time: timeText(loaded, lang) }) : t('cam.loading')}
+        </span>
+        <button type="button" className="btn" onClick={() => { setFailed(false); setStamp(Date.now()) }}>{t('cam.newPicture')}</button>
+      </div>
+      <p className="hint">{t('cam.cornerHelp')}</p>
+      {CORNERS.map((k, i) => <SaveNote key={k} k={`corner${i}`} />)}
+    </div>
+  )
+}

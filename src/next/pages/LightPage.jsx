@@ -10,7 +10,7 @@ import {
   COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PRESET_CUSTOM, SCENES, SWATCHES, visibleParams,
 } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
-import { getLastColor, KEYS, read, setLastColor, write } from '../state/storage.js'
+import { getLastColor, getWizardState, KEYS, read, setLastColor, setWizardState, write } from '../state/storage.js'
 
 const toPercent = (raw) => Math.max(1, Math.round((Number(raw) / 255) * 100))
 const fromPercent = (pct) => Math.max(5, Math.min(255, Math.round((pct / 100) * 255)))
@@ -51,6 +51,7 @@ export default function LightPage() {
   const { t, advanced } = usePrefs()
   const [lastColor, setLastColorState] = useState(() => getLastColor(base))
   const [askPulse, setAskPulse] = useState(null)
+  const [wizardState, setWizardStateLocal] = useState(() => getWizardState(base))
 
   const mode = Number(value('ledmode'))
   const preset = Number(value('ambientpreset'))
@@ -130,6 +131,17 @@ export default function LightPage() {
           <Advanced section="brightness" titleKey="section.brightness.advanced">
             <ParamField def={brightnessDef} />
           </Advanced>
+        </section>
+      )}
+
+      {!wizardState && (
+        <section className="card card-invite" aria-labelledby="wiz-invite-h">
+          <h2 id="wiz-invite-h">{t('wiz.invite.title')}</h2>
+          <p>{t('wiz.invite.text')}</p>
+          <div className="row">
+            <a className="btn btn-primary" href="#/wizard">{t('wiz.invite.start')}</a>
+            <button type="button" className="btn btn-plain" onClick={() => { setWizardState(base, 'skipped'); setWizardStateLocal('skipped') }}>{t('wiz.invite.later')}</button>
+          </div>
         </section>
       )}
 

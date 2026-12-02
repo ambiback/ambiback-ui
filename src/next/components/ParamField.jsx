@@ -13,7 +13,7 @@ export default function ParamField({ def, hint }) {
   if (def.type === 'select') {
     const options = def.options
       .filter((o) => o !== PRESET_CUSTOM || String(v) === String(PRESET_CUSTOM) || def.via === 'preset')
-      .map((o) => ({ value: o, label: o === PRESET_CUSTOM ? t('preset.custom') : t(`${def.key}.${o}`) }))
+      .map((o) => ({ value: o, label: o === PRESET_CUSTOM ? t('preset.custom') : def.unit ? `${o} ${def.unit}` : t(`${def.key}.${o}`) }))
     return <Choice label={label} value={v} options={options} onChange={(o) => api.setParam(def, o)} saveKey={def.key} />
   }
 

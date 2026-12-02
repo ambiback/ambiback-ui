@@ -192,6 +192,10 @@ export default function DeviceProvider({ children }) {
       await c.setParam('setambientpreset', 0)
       await c.setColor(hex)
     }, { ledmode: '2' }),
+    /** Camera corner i (0-3 = TL, TR, BL, BR) in % of the picture. */
+    setCorner: (i, x, y) => run(`corner${i}`, `${x},${y}`, (c) => c.setCameraPoint(i + 1, x, y)),
+    /** The current device client, for reads that are not parameters (picture, detection, discovery). */
+    client: () => clientRef.current,
     setScene: (value, switchMode) => run('ambientpreset', String(value), async (c) => {
       if (switchMode) await c.setMode(2)
       await c.setParam('setambientpreset', value)

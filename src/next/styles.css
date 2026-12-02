@@ -224,7 +224,7 @@ input[type='range']:disabled { opacity: 0.5; }
 .save-note { display: block; min-height: 1.2em; font-size: 0.8125rem; color: var(--text-2); }
 .card-head .save-note { display: inline; min-height: 0; }
 .field-head { flex-wrap: wrap; }
-.field-head label { margin-right: auto; }
+.field-head label { margin-right: auto; flex: 1 1 0; min-width: 0; }
 .field-head .save-note { display: inline; min-height: 0; order: 3; flex-basis: 100%; }
 .save-note.is-error { color: var(--error); }
 .save-note.is-saved { color: var(--ok); }
@@ -348,6 +348,88 @@ input[type='range']:disabled { opacity: 0.5; }
 .dialog h2 { font-size: 1.125rem; margin-bottom: 8px; }
 .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
 @media (min-width: 600px) { .dialog-backdrop { align-items: center; } }
+
+
+/* ---------- TV page ---------- */
+
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.card-invite { border-color: var(--accent); }
+.note-ok { color: var(--ok); margin: 8px 0 0; }
+.note-error { color: var(--error); margin: 8px 0 0; }
+
+/* LED layout: the TV as an input */
+.ledtv { position: relative; width: min(100%, 340px); aspect-ratio: 16 / 10; margin: 28px auto 12px; }
+.ledtv-screen { position: absolute; inset: 16%; border-radius: 6px; background: var(--tv-screen); border: 4px solid var(--tv-bezel); }
+.ledtv-side {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  border: 2px dashed var(--line); border-radius: 10px; background: var(--fill); color: var(--text-2);
+  font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; padding: 0;
+}
+.ledtv-side.is-on { background: color-mix(in srgb, var(--ok) 22%, var(--card)); border: 2px solid var(--ok); color: var(--text); }
+.ledtv-side-top { left: 16%; right: 16%; top: 0; height: 14%; min-height: 44px; transform: translateY(-20%); }
+.ledtv-side-bottom { left: 16%; right: 16%; bottom: 0; height: 14%; min-height: 44px; transform: translateY(20%); }
+.ledtv-side-left { top: 16%; bottom: 16%; left: 0; width: 14%; min-width: 44px; }
+.ledtv-side-right { top: 16%; bottom: 16%; right: 0; width: 14%; min-width: 44px; }
+.ledtv-side-left span, .ledtv-side-right span { writing-mode: vertical-rl; transform: rotate(180deg); }
+.ledtv-corner {
+  position: absolute; width: 44px; height: 44px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 2px solid var(--line); background: var(--card);
+}
+.ledtv-corner::after { content: ''; position: absolute; inset: 13px; border-radius: 50%; background: var(--line); }
+.ledtv-corner.is-start { border-color: var(--warn); }
+.ledtv-corner.is-start::after { background: var(--warn); inset: 9px; }
+.ledtv-corner-tl { left: 0; top: 0; transform: translate(-18%, -30%); }
+.ledtv-corner-tr { right: 0; top: 0; transform: translate(18%, -30%); }
+.ledtv-corner-br { right: 0; bottom: 0; transform: translate(18%, 30%); }
+.ledtv-corner-bl { left: 0; bottom: 0; transform: translate(-18%, 30%); }
+.ledtv-arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ledtv-arrow path { stroke: var(--warn); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.ledtv-arrow marker path { fill: var(--warn); stroke: none; }
+.ledlayout .save-note { min-height: 0; }
+.corners .save-note { min-height: 0; }
+.ledtv-summary { text-align: center; font-weight: 600; margin: 12px 0 0; }
+
+/* Camera picture with corners */
+.corners-box {
+  position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden;
+  background: var(--tv-screen); touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.corners-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.corners-missing { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; color: #d6d9e0; }
+.corners-area { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.corners-area polygon { fill: rgb(255 204 0 / 0.12); stroke: #ffcc00; stroke-width: 0.6; }
+.corner-handle {
+  position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  border: 0; background: transparent; cursor: grab; padding: 0; touch-action: none;
+}
+.corner-handle::after {
+  content: ''; position: absolute; inset: 12px; border-radius: 50%;
+  background: #ffcc00; border: 2px solid #1b1e25; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.6);
+}
+.corner-handle.is-drag { cursor: grabbing; }
+.corner-handle.is-drag::after { inset: 8px; }
+.corner-handle:focus-visible { outline: 3px solid #ffffff; outline-offset: -4px; }
+.corners-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.detect { margin-top: 12px; }
+
+/* ---------- Wizard ---------- */
+
+.shell-focus .main { padding-bottom: 32px; }
+.wizard { display: flex; flex-direction: column; gap: 12px; }
+.wizard-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wizard-head > div { flex: 1; }
+.wizard-progress-text { margin: 0 0 6px; font-size: 0.875rem; color: var(--text-2); font-weight: 600; }
+.wizard-progress { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.wizard-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s; }
+.wizard-body h1 { font-size: 1.375rem; margin: 0 0 8px; }
+.wizard-body h1:focus { outline: none; }
+.wizard-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: sticky; bottom: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--bg); }
+.wizard-foot-right { display: flex; gap: 8px; }
+.sidetest { margin-top: 12px; }
+.testcolors { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.testcolor { justify-content: flex-start; gap: 10px; }
+.testcolor-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--swatch); border: 1px solid rgb(0 0 0 / 0.2); }
+.testcolor.is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 @media (hover: hover) {
   .topbar-switch:hover { background: var(--fill); }

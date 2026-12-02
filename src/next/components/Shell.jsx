@@ -11,13 +11,13 @@ function connText(conn, t) {
   return t({ online: 'conn.online', connecting: 'conn.connecting', offline: 'conn.offline', retrying: 'conn.retrying', none: 'conn.none' }[conn])
 }
 
-export default function Shell({ route, children }) {
+export default function Shell({ route, hideNav = false, children }) {
   const { conn, status, params, base, target } = useDevice()
   const { t } = usePrefs()
   const name = (status && status.devicename) || (params && params.devicename) || (target && !target.sameOrigin ? hostOf(base) : '') || t('app.title')
 
   return (
-    <div className="shell">
+    <div className={`shell ${hideNav ? 'shell-focus' : ''}`}>
       <a className="skip" href="#/" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>{t('skip')}</a>
       <header className="topbar">
         <div className="topbar-name">
@@ -33,6 +33,7 @@ export default function Shell({ route, children }) {
           </svg>
         </a>
       </header>
+      {!hideNav && (
       <nav className="tabbar" aria-label={t('nav.label')}>
         {TABS.map((tab) => (
           <a
@@ -46,6 +47,7 @@ export default function Shell({ route, children }) {
           </a>
         ))}
       </nav>
+      )}
       <main id="main" className="main" tabIndex={-1}>
         {children}
       </main>
