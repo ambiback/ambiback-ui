@@ -1,0 +1,31 @@
+src/state/caps.js
+  s_13d7852e01d6f9::t_3adf571122c12d 3-18,32-34,37
+src/params/schema.test.js
+  s_13d7852e01d6f9::t_634af90e0b1484 128-129
+  s_13d7852e01d6f9::t_03eaba8596a053 111-122,125-127,130-135
+e2e/next.spec.js
+  s_13d7852e01d6f9::t_03eaba8596a053 277,282-285
+src/i18n/en.js
+  s_13d7852e01d6f9::t_3adf571122c12d 553
+src/pages/LightPage.jsx
+  s_13d7852e01d6f9::t_3e8a39ada41fa7 14
+  s_13d7852e01d6f9::t_3adf571122c12d 166
+src/i18n/de.js
+  s_13d7852e01d6f9::t_3adf571122c12d 553
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6db10b589a43e1672adb705bc0d57d3f85a41117",
+  "prompts": {},
+  "sessions": {
+    "s_13d7852e01d6f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2938fe7b-f568-4446-ba22-76dd75c5ce0e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
