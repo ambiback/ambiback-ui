@@ -550,7 +550,7 @@ export default {
   'raw.copy': 'Copy',
   'raw.copied': 'Copied',
   'loading': 'Loading …',
-  'ambient.noSolid': 'Solid colours do not work on the bridge yet; the firmware only sends them to a LED strip so far. The scenes also run on Hue.',
+  'ambient.noSolid': 'Solid colours work on the bridge from firmware {min}; this bridge has {v}. After an update under Device → Firmware they also go to Hue. The scenes already run on Hue.',
   'hue.usedCount': '{n} of {total} lights in use',
   'hue.uncovered': 'No light yet: zone {list}',
   'hue.allCovered': 'Every zone has at least one light.',

@@ -550,7 +550,7 @@ export default {
   'raw.copy': 'Kopieren',
   'raw.copied': 'Kopiert',
   'loading': 'Wird geladen …',
-  'ambient.noSolid': 'Feste Farben gehen auf der Bridge noch nicht; die Firmware gibt sie bisher nur an einen LED-Streifen aus. Die Szenen laufen auch über Hue.',
+  'ambient.noSolid': 'Feste Farben gehen auf der Bridge erst ab Firmware {min}; diese Bridge hat {v}. Nach einem Update unter Gerät → Firmware gehen sie auch an Hue. Die Szenen laufen schon jetzt über Hue.',
   'hue.usedCount': '{n} von {total} Lampen in Verwendung',
   'hue.uncovered': 'Ohne Lampe: Bereich {list}',
   'hue.allCovered': 'Jeder Bereich hat mindestens eine Lampe.',

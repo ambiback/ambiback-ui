@@ -108,12 +108,31 @@ describe('capabilities and modes', () => {
     expect(availableModes(caps, false)).toEqual([MODE.OFF, MODE.AMBIENT, MODE.VIDEO, MODE.DEMO])
   })
 
-  it('offers Ambient scenes on the bridge, but no solid colours', () => {
-    const caps = deriveCaps(bridgeParams)
-    expect(caps.ambient).toBe(true)
+  it('offers Ambient scenes and solid colours on a bridge from firmware 0.5.233', () => {
+    for (const deviceversion of ['0.5.233', '0.5.234', '0.6.0']) {
+      const caps = deriveCaps({ ...bridgeParams, deviceversion })
+      expect(caps.ambient).toBe(true)
+      expect(caps.scenes).toBe(true)
+      expect(caps.solidColor).toBe(true)
+      expect(availableModes(caps, false)).toContain(MODE.AMBIENT)
+    }
+  })
+
+  it('offers only scenes on a bridge with firmware before 0.5.233', () => {
+    const caps = deriveCaps({ ...bridgeParams, deviceversion: '0.5.232' })
     expect(caps.scenes).toBe(true)
     expect(caps.solidColor).toBe(false)
-    expect(availableModes(caps, false)).toContain(MODE.AMBIENT)
+  })
+
+  it('offers solid colours on a bridge whose version is unknown', () => {
+    const noVersion = { ...bridgeParams }
+    delete noVersion.deviceversion
+    expect(deriveCaps(noVersion).solidColor).toBe(true)
+    expect(deriveCaps({ ...bridgeParams, deviceversion: 'dev' }).solidColor).toBe(true)
+  })
+
+  it('offers solid colours on LED devices whatever the firmware', () => {
+    expect(deriveCaps({ ...ledParams, deviceversion: '0.5.200' }).solidColor).toBe(true)
   })
 
   it('keeps Ambient hidden on a bridge without scene support', () => {

@@ -11,6 +11,7 @@ import {
   BRIGHTNESS_PRESETS, COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PRESET_CUSTOM, SCENES, SWATCHES, visibleParams,
 } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
+import { HUE_SOLID_COLOR_VERSION } from '../state/caps.js'
 import { getLastColor, getWizardState, KEYS, read, setLastColor, setWizardState, write } from '../state/storage.js'
 
 const toPercent = (raw) => Math.max(1, Math.round((Number(raw) / 255) * 100))
@@ -162,7 +163,7 @@ export default function LightPage() {
             </label>
           </div>
           </>) : (
-            <p className="hint" data-param="ambientcolor">{t('ambient.noSolid')}</p>
+            <p className="hint" data-param="ambientcolor">{t('ambient.noSolid', { min: HUE_SOLID_COLOR_VERSION, v: (params && params.deviceversion) || '?' })}</p>
           )}
 
           {caps.scenes && (
