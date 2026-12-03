@@ -274,13 +274,15 @@ test('the preview address /next/ forwards to the UI', async ({ page }) => {
   await expect(page).toHaveURL('http://127.0.0.1:8088/?x=1#/tv')
 })
 
-test('the bridge offers Ambient scenes, without solid colours', async ({ page }) => {
+test('the bridge offers Ambient scenes and solid colours', async ({ page }) => {
   await page.goto(URL(8090))
   await expect(page.getByRole('button', { name: /Ambient/ })).toBeVisible()
   // The bridge shows the picture, so colours and scenes are folded away below.
   await page.getByText('Farbe und Szenen', { exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Rot', exact: true })).toHaveCount(0)
-  await expect(page.getByText('Feste Farben gehen auf der Bridge noch nicht')).toBeVisible()
+  await expect(page.getByText(/Feste Farben gehen auf der Bridge erst ab/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Rot', exact: true }).click()
+  await expect.poll(async () => (await params(page)).ledmode).toBe('2')
+  await expect(page.getByRole('button', { name: 'Rot', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Feuer' }).click()
   await expect.poll(async () => (await params(page)).ambientpreset).toBe('1')
   expect((await params(page)).ledmode).toBe('2')
