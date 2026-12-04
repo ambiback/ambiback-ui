@@ -1,7 +1,15 @@
 // Live status: samples of /getstatusasjson over the last minutes, and the
 // numbers the live page shows from them. No React here, so it is testable.
 
-export const LIVE_MS = 1000
+/** How often the live page asks the device, in seconds: 5 by default, 2 at the fastest. */
+export const LIVE_INTERVALS = [2, 5, 10]
+export const LIVE_DEFAULT_S = 5
+
+/** A stored interval if it is one of the choices, else the default. */
+export function liveInterval(stored) {
+  const n = Number(stored)
+  return LIVE_INTERVALS.includes(n) ? n : LIVE_DEFAULT_S
+}
 export const WINDOW_S = 300 // five minutes of history
 
 /**
@@ -123,7 +131,7 @@ export function duration(sec) {
  * the headline does not flip when one second reads 0. Null when the last
  * poll failed.
  */
-export function smoothed(list, n = 5) {
+export function smoothed(list, n = 1) {
   const last = list[list.length - 1]
   if (!last || !last.s) return null
   const recent = list.slice(-n).filter((x) => x.s)

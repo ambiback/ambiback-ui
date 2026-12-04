@@ -387,15 +387,19 @@ test('a camera has its own tab; the TV tab only while it drives the LEDs itself'
 })
 
 test('the live status shows what each device has and keeps a history', async ({ page }) => {
-  // LED controller: the device page leads to the live view with its summary.
+  // LED controller: Live is a tab of its own; it asks every 5 s unless set faster.
   await page.goto(URL(8089, 'device'))
-  await page.getByTestId('live-link').click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Live' }).click()
   await expect(page).toHaveURL(/#\/live$/)
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Live' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', { name: 'Live-Status', level: 1 })).toBeVisible()
+  await expect(page.getByText('Live, alle 5 s')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Aktualisieren' }).selectOption('2')
+  await expect(page.getByText('Live, alle 2 s')).toBeVisible()
   await expect(page.getByTestId('live-headline')).toContainText('Video läuft')
   await expect(page.getByRole('heading', { name: 'Empfangen', level: 3 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Kamera-FPS', level: 3 })).toHaveCount(0)
-  await expect(page.locator('[data-metric="netfps"] .live-line')).toHaveAttribute('d', /L/, { timeout: 5000 })
+  await expect(page.locator('[data-metric="netfps"] .live-line')).toHaveAttribute('d', /L/, { timeout: 7000 })
   // Pausing stops the samples.
   await page.getByRole('button', { name: 'Anhalten' }).click()
   await expect(page.getByText('Angehalten')).toBeVisible()

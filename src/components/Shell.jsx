@@ -10,6 +10,7 @@ const TABS = [
   { id: 'tv', icon: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8" /></>, need: 'tvPage' },
   { id: 'camera', icon: <><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>, need: 'cameraPage' },
   { id: 'hue', icon: <><path d="M12 3v4M5.5 14a6.5 6.5 0 0 1 13 0z" /><path d="M10 17.5a2 2 0 0 0 4 0" /></>, need: 'hue' },
+  { id: 'live', icon: <path d="M3 12h4l2.5-6 5 12 2.5-6h4" /> },
   { id: 'device', icon: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M10 7h4M12 17h.01" /></> },
 ]
 
@@ -22,6 +23,7 @@ export default function Shell({ route, hideNav = false, children }) {
   const { t } = usePrefs()
   const [searching, setSearching] = useState(false)
   const [switching, setSwitching] = useState(false)
+  const tabs = TABS.filter((tab) => !tab.need || caps[tab.need])
   const name = (status && status.devicename) || (params && params.devicename) || (target && !target.sameOrigin ? hostOf(base) : '') || t('app.title')
 
   return (
@@ -49,8 +51,8 @@ export default function Shell({ route, hideNav = false, children }) {
         </button>
       </header>
       {!hideNav && (
-      <nav className="tabbar" aria-label={t('nav.label')}>
-        {TABS.filter((tab) => !tab.need || caps[tab.need]).map((tab) => (
+      <nav className={`tabbar ${tabs.length > 5 ? 'is-dense' : ''}`} aria-label={t('nav.label')}>
+        {tabs.map((tab) => (
           <a
             key={tab.id}
             href={`#/${tab.id}`}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addSample, dropShare, duration, smoothed, fmt, headline, METRICS, niceMax, num, series, stats, yRange } from './live.js'
+import { addSample, dropShare, duration, liveInterval, smoothed, fmt, headline, METRICS, niceMax, num, series, stats, yRange } from './live.js'
 import de from '../i18n/de.js'
 import en from '../i18n/en.js'
 
@@ -71,9 +71,17 @@ describe('live status', () => {
 
   it('averages the frame rates for the headline so one empty second does not flip it', () => {
     const list = [{ s: { ...BRIDGE, netfps: '38' } }, { s: { ...BRIDGE, netfps: '0' } }, { s: { ...BRIDGE, netfps: '38' } }, { s: { ...BRIDGE, netfps: '0' } }]
-    expect(num(smoothed(list), 'netfps')).toBe(19)
-    expect(headline(smoothed(list), { bridge: true }).key).toBe('live.head.bridge')
+    expect(num(smoothed(list, 5), 'netfps')).toBe(19)
+    expect(num(smoothed(list), 'netfps')).toBe(0)
+    expect(headline(smoothed(list, 5), { bridge: true }).key).toBe('live.head.bridge')
     expect(smoothed([...list, { s: null }])).toBeNull()
+  })
+
+  it('asks every 5 s unless a stored choice says 2 or 10', () => {
+    expect(liveInterval(null)).toBe(5)
+    expect(liveInterval('2')).toBe(2)
+    expect(liveInterval('10')).toBe(10)
+    expect(liveInterval('1')).toBe(5)
   })
 
   it('gives the share of dropped frames', () => {
