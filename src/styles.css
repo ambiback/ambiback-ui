@@ -280,7 +280,7 @@ input[type='range']:disabled { opacity: 0.5; }
 
 .tv { margin: 4px 0 16px; text-align: center; }
 .tv-frame {
-  position: relative; width: min(100%, 280px); aspect-ratio: 16 / 9; margin: 22px auto 30px;
+  position: relative; width: 100%; max-width: 280px; aspect-ratio: 16 / 9; margin: 22px auto 30px;
 }
 .tv-screen {
   position: absolute; inset: 0; border-radius: 10px;
@@ -367,7 +367,7 @@ input[type='range']:disabled { opacity: 0.5; }
 .note-error { color: var(--error); margin: 8px 0 0; }
 
 /* LED layout: the TV as an input */
-.ledtv { position: relative; width: min(100%, 340px); aspect-ratio: 16 / 10; margin: 28px auto 12px; }
+.ledtv { position: relative; width: 100%; max-width: 340px; aspect-ratio: 16 / 10; margin: 28px auto 12px; }
 .ledtv-screen { position: absolute; inset: 16%; border-radius: 6px; background: var(--tv-screen); border: 4px solid var(--tv-bezel); }
 .ledtv-side {
   position: absolute; display: flex; align-items: center; justify-content: center;
@@ -375,10 +375,11 @@ input[type='range']:disabled { opacity: 0.5; }
   font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; padding: 0;
 }
 .ledtv-side.is-on { background: color-mix(in srgb, var(--ok) 22%, var(--card)); border: 2px solid var(--ok); color: var(--text); }
-.ledtv-side-top { left: 16%; right: 16%; top: 0; height: 14%; min-height: 44px; transform: translateY(-20%); }
-.ledtv-side-bottom { left: 16%; right: 16%; bottom: 0; height: 14%; min-height: 44px; transform: translateY(20%); }
-.ledtv-side-left { top: 16%; bottom: 16%; left: 0; width: 14%; min-width: 44px; }
-.ledtv-side-right { top: 16%; bottom: 16%; right: 0; width: 14%; min-width: 44px; }
+/* width/height as well as left+right: old WebViews do not stretch a button between two edges. */
+.ledtv-side-top { left: 16%; right: 16%; width: 68%; top: 0; height: 14%; min-height: 44px; transform: translateY(-20%); }
+.ledtv-side-bottom { left: 16%; right: 16%; width: 68%; bottom: 0; height: 14%; min-height: 44px; transform: translateY(20%); }
+.ledtv-side-left { top: 16%; bottom: 16%; height: 68%; left: 0; width: 14%; min-width: 44px; }
+.ledtv-side-right { top: 16%; bottom: 16%; height: 68%; right: 0; width: 14%; min-width: 44px; }
 .ledtv-side-left span, .ledtv-side-right span { writing-mode: vertical-rl; transform: rotate(180deg); }
 .ledtv-corner {
   position: absolute; width: 44px; height: 44px; border-radius: 50%; padding: 0; cursor: pointer;
@@ -663,3 +664,53 @@ input[type='range']:disabled { opacity: 0.5; }
 @media (min-width: 600px) { .live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1100px) { .live-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .live-badge { animation: none; } }
+
+/* ---------- Inside the AmbiBack Manager (?embed=1) ---------- */
+
+/* The app shows the device name itself; only a lost connection gets a line here. */
+.embed-status {
+  position: sticky; top: 0; z-index: 10; display: flex; margin: 0; padding: 8px 16px;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+@media (min-width: 900px) { .embed-status { grid-area: top; } }
+
+/* ---------- Old WebViews (Chrome 64 to 87) ---------- */
+
+/* No aspect-ratio (before Chrome 88): the height comes from a padding box. */
+@supports not (aspect-ratio: 1 / 1) {
+  .tv-frame::before, .ledtv::before, .corners-box::before { content: ''; display: block; }
+  .tv-frame::before { padding-top: 56.25%; }
+  .ledtv::before { padding-top: 62.5%; }
+  .corners-box::before { padding-top: 75%; }
+}
+
+/* No color-mix (before Chrome 111): the border alone marks the chosen part. */
+@supports not (background: color-mix(in srgb, red 50%, blue)) {
+  .ledtv-side.is-on, .hue-zone.is-on, .hue-cover.is-on { background: var(--card); }
+  .live-badge { box-shadow: none; }
+}
+
+/* No gap in flex boxes (before Chrome 84): margins instead. main.jsx sets the class. */
+.no-flexgap .topbar > * + *, .no-flexgap .wizard-head > * + *, .no-flexgap .card-link > * + *,
+.no-flexgap .hue-row-main > * + *, .no-flexgap .live-head > * + * { margin-left: 12px; }
+.no-flexgap .switch-row > * + * { margin-left: 16px; }
+.no-flexgap .testcolor > * + *, .no-flexgap .fw-pick > * + * { margin-left: 10px; }
+.no-flexgap .card-head > * + *, .no-flexgap .field-head > * + *, .no-flexgap .connect-row > * + *,
+.no-flexgap .wizard-foot > * + *, .no-flexgap .wizard-foot-right > * + *, .no-flexgap .hue-room-btn > * + *,
+.no-flexgap .fw-list li > * + *, .no-flexgap .live-pulse > * + * { margin-left: 8px; }
+.no-flexgap .conn > * + *, .no-flexgap .hue-zone-row > * + *, .no-flexgap .live-facts div > * + * { margin-left: 6px; }
+.no-flexgap .wizard > * + * { margin-top: 12px; }
+.no-flexgap .scene > * + *, .no-flexgap .fw-list > * + *, .no-flexgap .live-card > * + * { margin-top: 6px; }
+.no-flexgap .tab > * + *, .no-flexgap .tv figcaption > * + *, .no-flexgap .mode > * + *,
+.no-flexgap .card-fold > summary > * + * { margin-top: 2px; }
+.no-flexgap .chips > *, .no-flexgap .swatches > *, .no-flexgap .dialog-actions > *, .no-flexgap .row > *,
+.no-flexgap .corners-bar > *, .no-flexgap .live-facts > * { margin: 0 8px 8px 0; }
+.no-flexgap .recent ul > *, .no-flexgap .live-value > * { margin: 0 4px 4px 0; }
+.no-flexgap .hue-row > *, .no-flexgap .fw-pick > span > * { margin: 0 8px 4px 0; }
+.no-flexgap .facts div > * { margin: 0 16px 0 0; }
+.no-flexgap .live-top > * { margin: 0 12px 12px 0; }
+.no-flexgap .live-stats > * { margin: 0 14px 4px 0; }
+@media (min-width: 900px) {
+  .no-flexgap .tabbar > * + * { margin-top: 4px; }
+  .no-flexgap .tab > * + * { margin-top: 0; margin-left: 12px; }
+}
