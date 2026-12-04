@@ -1,0 +1,23 @@
+e2e/next.spec.js
+  s_1df0b476d948fa::t_a91ebde218e33f 179-181
+src/styles.css
+  s_1df0b476d948fa::t_a91ebde218e33f 478
+src/components/DeviceSwitcher.jsx
+  s_1df0b476d948fa::t_a91ebde218e33f 34-40,106-116,121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "97053c26dd4fb112b850bafb2e9ffb5c33a14b4d",
+  "prompts": {},
+  "sessions": {
+    "s_1df0b476d948fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86f6d4bc-b105-4f0f-b384-c6be0dc73477",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
