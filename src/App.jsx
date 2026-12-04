@@ -72,5 +72,5 @@ export default function App() {
   else if (shown === 'camera') page = <CameraPage />
   else page = <LightPage />
 
-  return <Shell route={shown === 'live' ? 'device' : shown} hideNav={route === 'wizard' && !!params}>{page}</Shell>
+  return <Shell route={shown} hideNav={route === 'wizard' && !!params}>{page}</Shell>
 }

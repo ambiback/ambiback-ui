@@ -13,6 +13,7 @@ export const KEYS = {
   wizard: 'ambiback.next.wizard',
   names: 'ambiback.next.names',
   poll: 'ambiback.next.pollSeconds',
+  livePoll: 'ambiback.next.livePollSeconds',
 }
 
 const RECENT_MAX = 10

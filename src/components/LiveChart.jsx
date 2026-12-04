@@ -3,14 +3,15 @@ import { fmt } from '../lib/live.js'
 
 const W = 300
 const H = 80
-const GAP_MS = 3500 // more than this between samples breaks the line
 
 /**
  * A line chart of one metric over the last minutes, newest on the right.
  * points: [{ t, v }], range: [lo, hi], now and spanMs place the time axis.
  * Hover or drag shows the value at that moment.
  */
-export default function LiveChart({ points, range, now, spanMs, label, unit, ago }) {
+export default function LiveChart({ points, range, now, spanMs, stepMs, label, unit, ago }) {
+  // More than this between samples (failed poll, paused, hidden tab) breaks the line.
+  const gapMs = stepMs * 2.5
   const [hover, setHover] = useState(null)
   const gid = useId()
   const [lo, hi] = range
@@ -22,7 +23,7 @@ export default function LiveChart({ points, range, now, spanMs, label, unit, ago
   let cur = null
   let prevT = null
   for (const p of points) {
-    if (p.v == null || (prevT != null && p.t - prevT > GAP_MS)) cur = null
+    if (p.v == null || (prevT != null && p.t - prevT > gapMs)) cur = null
     if (p.v != null) {
       if (!cur) segs.push((cur = []))
       cur.push([x(p.t), y(p.v)])
@@ -35,14 +36,14 @@ export default function LiveChart({ points, range, now, spanMs, label, unit, ago
     .map((s) => `M${s[0][0].toFixed(1)},${H}L${s.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join('L')}L${s[s.length - 1][0].toFixed(1)},${H}Z`)
     .join('')
   const last = [...points].reverse().find((p) => p.v != null)
-  const lastFresh = last && now - last.t < GAP_MS
+  const lastFresh = last && now - last.t < gapMs
 
   const pick = (e) => {
     const r = e.currentTarget.getBoundingClientRect()
     const t = now - (1 - (e.clientX - r.left) / r.width) * spanMs
     let best = null
     for (const p of points) if (p.v != null && (!best || Math.abs(p.t - t) < Math.abs(best.t - t))) best = p
-    setHover(best && Math.abs(best.t - t) < 4000 ? best : null)
+    setHover(best && Math.abs(best.t - t) < Math.max(4000, stepMs * 1.5) ? best : null)
   }
 
   const pct = (p) => ({ left: `${(x(p.t) / W) * 100}%`, top: `${(y(p.v) / H) * 100}%` })

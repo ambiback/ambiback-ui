@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
 import LiveChart from '../components/LiveChart.jsx'
-import { dropShare, duration, fmt, headline, METRICS, series, smoothed, stats, WINDOW_S, yRange } from '../lib/live.js'
+import { dropShare, duration, fmt, headline, LIVE_INTERVALS, liveInterval, METRICS, series, smoothed, stats, WINDOW_S, yRange } from '../lib/live.js'
 import { useDevice, usePrefs } from '../state/context.js'
+import { KEYS, read, write } from '../state/storage.js'
 import useLiveStatus from '../state/useLiveStatus.js'
 
 const GROUPS = ['frames', 'system', 'camera']
@@ -20,7 +21,7 @@ function signal(t, v) {
   return t('signal.weak')
 }
 
-function MetricCard({ metric, list, now, latest, bridge, span }) {
+function MetricCard({ metric, list, now, latest, bridge, span, step }) {
   const { t } = usePrefs()
   const points = series(list.filter((x) => x.t > now - span * 1000), metric)
   const st = stats(points)
@@ -51,7 +52,7 @@ function MetricCard({ metric, list, now, latest, bridge, span }) {
         </p>
       </div>
       {desc !== dk && <p className="hint live-desc">{desc}</p>}
-      <LiveChart points={points} range={yRange(metric, st)} now={now} spanMs={span * 1000} label={summary} unit={unit} ago={ago} />
+      <LiveChart points={points} range={yRange(metric, st)} now={now} spanMs={span * 1000} stepMs={step * 1000} label={summary} unit={unit} ago={ago} />
       <div className="live-x" aria-hidden="true">
         <span>{t('live.minutesAgo', { m: span / 60 })}</span>
         <span>{t('live.now')}</span>
@@ -76,14 +77,16 @@ export default function LivePage() {
   const [paused, setPaused] = useState(false)
   const [span, setSpan] = useState(60)
   const rangeId = useId()
-  const list = useLiveStatus(paused)
+  const everyId = useId()
+  const [seconds, setSeconds] = useState(() => liveInterval(read(KEYS.livePoll)))
+  const list = useLiveStatus(paused, seconds)
   const last = list[list.length - 1]
   const s = last ? last.s : null
   // The newest answer that worked decides which metrics this device has.
   const known = [...list].reverse().find((x) => x.s)
   const shape = known ? known.s : null
   const now = last ? last.t : 0
-  const head = list.length ? headline(smoothed(list), caps) : { key: 'live.head.waiting', tone: 'idle' }
+  const head = list.length ? headline(smoothed(list, Math.max(1, Math.round(5 / seconds))), caps) : { key: 'live.head.waiting', tone: 'idle' }
 
   const metrics = shape ? METRICS.filter((m) => m.show(shape, caps) && (!m.advanced || advanced)) : []
   const facts = shape
@@ -110,6 +113,10 @@ export default function LivePage() {
             </label>
           ))}
         </div>
+        <label className="visually-hidden" htmlFor={everyId}>{t('live.interval')}</label>
+        <select id={everyId} className="live-every" value={seconds} onChange={(e) => { const v = liveInterval(e.target.value); setSeconds(v); write(KEYS.livePoll, String(v)) }}>
+          {LIVE_INTERVALS.map((v) => <option key={v} value={v}>{t('live.everyOption', { s: v })}</option>)}
+        </select>
         <button type="button" className="btn" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>
           {paused ? t('live.resume') : t('live.pause')}
         </button>
@@ -118,7 +125,7 @@ export default function LivePage() {
       <section className={`card live-hero tone-${head.tone}`} aria-live="polite">
         <p className="live-pulse">
           <span className={`live-badge ${paused ? 'is-paused' : ''}`} aria-hidden="true" />
-          {paused ? t('live.paused') : t('live.every')}
+          {paused ? t('live.paused') : t('live.every', { s: seconds })}
         </p>
         <p className="live-headline" data-testid="live-headline">{t(head.key, head.vars)}</p>
         {hueError(shape) && <p className="note-error">{shape.hueerror}</p>}
@@ -141,7 +148,7 @@ export default function LivePage() {
           <section key={g} className="live-group" aria-labelledby={`live-g-${g}`}>
             <h2 id={`live-g-${g}`} className="live-group-h">{t(`live.g.${g}`)}</h2>
             <div className="live-grid">
-              {ms.map((m) => <MetricCard key={m.key} metric={m} list={list} now={now} latest={Boolean(s)} bridge={caps.bridge} span={span} />)}
+              {ms.map((m) => <MetricCard key={m.key} metric={m} list={list} now={now} latest={Boolean(s)} bridge={caps.bridge} span={span} step={seconds} />)}
             </div>
           </section>
         )

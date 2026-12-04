@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { addSample, LIVE_MS } from '../lib/live.js'
+import { addSample } from '../lib/live.js'
 import { useDevice } from './context.js'
 
 // History per device, kept while the app is open, so leaving the page and
@@ -7,11 +7,11 @@ import { useDevice } from './context.js'
 const store = new Map()
 
 /**
- * Polls /getstatusasjson every second while the page is shown and the tab is
+ * Polls /getstatusasjson every `seconds` while the page is shown and the tab is
  * visible. Returns the samples [{ t, s }] of the last minutes; a failed poll
  * adds { s: null } so the charts show a gap.
  */
-export default function useLiveStatus(paused) {
+export default function useLiveStatus(paused, seconds) {
   const { api, base } = useDevice()
   const id = base || ''
   // Bumped after every sample; the list itself lives in the store.
@@ -23,7 +23,7 @@ export default function useLiveStatus(paused) {
     let alive = true
     let timer = null
     const tick = async () => {
-      timer = setTimeout(tick, LIVE_MS)
+      timer = setTimeout(tick, seconds * 1000)
       if (busy.current || document.visibilityState !== 'visible') return
       const c = api.client()
       if (!c) return
@@ -45,7 +45,7 @@ export default function useLiveStatus(paused) {
       alive = false
       clearTimeout(timer)
     }
-  }, [api, id, paused])
+  }, [api, id, paused, seconds])
 
   return store.get(id) || []
 }

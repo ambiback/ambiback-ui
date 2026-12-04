@@ -114,6 +114,9 @@ a { color: var(--accent); }
   color: var(--text-2); text-decoration: none; font-size: 0.75rem; font-weight: 600; border-radius: 10px;
 }
 .tab.is-on { color: var(--accent); }
+/* Six tabs (camera with own LEDs and Hue): the smallest readable label size. */
+.tabbar.is-dense { padding-left: 2px; padding-right: 2px; }
+.tabbar.is-dense .tab { font-size: 0.6875rem; }
 
 .main {
   padding: 16px 16px calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom));
@@ -137,6 +140,8 @@ a { color: var(--accent); }
   }
   .tab { flex: none; max-width: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; min-height: 44px; font-size: 0.9375rem; }
   .tab.is-on { background: var(--fill); }
+  .tabbar.is-dense { padding: 20px 12px; }
+  .tabbar.is-dense .tab { font-size: 0.9375rem; }
   .main { grid-area: main; width: 100%; padding: 24px 32px 48px; }
 }
 
@@ -602,6 +607,7 @@ input[type='range']:disabled { opacity: 0.5; }
 .live-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .live-top h1 { margin-bottom: 12px; margin-right: auto; }
 .live-range { margin-bottom: 8px; flex-wrap: nowrap; }
+.live-every { margin-bottom: 8px; width: auto; min-height: 44px; }
 @media (max-width: 599px) {
   .live-top h1 { flex-basis: 100%; margin-bottom: 4px; }
   .live-range { margin-right: auto; }
