@@ -31,6 +31,13 @@ async function scanSubnet(prefix, isCancelled, onFound) {
   }
 }
 
+/** This page for another device: ?device=<host>, same route. Opens in a new window via the browser's link menu. */
+function linkFor(b) {
+  const url = new URL(window.location.href)
+  url.searchParams.set('device', b.replace(/^https?:\/\//, ''))
+  return url.pathname + url.search + url.hash
+}
+
 /** Sheet to switch devices: found devices, recent ones, an address, and (Advanced) a network scan. */
 export default function DeviceSwitcher({ onClose }) {
   const { base, params, api, connect } = useDevice()
@@ -96,12 +103,22 @@ export default function DeviceSwitcher({ onClose }) {
             const current = r.base === base
             return (
               <li key={r.base}>
-                <button type="button" className={`device-row ${current ? 'is-on' : ''}`} aria-current={current ? 'true' : undefined} onClick={() => pick(r.base)}>
+                <a
+                  href={linkFor(r.base)}
+                  className={`device-row ${current ? 'is-on' : ''}`}
+                  aria-current={current ? 'true' : undefined}
+                  onClick={(e) => {
+                    // Ctrl/Shift/Cmd/middle click: let the browser open a new tab or window.
+                    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+                    e.preventDefault()
+                    pick(r.base)
+                  }}
+                >
                   <span className="device-row-name">{r.name || hostOf(r.base)}</span>
                   <span className="device-row-meta">
                     {hostOf(r.base)} · {current ? t('switch.current') : t(`switch.${r.state}`)}
                   </span>
-                </button>
+                </a>
               </li>
             )
           })}
