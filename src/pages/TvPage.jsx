@@ -2,9 +2,8 @@ import { useState } from 'react'
 import CamDetect from '../components/CamDetect.jsx'
 import CameraTuning from '../components/CameraTuning.jsx'
 import CornerEditor from '../components/CornerEditor.jsx'
-import LedLayout from '../components/LedLayout.jsx'
+import LedLayoutCard from '../components/LedLayoutCard.jsx'
 import ParamField from '../components/ParamField.jsx'
-import Slider from '../components/Slider.jsx'
 import TargetPicker from '../components/TargetPicker.jsx'
 import { Advanced, BoolParam, PresetChoice } from '../components/ParamControls.jsx'
 import {
@@ -13,50 +12,17 @@ import {
 import { useDevice, usePrefs } from '../state/context.js'
 
 export default function TvPage() {
-  const { caps, value, api, params } = useDevice()
+  const { caps, params } = useDevice()
   const { t, advanced } = usePrefs()
   const [reload, setReload] = useState(0)
   const has = (k) => params && Object.prototype.hasOwnProperty.call(params, k)
-  const count = (k) => {
-    const d = paramDef(k)
-    return (
-      <Slider
-        label={t(`param.${k}`)}
-        value={value(k)}
-        min={d.min}
-        max={d.max}
-        step={1}
-        showNumber
-        onSend={(v) => api.setParam(d, v)}
-        saveKey={k}
-      />
-    )
-  }
 
   return (
     <div className={`page ${caps.camera ? 'page-cols' : ''}`}>
       <h1>{t('tab.tv')}</h1>
       <div className={caps.camera ? 'col col-main' : undefined}>
 
-      {caps.led && (
-        <section className="card" aria-labelledby="leds-h">
-          <h2 id="leds-h">{t(caps.bridge ? 'leds.title.bridge' : 'leds.title')}</h2>
-          {caps.bridge && (
-            <p className="hint" data-testid="bridge-layout-hint">
-              {t('leds.bridgeHint')}
-              {caps.hue && <> <a href="#/hue">{t('leds.bridgeHueLink')}</a></>}
-            </p>
-          )}
-          <LedLayout />
-          {count('horizontal')}
-          {count('vertical')}
-          <Advanced titleKey="section.leds.advanced">
-            {['sidetopbrightness', 'siderightbrightness', 'sidebottombrightness', 'sideleftbrightness', 'colorred', 'colorgreen', 'colorblue']
-              .filter(has)
-              .map((k) => <ParamField key={k} def={paramDef(k)} />)}
-          </Advanced>
-        </section>
-      )}
+      {caps.led && <LedLayoutCard hueLink />}
 
       {caps.relay && (
         <section className="card" aria-labelledby="target-h">

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import Dialog from '../components/Dialog.jsx'
 import HueLights from '../components/HueLights.jsx'
+import LedLayoutCard from '../components/LedLayoutCard.jsx'
 import ParamField from '../components/ParamField.jsx'
 import ResetButton from '../components/ResetButton.jsx'
 import Toggle from '../components/Toggle.jsx'
@@ -71,10 +72,9 @@ export default function HuePage() {
 
   return (
     <div className="page">
-      <p><a className="back-link" href="#/device">‹ {t('tab.device')}</a></p>
       <h1>{t('hue.title')}</h1>
 
-      <section className="card" aria-label={t('hue.title')}>
+      <section className="card" aria-label={t('hue.title')} data-param="hue">
         <Toggle label={t('param.huesupportenabled')} checked={on} onChange={(v) => api.setParam(paramDef('huesupportenabled'), v ? 1 : 0)} saveKey="huesupportenabled" />
         {status && status.hueerror && <p className="note-error" role="alert">{status.hueerror}</p>}
       </section>
@@ -131,6 +131,8 @@ export default function HuePage() {
           {lights && lights.length > 0 && <HueLights lights={lights} rooms={rooms} bridge={{ ip: savedIp, user }} />}
         </section>
       )}
+
+      {!caps.tvPage && caps.led && <LedLayoutCard />}
 
       {on && advanced && (
         <section className="card" aria-labelledby="hueadv-h">

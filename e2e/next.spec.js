@@ -293,12 +293,31 @@ test('devices without a camera do not mention one in the setup', async ({ page }
   await expect(page.getByText('Führt noch einmal durch Name, LEDs und Farbtest.')).toBeVisible()
 })
 
-test('the bridge explains the TV layout and links to Hue', async ({ page }) => {
-  await page.goto(URL(8090, 'tv'))
+test('the bridge has no TV tab and shows its picture layout on the Hue page', async ({ page }) => {
+  await page.goto(URL(8090, 'light'))
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByRole('link', { name: 'Hue' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Fernseher' })).toHaveCount(0)
+  await nav.getByRole('link', { name: 'Hue' }).click()
   await expect(page.getByRole('heading', { name: 'Bildaufteilung', level: 2 })).toBeVisible()
   await expect(page.getByText(/in 12 Bereiche auf/)).toBeVisible()
-  await page.getByRole('link', { name: 'Bereiche je Lampe auf der Hue-Seite wählen' }).click()
+  await expect(page.getByRole('link', { name: 'Bereiche je Lampe auf der Hue-Seite wählen' })).toHaveCount(0)
+  // Old links to the TV page land on Hue; the relay target is under Device.
+  await page.goto(URL(8090, 'tv'))
   await expect(page).toHaveURL(/#\/hue$/)
+  await expect(nav.getByRole('link', { name: 'Hue' })).toHaveAttribute('aria-current', 'page')
+  await page.goto(URL(8090, 'device'))
+  await expect(page.getByRole('heading', { name: 'Verbindung', level: 2 })).toBeVisible()
+})
+
+test('LED devices show Hue as its own tab next to the TV', async ({ page }) => {
+  await page.goto(URL(8089, 'hue'))
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByRole('link', { name: 'Fernseher' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Hue' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { name: 'Bildaufteilung' })).toHaveCount(0)
+  await page.goto(URL(8089, 'device'))
+  await expect(page.getByRole('link', { name: /Philips Hue/ })).toHaveCount(0)
 })
 
 test('LED devices keep the TV page title without the bridge hint', async ({ page }) => {

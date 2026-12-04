@@ -1,6 +1,7 @@
 // Search over all settings. Built from the parameter list, plus a few
 // controls that are not single parameters (mode, colours, corners, ...).
 import { PARAMS } from '../params/schema.js'
+import { pageFor } from '../routes.js'
 
 const SECTION_LABEL = {
   brightness: 'brightness.title',
@@ -26,7 +27,7 @@ const EXTRAS = [
   { key: 'firmware', label: 'fw.title', page: 'device', section: 'device.title', level: 'easy' },
   { key: 'reboot', label: 'reboot.button', page: 'device', section: 'device.actions', level: 'easy' },
   { key: 'claimkey', label: 'key.label', page: 'device', section: 'device.actions', level: 'easy' },
-  { key: 'hue', label: 'hue.title', page: 'device', section: 'device.title', level: 'easy', need: 'hue' },
+  { key: 'hue', label: 'hue.title', page: 'hue', section: 'hue.title', level: 'easy', need: 'hue' },
   { key: 'wps', label: 'wps.button', page: 'device', section: 'section.debug', level: 'advanced' },
   { key: 'paramsetter', label: 'section.paramsetter', page: 'device', section: 'device.advanced', level: 'advanced' },
   { key: 'raw', label: 'section.raw', page: 'device', section: 'device.advanced', level: 'advanced' },
@@ -48,7 +49,7 @@ export function buildIndex({ t, tOther, caps, params }) {
     const sectionKey = SECTION_LABEL[p.section] || `section.${p.section}`
     items.push({
       key: p.key,
-      page: p.page,
+      page: pageFor(p.page, p.section, caps),
       level: p.level,
       label: t(`param.${p.key}`),
       section: t(sectionKey),

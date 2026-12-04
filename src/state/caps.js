@@ -20,10 +20,11 @@ const has = (params, key) => Object.prototype.hasOwnProperty.call(params, key)
 
 export function deriveCaps(params) {
   if (!params) {
-    return { known: false, camera: false, ambient: false, scenes: false, solidColor: false, bridge: false, relay: false, hue: false, dreamscreen: false, led: false }
+    return { known: false, camera: false, ambient: false, scenes: false, solidColor: false, bridge: false, relay: false, hue: false, dreamscreen: false, led: false, tvPage: true }
   }
   const type = String(params.devicetype || '').toLowerCase()
   const bridge = type.includes('bridge')
+  const hue = has(params, 'huesupportenabled') || has(params, 'huebridgeip')
   return {
     known: true,
     camera: has(params, 'camresolution') || has(params, 'cammode'),
@@ -38,7 +39,11 @@ export function deriveCaps(params) {
     bridge,
     led: has(params, 'vertical') && has(params, 'horizontal'),
     relay: has(params, 'ambibackrelayto'),
-    hue: has(params, 'huesupportenabled') || has(params, 'huebridgeip'),
+    hue,
     dreamscreen: has(params, 'dreamscreensupport') || has(params, 'dreamscreengroupid'),
+    // The bridge has no LEDs of its own and no camera, so it gets no TV page:
+    // its picture layout sits on the Hue page and its relay target on the
+    // Device page. A bridge without Hue keeps the TV page for its layout.
+    tvPage: !bridge || !hue,
   }
 }
