@@ -1,0 +1,72 @@
+src/routes.js
+  s_54f531fd4de56f::t_88489cd6ee314a 2
+src/lib/live.test.js
+  s_54f531fd4de56f::t_3453d929d4515d 82-87
+  s_54f531fd4de56f::t_976e2eb5ca1b04 2,70-76
+  s_54f531fd4de56f::t_60161e1ce6d992 1,3-66,68-69,77-81,88-96
+  s_54f531fd4de56f::t_5415a84a2d2f04 67
+src/pages/DevicePage.jsx
+  s_54f531fd4de56f::t_d5c54df440a8a7 9,126-133
+  s_54f531fd4de56f::t_6206ba59f97184 134-135
+src/state/useLiveStatus.js
+  s_54f531fd4de56f::t_bf4844136d4153 1-16,19-40,42-49,51
+  s_54f531fd4de56f::t_94240b8fc04a3e 17-18,41,50
+src/pages/LivePage.jsx
+  s_54f531fd4de56f::t_175301cd71d63a 1,23,25,34,54,56,77-78,105-112,144
+  s_54f531fd4de56f::t_3453d929d4515d 96
+  s_54f531fd4de56f::t_6bfee2e39bd634 2,4-22,24,26-27,29,32-33,35-52,55,57-76,79-84,87-91,93-95,97-104,113-143,145-155
+  s_54f531fd4de56f::t_94240b8fc04a3e 85
+  s_54f531fd4de56f::t_976e2eb5ca1b04 3,86
+  s_54f531fd4de56f::t_36db69b1b2c321 28,30-31,53,92
+src/App.jsx
+  s_54f531fd4de56f::t_88489cd6ee314a 7,69,75
+src/i18n/en.js
+  s_54f531fd4de56f::t_92ac1f4d147bb4 603-604,607-612,616,618-619,624-625,629-640,642-657,661-663
+  s_54f531fd4de56f::t_5415a84a2d2f04 613-615,617,620-623,626-628
+  s_54f531fd4de56f::t_175301cd71d63a 605-606
+  s_54f531fd4de56f::t_3453d929d4515d 658-660
+  s_54f531fd4de56f::t_667d7359da8c71 641
+src/lib/live.js
+  s_54f531fd4de56f::t_16ba970cb3e40d 22
+  s_54f531fd4de56f::t_e3af9ff2ee6f8f 1-13,17-21,23-95,99-111
+  s_54f531fd4de56f::t_976e2eb5ca1b04 120-136
+  s_54f531fd4de56f::t_5415a84a2d2f04 96
+  s_54f531fd4de56f::t_3453d929d4515d 112-119
+  s_54f531fd4de56f::t_399d543276a814 14-16,97-98
+src/styles.css
+  s_54f531fd4de56f::t_16ba970cb3e40d 605-608
+  s_54f531fd4de56f::t_86ed6792459df8 643
+  s_54f531fd4de56f::t_a2184ebcfecd77 602
+  s_54f531fd4de56f::t_175301cd71d63a 603-604
+  s_54f531fd4de56f::t_ad07d88b719aa8 571,599-601,609-642,644-659
+src/components/LiveChart.jsx
+  s_54f531fd4de56f::t_16f01ab3ac7775 1-85
+e2e/next.spec.js
+  s_54f531fd4de56f::t_5415a84a2d2f04 397,409,415-417
+  s_54f531fd4de56f::t_902f52c4cbd758 388-396,398-408,410-414,418
+src/i18n/de.js
+  s_54f531fd4de56f::t_667d7359da8c71 641
+  s_54f531fd4de56f::t_3453d929d4515d 658-660
+  s_54f531fd4de56f::t_175301cd71d63a 605-606
+  s_54f531fd4de56f::t_92ac1f4d147bb4 603-604,607-612,616,618-619,624-625,629-640,642-657,661-663
+  s_54f531fd4de56f::t_5415a84a2d2f04 613-615,617,620-623,626-628
+dev/mock-device.mjs
+  s_54f531fd4de56f::t_16ba970cb3e40d 55-56
+  s_54f531fd4de56f::t_a9b62d946a8c65 37-54,57-62,170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "35a40fb28eccca7fc9f2cc89dc8fe84aff0a667a",
+  "prompts": {},
+  "sessions": {
+    "s_54f531fd4de56f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "346fd317-1320-479f-a90d-1f78cc929425",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
