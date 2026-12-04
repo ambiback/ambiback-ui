@@ -1,5 +1,5 @@
 // Hash routes of the new UI and redirects from the current UI's routes.
-export const ROUTES = ['light', 'tv', 'camera', 'device', 'wizard', 'hue']
+export const ROUTES = ['light', 'tv', 'camera', 'device', 'wizard', 'hue', 'live']
 
 const LEGACY = {
   system: 'device',

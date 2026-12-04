@@ -1,0 +1,136 @@
+// Live status: samples of /getstatusasjson over the last minutes, and the
+// numbers the live page shows from them. No React here, so it is testable.
+
+export const LIVE_MS = 1000
+export const WINDOW_S = 300 // five minutes of history
+
+/**
+ * The metrics of the live page in display order. `show(s, caps)` decides from
+ * one status answer and the device caps whether the device has it. `scale`
+ * turns the raw value into the unit shown. `floor`/`ceil` fix the y range
+ * (RSSI), otherwise it runs from 0 to a round number above the maximum.
+ */
+export const METRICS = [
+  { key: 'ledfps', group: 'frames', unit: 'fps', show: (s, c) => (c.ownLeds || c.bridge) && 'ledfps' in s },
+  { key: 'netfps', group: 'frames', unit: 'fps', show: (s, c) => !c.camera && 'netfps' in s },
+  { key: 'netdrpfps', group: 'frames', unit: 'fps', show: (s, c) => !c.camera && 'netdrpfps' in s },
+  { key: 'camfps', group: 'frames', unit: 'fps', show: (s) => 'camfps' in s },
+  { key: 'huefps', group: 'frames', unit: 'fps', show: (s) => s.hueenabled === '1' && 'huefps' in s },
+  { key: 'dreamscreenfps', group: 'frames', unit: 'fps', show: (s) => 'dreamscreenstatus' in s && s.dreamscreenstatus !== 'disconnected' },
+  { key: 'wifirssi', group: 'system', unit: 'dBm', floor: -95, ceil: -30, show: (s) => 'wifirssi' in s },
+  { key: 'freeheap', group: 'system', unit: 'KB', scale: 1 / 1024, show: (s) => 'freeheap' in s },
+  { key: 'freepsram', group: 'system', unit: 'MB', scale: 1 / 1048576, show: (s) => Number(s.freepsram) > 0 },
+  { key: 'camavrin', group: 'camera', unit: '', show: (s) => 'camavrin' in s, advanced: true },
+  { key: 'camaecvalue', group: 'camera', unit: '', show: (s) => 'camaecvalue' in s, advanced: true },
+  { key: 'camagcgain', group: 'camera', unit: '', show: (s) => 'camagcgain' in s, advanced: true },
+]
+
+/** A number from a status field, or null when it is missing or not a number. */
+export function num(s, key, scale = 1) {
+  if (!s || s[key] == null || s[key] === '') return null
+  const n = Number(s[key])
+  return Number.isFinite(n) ? n * scale : null
+}
+
+/** Adds one sample { t, s } (s null for a failed poll) and drops what is older than the window. */
+export function addSample(list, t, s, windowS = WINDOW_S) {
+  const from = t - windowS * 1000
+  const next = list.filter((x) => x.t > from)
+  next.push({ t, s })
+  return next
+}
+
+/** [{ t, v }] for one metric; v is null where the poll failed or the field was missing. */
+export function series(list, metric) {
+  return list.map(({ t, s }) => ({ t, v: num(s, metric.key, metric.scale) }))
+}
+
+/** Min, average and maximum of the values that exist, or null. */
+export function stats(points) {
+  const vs = points.map((p) => p.v).filter((v) => v != null)
+  if (!vs.length) return null
+  let min = Infinity
+  let max = -Infinity
+  let sum = 0
+  for (const v of vs) {
+    if (v < min) min = v
+    if (v > max) max = v
+    sum += v
+  }
+  return { min, max, avg: sum / vs.length, n: vs.length }
+}
+
+/** A round number at or above n for the top of a chart: 1, 2, 2.5, 5 times a power of ten. */
+export function niceMax(n) {
+  if (!(n > 0)) return 10
+  const p = 10 ** Math.floor(Math.log10(n))
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= n) return m * p
+  return 10 * p
+}
+
+/** The y range of a chart: fixed bounds widened by the data, or 0 to a round maximum. */
+export function yRange(metric, st) {
+  if (metric.floor != null) {
+    return [Math.min(metric.floor, st ? Math.floor(st.min / 5) * 5 : metric.floor), Math.max(metric.ceil, st ? Math.ceil(st.max / 5) * 5 : metric.ceil)]
+  }
+  return [0, niceMax(st ? st.max : 0)]
+}
+
+/** Rounds for display: whole numbers from 10 up, one decimal below. */
+export function fmt(v) {
+  if (v == null) return '–'
+  const a = Math.abs(v)
+  return a >= 10 || Number.isInteger(v) ? String(Math.round(v)) : v.toFixed(1)
+}
+
+/**
+ * What the device is doing right now, as a key for the headline and its
+ * tone ('ok', 'idle', 'warn'): video running, camera running, no signal.
+ */
+export function headline(s, caps) {
+  if (!s) return { key: 'live.head.offline', tone: 'warn' }
+  const led = num(s, 'ledfps') || 0
+  const net = num(s, 'netfps') || 0
+  const cam = num(s, 'camfps') || 0
+  if (caps.camera && cam > 0) return { key: 'live.head.camera', tone: 'ok', vars: { fps: fmt(cam) } }
+  if (caps.bridge && net > 0) return { key: 'live.head.bridge', tone: 'ok', vars: { fps: fmt(net), led: fmt(led), hue: fmt(num(s, 'huefps') || 0) } }
+  if (net > 0) return { key: 'live.head.video', tone: 'ok', vars: { fps: fmt(net), led: fmt(led) } }
+  if (caps.ownLeds && led > 0) return { key: 'live.head.leds', tone: 'ok', vars: { led: fmt(led) } }
+  return { key: 'live.head.idle', tone: 'idle' }
+}
+
+/** Share of received frames that were dropped over the samples, in percent, or null. */
+export function dropShare(list) {
+  let got = 0
+  let lost = 0
+  for (const { s } of list) {
+    got += num(s, 'netfps') || 0
+    lost += num(s, 'netdrpfps') || 0
+  }
+  return got + lost > 0 ? (lost / (got + lost)) * 100 : null
+}
+
+/** Seconds as { s } below a minute, { m } below an hour, else { h, m }, for the duration texts. */
+export function duration(sec) {
+  const n = Math.max(0, Math.round(Number(sec) || 0))
+  if (n < 60) return { key: 'live.dur.s', vars: { s: n } }
+  if (n < 3600) return { key: 'live.dur.m', vars: { m: Math.floor(n / 60) } }
+  return { key: 'live.dur.h', vars: { h: Math.floor(n / 3600), m: Math.floor((n % 3600) / 60) } }
+}
+
+/**
+ * The last answer with the frame rates averaged over the last n samples, so
+ * the headline does not flip when one second reads 0. Null when the last
+ * poll failed.
+ */
+export function smoothed(list, n = 5) {
+  const last = list[list.length - 1]
+  if (!last || !last.s) return null
+  const recent = list.slice(-n).filter((x) => x.s)
+  const out = { ...last.s }
+  for (const k of ['ledfps', 'netfps', 'camfps', 'huefps']) {
+    const vs = recent.map((x) => num(x.s, k)).filter((v) => v != null)
+    if (vs.length) out[k] = String(vs.reduce((a, b) => a + b, 0) / vs.length)
+  }
+  return out
+}

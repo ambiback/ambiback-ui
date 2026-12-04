@@ -4,6 +4,7 @@ import Shell from './components/Shell.jsx'
 import DevicePage from './pages/DevicePage.jsx'
 import HuePage from './pages/HuePage.jsx'
 import LightPage from './pages/LightPage.jsx'
+import LivePage from './pages/LivePage.jsx'
 import CameraPage from './pages/CameraPage.jsx'
 import TvPage from './pages/TvPage.jsx'
 import Wizard from './wizard/Wizard.jsx'
@@ -65,10 +66,11 @@ export default function App() {
   if (route === 'device') page = <DevicePage />
   else if (!params) page = <Waiting />
   else if (route === 'wizard') page = <Wizard />
+  else if (route === 'live') page = <LivePage />
   else if (shown === 'hue') page = <HuePage />
   else if (shown === 'tv') page = <TvPage />
   else if (shown === 'camera') page = <CameraPage />
   else page = <LightPage />
 
-  return <Shell route={shown} hideNav={route === 'wizard' && !!params}>{page}</Shell>
+  return <Shell route={shown === 'live' ? 'device' : shown} hideNav={route === 'wizard' && !!params}>{page}</Shell>
 }
