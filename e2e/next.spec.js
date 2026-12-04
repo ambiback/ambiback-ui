@@ -176,7 +176,9 @@ test('changing the picture edge switches its preset to custom and keeps the othe
 test('switching devices from the top bar', async ({ page }) => {
   await page.goto(URL(8088))
   await page.getByRole('button', { name: 'Gerät wechseln' }).click()
-  await page.getByRole('button', { name: /LED Leiste/ }).click()
+  const row = page.getByRole('link', { name: /LED Leiste/ })
+  await expect(row).toHaveAttribute('href', /[?&]device=127\.0\.0\.1(%3A|:)8089/)
+  await row.click()
   await expect(page.getByText('LED Leiste').first()).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('ambiback.deviceBaseUrl'))).toBe('http://127.0.0.1:8089')
 })
