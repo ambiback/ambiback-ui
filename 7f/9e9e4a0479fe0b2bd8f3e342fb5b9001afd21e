@@ -1,0 +1,42 @@
+src/components/LedLayoutCard.jsx
+  s_71944919716460::t_df5f08b9d83838 1-52
+src/pages/TvPage.jsx
+  s_71944919716460::t_45037d274d5f41 1-68
+src/pages/HuePage.jsx
+  s_71944919716460::t_45037d274d5f41 1-163
+src/App.jsx
+  s_71944919716460::t_ead0e10cec87af 49-55,66
+  s_71944919716460::t_03ccbc3a44acad 70
+src/routes.js
+  s_71944919716460::t_f44cf74fe28437 1-29
+src/state/caps.js
+  s_71944919716460::t_f44cf74fe28437 1-49
+src/params/schema.test.js
+  s_71944919716460::t_5d6815c6043309 1-169
+src/pages/DevicePage.jsx
+  s_71944919716460::t_45037d274d5f41 1-219
+src/lib/search.js
+  s_71944919716460::t_f44cf74fe28437 1-105
+src/lib/search.test.js
+  s_71944919716460::t_5d6815c6043309 1-46
+src/components/Shell.jsx
+  s_71944919716460::t_4cce58f717edc4 1-73
+e2e/next.spec.js
+  s_71944919716460::t_5d6815c6043309 1-327
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7f9e9e4a0479fe0b2bd8f3e342fb5b9001afd21e",
+  "prompts": {},
+  "sessions": {
+    "s_71944919716460": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22146eba-f862-4376-9061-90a1d17aab08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
