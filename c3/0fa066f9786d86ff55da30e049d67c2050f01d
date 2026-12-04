@@ -1,0 +1,64 @@
+src/state/caps.js
+  s_54f531fd4de56f::t_5cac72f689b553 1-66
+src/params/schema.test.js
+  s_54f531fd4de56f::t_9b7d92823885fd 1-198
+src/state/state.test.js
+  s_54f531fd4de56f::t_7849cec29bae82 4
+  s_54f531fd4de56f::t_9b7d92823885fd 68
+  s_54f531fd4de56f::t_b317c472a8da2c 77-85
+src/components/CameraTuning.jsx
+  s_54f531fd4de56f::t_856acc7109ad48 37
+src/lib/search.js
+  s_54f531fd4de56f::t_5c1d61cebaad18 1-105
+src/wizard/steps.js
+  s_54f531fd4de56f::t_5c1d61cebaad18 6-15
+src/wizard/steps.test.js
+  s_54f531fd4de56f::t_9b7d92823885fd 8-9,12-14
+  s_54f531fd4de56f::t_d43f47208be902 15
+src/pages/HuePage.jsx
+  s_54f531fd4de56f::t_c87d19d1eb9e28 1-163
+src/pages/DevicePage.jsx
+  s_54f531fd4de56f::t_c87d19d1eb9e28 1-219
+src/i18n/en.js
+  s_54f531fd4de56f::t_5c1d61cebaad18 266,419,587-589
+  s_54f531fd4de56f::t_94357d8c8c3654 272
+src/components/Shell.jsx
+  s_54f531fd4de56f::t_5c1d61cebaad18 1-74
+src/pages/TvPage.jsx
+  s_54f531fd4de56f::t_c5e85b82dd4a85 1-30
+src/params/schema.js
+  s_54f531fd4de56f::t_856acc7109ad48 7,80,188
+  s_54f531fd4de56f::t_8fe6ddc0880e0c 64-74,76-78,81-87,94-98,100-103,105-111,113-126,128-131,133-144,146-156
+e2e/next.spec.js
+  s_54f531fd4de56f::t_94357d8c8c3654 1-363
+src/App.jsx
+  s_54f531fd4de56f::t_273928cb43e976 7,10,52-54,56-57,68-70,73
+src/i18n/de.js
+  s_54f531fd4de56f::t_94357d8c8c3654 272
+  s_54f531fd4de56f::t_5c1d61cebaad18 266,419,587-589
+src/lib/search.test.js
+  s_54f531fd4de56f::t_b317c472a8da2c 1-59
+src/routes.js
+  s_54f531fd4de56f::t_c87d19d1eb9e28 36,41
+  s_54f531fd4de56f::t_0a9098e09278e6 1-35,37-40,42-43
+src/pages/CameraPage.jsx
+  s_54f531fd4de56f::t_c5e85b82dd4a85 1-68
+src/state/DeviceProvider.jsx
+  s_54f531fd4de56f::t_6a30a7cb9c49ef 238-241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c30fa066f9786d86ff55da30e049d67c2050f01d",
+  "prompts": {},
+  "sessions": {
+    "s_54f531fd4de56f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "346fd317-1320-479f-a90d-1f78cc929425",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
