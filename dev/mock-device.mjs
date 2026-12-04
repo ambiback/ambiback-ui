@@ -34,6 +34,32 @@ const PROFILES = {
   devbuild: { port: 8096, type: 'AmbiBack.Controller CAM', name: 'Entwickler-Build', mode: '3', version: '0.5.250' },
 }
 
+// Status values that move a little on every call, like a running device.
+function wave(period, amp) {
+  return Math.sin((Date.now() / 1000 / period) * Math.PI * 2) * amp
+}
+function liveStatus(profile, P) {
+  const r = (n) => String(Math.round(n))
+  const jitter = (a) => (Math.random() - 0.5) * 2 * a
+  const s = {
+    devicename: P.devicename, deviceip: P.deviceip, videostatus: profile.noCam ? 'connected' : 'disconnected',
+    modestatus: profile.noCam ? 'Video' : 'Cam', wifinetwork: 'Heimnetz', wifirssi: r(-58 + wave(40, 4) + jitter(2)),
+    ledfps: '0', netfps: '0', netdrpfps: '0',
+    freemem: r(60000 + wave(90, 3000)), freeheap: r(91000 + wave(90, 4000) + jitter(800)), freepsram: profile.noCam ? '0' : r(3900000 + jitter(2000)),
+    cpufreq: '240', cpuxtalfreq: '40', cpunumtasks: '15',
+  }
+  if (profile.noCam) {
+    const net = 30 + wave(25, 6) + jitter(2)
+    Object.assign(s, { ledfps: r(net * 3.2 + jitter(4)), netfps: r(net), netdrpfps: r(Math.max(0, wave(17, 3) + jitter(1.5))) })
+  } else {
+    const cam = 38 + wave(30, 2) + jitter(1)
+    Object.assign(s, { ledfps: P.ambibackrelayto ? '0' : r(cam * 3), camfps: r(cam), blkscnds: '0', camavrout: r(40 + wave(50, 10)), camavrin: r(38 + wave(50, 12)), camaecvalue: r(Number(P.camaecvalue) + wave(60, 80)), camagcgain: r(3 + wave(60, 1)) })
+  }
+  if (profile.type.includes('Bridge')) Object.assign(s, { hueenabled: '1', huefps: r(30 + wave(20, 4) + jitter(1)), huestatus: 'connected', hueerror: '' })
+  s.finished = '0'
+  return s
+}
+
 // A drawn camera picture: a TV in a room, slightly skewed like a real camera view.
 const CAM_SVG = [
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">',
@@ -141,7 +167,7 @@ export function createMock(profile, peers = []) {
       if (u.pathname.startsWith('/set')) log.push(u.pathname + u.search)
       switch (u.pathname) {
         case '/getparamatersasjson': return json(P)
-        case '/getstatusasjson': return json({ devicename: P.devicename, deviceip: P.deviceip, modestatus: P.ledmode, wifinetwork: 'Heimnetz', wifirssi: '-58', ledfps: '25', freeheap: '91000', ...(profile.noCam ? {} : { camfps: '25', camagcgain: '3', camaecvalue: P.camaecvalue }) })
+        case '/getstatusasjson': return json(liveStatus(profile, P))
         case '/discover': return json(peers.filter((d) => d.DeviceMAC !== P.devicemac))
         case '/reboot':
         case '/startwps':

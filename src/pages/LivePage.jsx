@@ -1,0 +1,155 @@
+import { useId, useState } from 'react'
+import LiveChart from '../components/LiveChart.jsx'
+import { dropShare, duration, fmt, headline, METRICS, series, smoothed, stats, WINDOW_S, yRange } from '../lib/live.js'
+import { useDevice, usePrefs } from '../state/context.js'
+import useLiveStatus from '../state/useLiveStatus.js'
+
+const GROUPS = ['frames', 'system', 'camera']
+
+/** A status word from the firmware ('connected') in the UI language, or as it is. */
+function word(t, v) {
+  const k = `live.state.${String(v || '').toLowerCase()}`
+  const s = t(k)
+  return s === k ? v : s
+}
+
+function signal(t, v) {
+  if (v == null || v === 0) return null
+  if (v >= -60) return t('signal.good')
+  if (v >= -72) return t('signal.ok')
+  return t('signal.weak')
+}
+
+function MetricCard({ metric, list, now, latest, bridge, span }) {
+  const { t } = usePrefs()
+  const points = series(list.filter((x) => x.t > now - span * 1000), metric)
+  const st = stats(points)
+  const unit = metric.unit === 'fps' ? t('live.unit.fps') : metric.unit
+  const name = t(bridge && metric.key === 'ledfps' ? 'live.m.outfps' : `live.m.${metric.key}`)
+  const cur = latest ? points[points.length - 1].v : null
+  const dk = `live.d.${bridge && metric.key === 'ledfps' ? 'outfps' : metric.key}`
+  const desc = t(dk)
+  const ago = (s) => (s < 1 ? t('live.now') : t('live.ago', { s }))
+  const summary = st
+    ? t('live.summary', { name, cur: fmt(cur), unit, min: fmt(st.min), avg: fmt(st.avg), max: fmt(st.max), m: span / 60 })
+    : `${name}: ${t('live.nodata')}`
+
+  let note = null
+  if (metric.key === 'wifirssi') note = signal(t, cur)
+  if (metric.key === 'netdrpfps') {
+    const share = dropShare(list)
+    if (share != null) note = t('live.dropShare', { p: fmt(share) })
+  }
+
+  return (
+    <section className="card live-card" data-metric={metric.key} aria-label={name}>
+      <div className="live-head">
+        <h3 className="live-name">{name}</h3>
+        <p className="live-value">
+          <span className="live-num" data-testid={`live-${metric.key}`}>{fmt(cur)}</span>
+          {unit && <span className="live-unit">{unit}</span>}
+        </p>
+      </div>
+      {desc !== dk && <p className="hint live-desc">{desc}</p>}
+      <LiveChart points={points} range={yRange(metric, st)} now={now} spanMs={span * 1000} label={summary} unit={unit} ago={ago} />
+      <div className="live-x" aria-hidden="true">
+        <span>{t('live.minutesAgo', { m: span / 60 })}</span>
+        <span>{t('live.now')}</span>
+      </div>
+      <p className="live-stats">
+        {st ? (
+          <>
+            <span>{t('live.min')} <b>{fmt(st.min)}</b></span>
+            <span>{t('live.avg')} <b>{fmt(st.avg)}</b></span>
+            <span>{t('live.max')} <b>{fmt(st.max)}</b></span>
+            {note && <span className="live-note">{note}</span>}
+          </>
+        ) : t('live.nodata')}
+      </p>
+    </section>
+  )
+}
+
+export default function LivePage() {
+  const { caps } = useDevice()
+  const { t, advanced } = usePrefs()
+  const [paused, setPaused] = useState(false)
+  const [span, setSpan] = useState(60)
+  const rangeId = useId()
+  const list = useLiveStatus(paused)
+  const last = list[list.length - 1]
+  const s = last ? last.s : null
+  // The newest answer that worked decides which metrics this device has.
+  const known = [...list].reverse().find((x) => x.s)
+  const shape = known ? known.s : null
+  const now = last ? last.t : 0
+  const head = list.length ? headline(smoothed(list), caps) : { key: 'live.head.waiting', tone: 'idle' }
+
+  const metrics = shape ? METRICS.filter((m) => m.show(shape, caps) && (!m.advanced || advanced)) : []
+  const facts = shape
+    ? [
+        ['live.f.mode', shape.modestatus],
+        !caps.camera ? ['live.f.video', word(t, shape.videostatus)] : null,
+        shape.hueenabled === '1' ? ['live.f.hue', word(t, shape.huestatus)] : null,
+        'dreamscreenstatus' in shape ? ['live.f.dreamscreen', word(t, shape.dreamscreenstatus)] : null,
+        ['live.f.wifi', shape.wifinetwork],
+        Number(shape.blkscnds) > 0 ? ['live.f.black', t(duration(shape.blkscnds).key, duration(shape.blkscnds).vars)] : null,
+        advanced && shape.cpufreq ? ['live.f.cpu', `${shape.cpufreq} MHz · ${t('live.tasks', { n: shape.cpunumtasks })}`] : null,
+      ].filter((f) => f && f[1])
+    : []
+
+  return (
+    <div className="page page-live">
+      <div className="live-top">
+        <h1>{t('live.title')}</h1>
+        <div className="chips live-range" role="radiogroup" aria-label={t('live.range')}>
+          {[60, WINDOW_S].map((v) => (
+            <label key={v} className={`chip ${span === v ? 'is-on' : ''}`}>
+              <input type="radio" name={rangeId} checked={span === v} onChange={() => setSpan(v)} />
+              <span>{t('live.minutes', { m: v / 60 })}</span>
+            </label>
+          ))}
+        </div>
+        <button type="button" className="btn" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>
+          {paused ? t('live.resume') : t('live.pause')}
+        </button>
+      </div>
+
+      <section className={`card live-hero tone-${head.tone}`} aria-live="polite">
+        <p className="live-pulse">
+          <span className={`live-badge ${paused ? 'is-paused' : ''}`} aria-hidden="true" />
+          {paused ? t('live.paused') : t('live.every')}
+        </p>
+        <p className="live-headline" data-testid="live-headline">{t(head.key, head.vars)}</p>
+        {hueError(shape) && <p className="note-error">{shape.hueerror}</p>}
+        {facts.length > 0 && (
+          <dl className="live-facts">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt>{t(k)}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+
+      {GROUPS.map((g) => {
+        const ms = metrics.filter((m) => m.group === g)
+        if (!ms.length) return null
+        return (
+          <section key={g} className="live-group" aria-labelledby={`live-g-${g}`}>
+            <h2 id={`live-g-${g}`} className="live-group-h">{t(`live.g.${g}`)}</h2>
+            <div className="live-grid">
+              {ms.map((m) => <MetricCard key={m.key} metric={m} list={list} now={now} latest={Boolean(s)} bridge={caps.bridge} span={span} />)}
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+function hueError(s) {
+  return s && s.hueenabled === '1' && s.hueerror
+}

@@ -6,6 +6,7 @@ import ParamField from '../components/ParamField.jsx'
 import TargetPicker from '../components/TargetPicker.jsx'
 import TextField from '../components/TextField.jsx'
 import { hostOf } from '../api/device.js'
+import { headline } from '../lib/live.js'
 import { paramDef, visibleParams } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import { getClaimKey, KEYS, read, write } from '../state/storage.js'
@@ -120,6 +121,16 @@ export default function DevicePage() {
             ))}
           </dl>
         </section>
+      )}
+
+      {params && (
+        <a className="card card-link" href="#/live" data-testid="live-link">
+          <span>
+            <strong>{t('live.title')}</strong>
+            <span className="hint">{status ? t(headline(status, caps).key, headline(status, caps).vars) : t('live.link')}</span>
+          </span>
+          <span aria-hidden="true">›</span>
+        </a>
       )}
 
       {params && caps.relay && !caps.tvPage && !caps.cameraPage && (

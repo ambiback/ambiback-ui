@@ -385,3 +385,34 @@ test('a camera has its own tab; the TV tab only while it drives the LEDs itself'
   await expect(nav.getByRole('link', { name: 'Fernseher' })).toBeVisible()
   await expect.poll(async () => (await params(page)).ambibackrelayto).toBe('')
 })
+
+test('the live status shows what each device has and keeps a history', async ({ page }) => {
+  // LED controller: the device page leads to the live view with its summary.
+  await page.goto(URL(8089, 'device'))
+  await page.getByTestId('live-link').click()
+  await expect(page).toHaveURL(/#\/live$/)
+  await expect(page.getByRole('heading', { name: 'Live-Status', level: 1 })).toBeVisible()
+  await expect(page.getByTestId('live-headline')).toContainText('Video läuft')
+  await expect(page.getByRole('heading', { name: 'Empfangen', level: 3 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Kamera-FPS', level: 3 })).toHaveCount(0)
+  await expect(page.locator('[data-metric="netfps"] .live-line')).toHaveAttribute('d', /L/, { timeout: 5000 })
+  // Pausing stops the samples.
+  await page.getByRole('button', { name: 'Anhalten' }).click()
+  await expect(page.getByText('Angehalten')).toBeVisible()
+  const d = await page.locator('[data-metric="netfps"] .live-line').getAttribute('d')
+  await page.waitForTimeout(1500)
+  expect(await page.locator('[data-metric="netfps"] .live-line').getAttribute('d')).toBe(d)
+
+  // Camera: camera frames, no received frames; picture values only in Advanced.
+  await page.goto(URL(8088, 'live'))
+  await expect(page.getByTestId('live-headline')).toContainText('Kamera liefert')
+  await expect(page.getByRole('heading', { name: 'Kamera-FPS', level: 3 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Empfangen', level: 3 })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Belichtung', level: 3 })).toHaveCount(0)
+
+  // Bridge: output and Hue updates.
+  await page.goto(URL(8090, 'live'))
+  await expect(page.getByTestId('live-headline')).toContainText('Hue')
+  await expect(page.getByRole('heading', { name: 'LED-FPS', level: 3 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hue-FPS', level: 3 })).toBeVisible()
+})
