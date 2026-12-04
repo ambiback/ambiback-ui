@@ -26,6 +26,19 @@ describe('settings search', () => {
     expect(search(index, 'kamera xyzzy')).toEqual([])
   })
 
+  it('opens Hue on its own page', () => {
+    expect(search(index, 'philips hue').find((i) => i.key === 'hue').page).toBe('hue')
+  })
+
+  it('sends TV settings of the bridge to the Hue and Device pages', () => {
+    const bp = Object.fromEntries(firmware.names.filter((n) => !n.startsWith('cam')).map((n) => [n, '0']))
+    bp.devicetype = 'AmbiBack Bridge Controller'
+    const bi = buildIndex({ t: makeT('de'), tOther: makeT('en'), caps: deriveCaps(bp), params: bp })
+    expect(bi.find((i) => i.key === 'horizontal').page).toBe('hue')
+    expect(bi.find((i) => i.key === 'ambibackrelayto').page).toBe('device')
+    expect(bi.some((i) => i.page === 'tv')).toBe(false)
+  })
+
   it('marks Advanced settings', () => {
     const hit = search(index, 'Kontrast').find((i) => i.key === 'camcontrast')
     expect(hit.level).toBe('advanced')

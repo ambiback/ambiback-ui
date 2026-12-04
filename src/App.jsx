@@ -46,7 +46,13 @@ function Waiting() {
 
 export default function App() {
   const route = useRoute()
-  const { params } = useDevice()
+  const { params, caps } = useDevice()
+
+  // A device without a TV page (the bridge) shows its layout on the Hue page.
+  const noTv = route === 'tv' && !!params && !caps.tvPage
+  useEffect(() => {
+    if (noTv) window.location.replace(`${window.location.pathname}${window.location.search}#/hue`)
+  }, [noTv])
 
   useEffect(() => {
     document.getElementById('main')?.scrollTo?.(0, 0)
@@ -57,9 +63,9 @@ export default function App() {
   if (route === 'device') page = <DevicePage />
   else if (!params) page = <Waiting />
   else if (route === 'wizard') page = <Wizard />
-  else if (route === 'hue') page = <HuePage />
+  else if (route === 'hue' || noTv) page = <HuePage />
   else if (route === 'tv') page = <TvPage />
   else page = <LightPage />
 
-  return <Shell route={route} hideNav={route === 'wizard' && !!params}>{page}</Shell>
+  return <Shell route={noTv ? 'hue' : route} hideNav={route === 'wizard' && !!params}>{page}</Shell>
 }

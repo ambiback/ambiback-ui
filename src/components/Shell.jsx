@@ -7,7 +7,8 @@ import { useDevice, usePrefs } from '../state/context.js'
 
 const TABS = [
   { id: 'light', icon: <><circle cx="12" cy="10" r="5" /><path d="M9.5 18h5M10 21h4" /></> },
-  { id: 'tv', icon: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8" /></> },
+  { id: 'tv', icon: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8" /></>, need: 'tvPage' },
+  { id: 'hue', icon: <><path d="M12 3v4M5.5 14a6.5 6.5 0 0 1 13 0z" /><path d="M10 17.5a2 2 0 0 0 4 0" /></>, need: 'hue' },
   { id: 'device', icon: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M10 7h4M12 17h.01" /></> },
 ]
 
@@ -16,7 +17,7 @@ function connText(conn, t) {
 }
 
 export default function Shell({ route, hideNav = false, children }) {
-  const { conn, status, params, base, target } = useDevice()
+  const { conn, status, params, base, target, caps } = useDevice()
   const { t } = usePrefs()
   const [searching, setSearching] = useState(false)
   const [switching, setSwitching] = useState(false)
@@ -48,12 +49,12 @@ export default function Shell({ route, hideNav = false, children }) {
       </header>
       {!hideNav && (
       <nav className="tabbar" aria-label={t('nav.label')}>
-        {TABS.map((tab) => (
+        {TABS.filter((tab) => !tab.need || caps[tab.need]).map((tab) => (
           <a
             key={tab.id}
             href={`#/${tab.id}`}
-            className={`tab ${(route === 'hue' ? 'device' : route) === tab.id ? 'is-on' : ''}`}
-            aria-current={(route === 'hue' ? 'device' : route) === tab.id ? 'page' : undefined}
+            className={`tab ${route === tab.id ? 'is-on' : ''}`}
+            aria-current={route === tab.id ? 'page' : undefined}
           >
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tab.icon}</svg>
             <span>{t(`tab.${tab.id}`)}</span>

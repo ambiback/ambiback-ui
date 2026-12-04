@@ -18,3 +18,12 @@ export function routeFromHash(hash) {
   return LEGACY[name] || 'light'
 }
 
+
+/**
+ * The page a setting lives on for this device. On a bridge (no TV page) the
+ * picture layout is on the Hue page and the relay target on the Device page.
+ */
+export function pageFor(page, section, caps) {
+  if (page !== 'tv' || !caps || caps.tvPage) return page
+  return section === 'target' ? 'device' : 'hue'
+}

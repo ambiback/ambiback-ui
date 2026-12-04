@@ -3,6 +3,7 @@ import ConnectForm from '../components/ConnectForm.jsx'
 import { ConfirmAction, DeviceKey, ParamSetter, RawView } from '../components/DeviceTools.jsx'
 import FirmwareCard from '../components/FirmwareCard.jsx'
 import ParamField from '../components/ParamField.jsx'
+import TargetPicker from '../components/TargetPicker.jsx'
 import TextField from '../components/TextField.jsx'
 import { hostOf } from '../api/device.js'
 import { paramDef, visibleParams } from '../params/schema.js'
@@ -121,14 +122,11 @@ export default function DevicePage() {
         </section>
       )}
 
-      {params && caps.hue && (
-        <a className="card card-link" href="#/hue" data-param="hue">
-          <span>
-            <strong>{t('hue.title')}</strong>
-            <span className="hint">{String(value('huesupportenabled')) === '1' ? (status && status.hueerror ? t('hue.state.error') : t('hue.state.on')) : t('hue.state.off')}</span>
-          </span>
-          <span aria-hidden="true">›</span>
-        </a>
+      {params && caps.relay && !caps.tvPage && (
+        <section className="card" aria-labelledby="target-h">
+          <h2 id="target-h">{t('target.heading')}</h2>
+          <TargetPicker />
+        </section>
       )}
 
       {params && <FirmwareCard />}

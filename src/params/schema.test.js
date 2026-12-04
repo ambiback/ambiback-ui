@@ -118,6 +118,16 @@ describe('capabilities and modes', () => {
     }
   })
 
+  it('gives the bridge no TV page, other devices keep it', () => {
+    expect(deriveCaps(camParams).tvPage).toBe(true)
+    expect(deriveCaps(ledParams).tvPage).toBe(true)
+    expect(deriveCaps(bridgeParams).tvPage).toBe(false)
+    const noHue = { ...bridgeParams }
+    delete noHue.huesupportenabled
+    delete noHue.huebridgeip
+    expect(deriveCaps(noHue).tvPage).toBe(true)
+  })
+
   it('offers only scenes on a bridge with firmware before 0.5.233', () => {
     const caps = deriveCaps({ ...bridgeParams, deviceversion: '0.5.232' })
     expect(caps.scenes).toBe(true)
