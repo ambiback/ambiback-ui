@@ -39,6 +39,19 @@ describe('settings search', () => {
     expect(bi.some((i) => i.page === 'tv')).toBe(false)
   })
 
+  it('sends camera settings to the camera page, LED layout only where the camera drives LEDs', () => {
+    expect(index.find((i) => i.key === 'campreset').page).toBe('camera')
+    expect(index.find((i) => i.key === 'camerapoint').page).toBe('camera')
+    expect(index.find((i) => i.key === 'ambibackrelayto').page).toBe('camera')
+    const relaying = { ...params, ambibackrelayto: 'CC50E39A038C' }
+    const ri = buildIndex({ t: makeT('de'), tOther: makeT('en'), caps: deriveCaps(relaying), params: relaying })
+    expect(ri.some((i) => i.key === 'horizontal')).toBe(false)
+    expect(ri.some((i) => i.page === 'tv')).toBe(false)
+    const own = { ...params, ambibackrelayto: '' }
+    const oi = buildIndex({ t: makeT('de'), tOther: makeT('en'), caps: deriveCaps(own), params: own })
+    expect(oi.find((i) => i.key === 'horizontal').page).toBe('tv')
+  })
+
   it('marks Advanced settings', () => {
     const hit = search(index, 'Kontrast').find((i) => i.key === 'camcontrast')
     expect(hit.level).toBe('advanced')

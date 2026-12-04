@@ -89,8 +89,10 @@ describe('both languages', () => {
 
 const camParams = Object.fromEntries(firmware.names.map((n) => [n, '0']))
 camParams.devicetype = 'AmbiBack.Controller CAM'
+camParams.ambibackrelayto = '' // the firmware sends '' when the device drives its LEDs
 const ledParams = Object.fromEntries(firmware.names.filter((n) => !n.startsWith('cam')).map((n) => [n, '0']))
 ledParams.devicetype = 'AmbiBack LED Controller'
+ledParams.ambibackrelayto = ''
 const bridgeParams = { ...ledParams, devicetype: 'AmbiBack Bridge Controller' }
 
 describe('capabilities and modes', () => {
@@ -126,6 +128,33 @@ describe('capabilities and modes', () => {
     delete noHue.huesupportenabled
     delete noHue.huebridgeip
     expect(deriveCaps(noHue).tvPage).toBe(true)
+  })
+
+  it('gives cameras a camera page and a TV page only while they drive LEDs', () => {
+    const own = deriveCaps(camParams)
+    expect(own.cameraPage).toBe(true)
+    expect(own.ownLeds).toBe(true)
+    expect(own.tvPage).toBe(true)
+    const relaying = deriveCaps({ ...camParams, ambibackrelayto: 'CC50E39A038C' })
+    expect(relaying.cameraPage).toBe(true)
+    expect(relaying.relayTarget).toBe(true)
+    expect(relaying.ownLeds).toBe(false)
+    expect(relaying.tvPage).toBe(false)
+    // A choice not yet confirmed by a poll counts.
+    expect(deriveCaps({ ...camParams, ambibackrelayto: 'CC50E39A038C' }, '').tvPage).toBe(true)
+    expect(deriveCaps(camParams, 'CC50E39A038C').tvPage).toBe(false)
+    // LED devices and the bridge are not cameras.
+    expect(deriveCaps(ledParams).cameraPage).toBe(false)
+    expect(deriveCaps(bridgeParams).cameraPage).toBe(false)
+  })
+
+  it('hides the LED layout of a camera that sends its colours to another device', () => {
+    const caps = deriveCaps({ ...camParams, ambibackrelayto: 'CC50E39A038C' })
+    const keys = visibleParams({ advanced: true, caps, params: null }).map((p) => p.key)
+    expect(keys).not.toContain('horizontal')
+    expect(keys).not.toContain('sidetop')
+    expect(keys).toContain('camvflip')
+    expect(keys).toContain('ambibackrelayto')
   })
 
   it('offers only scenes on a bridge with firmware before 0.5.233', () => {

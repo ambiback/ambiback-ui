@@ -122,7 +122,7 @@ export default function DevicePage() {
         </section>
       )}
 
-      {params && caps.relay && !caps.tvPage && (
+      {params && caps.relay && !caps.tvPage && !caps.cameraPage && (
         <section className="card" aria-labelledby="target-h">
           <h2 id="target-h">{t('target.heading')}</h2>
           <TargetPicker />

@@ -34,7 +34,7 @@ function CamPreview() {
 export default function CameraTuning() {
   const { caps, params, value, api } = useDevice()
   const { t } = usePrefs()
-  const all = visibleParams({ page: 'tv', advanced: true, caps, params: null })
+  const all = visibleParams({ page: 'camera', advanced: true, caps, params: null })
     .filter((d) => d.level === 'advanced' && d.section.startsWith('cam-'))
     .filter((d) => d.writeOnly || d.source === 'status' || (params && Object.prototype.hasOwnProperty.call(params, d.key)))
 

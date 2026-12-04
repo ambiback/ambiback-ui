@@ -235,7 +235,10 @@ export default function DeviceProvider({ children }) {
     setTarget({ base: n, sameOrigin: false })
   }, [])
 
-  const caps = useMemo(() => deriveCaps(params), [params])
+  // The relay target decides whether a camera has a TV page: follow the
+  // user's choice before the next poll confirms it.
+  const relayTo = valueOf(overrides, params, 'ambibackrelayto')
+  const caps = useMemo(() => deriveCaps(params, relayTo), [params, relayTo])
   const value = useCallback((key) => {
     const v = valueOf(overrides, params, key)
     return v === undefined && status ? status[key] : v

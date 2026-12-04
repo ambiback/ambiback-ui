@@ -3,9 +3,16 @@
 /** Steps for a device. Every step can be skipped. */
 export function wizardSteps(caps) {
   const steps = ['name']
-  if (caps.led) steps.push('leds')
-  if (caps.camera) steps.push('camera')
-  if (caps.relay) steps.push('target')
+  if (caps.camera) {
+    // A camera asks for its target first: with one it takes the LED layout
+    // from the target, so the LED step follows only when it drives LEDs.
+    steps.push('camera')
+    if (caps.relay) steps.push('target')
+    if (caps.ownLeds) steps.push('leds')
+  } else {
+    if (caps.ownLeds) steps.push('leds')
+    if (caps.relay) steps.push('target')
+  }
   if (caps.solidColor) steps.push('colors')
   steps.push('done')
   return steps
