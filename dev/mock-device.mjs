@@ -89,7 +89,8 @@ export function makeParams(profile) {
   p.devicename = profile.name
   p.ledmode = profile.mode
   if (profile.version) p.deviceversion = profile.version
-  p.firmwarebaseurl = profile.noCamdetect ? '' : 'https://firmware.example.invalid/'
+  // The firmware catalog (releases.json) is served by the mock itself, like GitHub Pages
+  p.firmwarebaseurl = profile.noCamdetect ? '' : `http://127.0.0.1:${profile.port}/firmware/esp32/ttgo`
   if (profile.noCam) {
     for (const k of Object.keys(p)) if (/^cam/.test(k)) delete p[k]
   } else {
@@ -97,6 +98,25 @@ export function makeParams(profile) {
   }
   p.devicemac = profile.mac || `24:6F:28:00:00:${String(profile.port % 100).padStart(2, '0')}`
   return p
+}
+
+// Firmware catalog of GitHub Pages (scripts/firmware-catalog.mjs), newest first
+const RELEASES = {
+  schema: 1,
+  releases: [
+    { version: '0.5.245', tag: 'v0.5.245', date: '2026-12-20', url: 'https://github.com/ambiback/ambiback-firmware/releases/tag/v0.5.245', devices: ['ttgo', 'm5cams3'],
+      notes: [
+        "## What's Changed",
+        '* feat(ambient): new evening scene by @alorbach in https://github.com/ambiback/ambiback-firmware/pull/30',
+        '* fix(wifi): reconnect after a router restart by @alorbach in https://github.com/ambiback/ambiback-firmware/pull/31',
+        '',
+        '**Full Changelog**: https://github.com/ambiback/ambiback-firmware/compare/v0.5.240...v0.5.245',
+      ].join('\n') },
+    { version: '0.5.240', tag: 'v0.5.240', date: '2026-12-10', url: 'https://github.com/ambiback/ambiback-firmware/releases/tag/v0.5.240', devices: ['ttgo'],
+      notes: "## What's Changed\n* fix(cam): steadier colours in dark scenes by @alorbach in https://github.com/ambiback/ambiback-firmware/pull/25" },
+    { version: '0.5.231', tag: 'v0.5.231', date: '2026-11-25', url: 'https://github.com/ambiback/ambiback-firmware/releases/tag/v0.5.231', devices: ['ttgo'], notes: '' },
+    { version: '0.5.250', tag: 'v0.5.250', date: '2026-12-24', url: '', devices: ['naked'], notes: '' },
+  ],
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' }
@@ -127,6 +147,7 @@ export function createMock(profile, peers = []) {
         case '/startwps':
           if (claimed(u)) return forbidden()
           return text(`${u.pathname}: OK`)
+        case '/firmware/releases.json': return json(RELEASES)
         case '/getfirmwareindex':
           if (!P.firmwarebaseurl) break
           return json({ major: 0, minor: 5, build: 245, allowdowngrade: 1, downgradebuilds: [{ major: 0, minor: 5, build: 231 }], allowbeta: 1, betabuilds: [{ major: 0, minor: 6, build: 1 }] })

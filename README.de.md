@@ -12,7 +12,7 @@ Sie gehört zum [AmbiBack-Projekt](https://github.com/ambiback). Der [AmbiBack M
 
 - **Licht:** Modus, Helligkeit, Ambient-Farben und Szenen, Farbstärke und Bewegung.
 - **Fernseher:** LED-Anordnung am gezeichneten TV, Kamerabild mit den Ecken des Fernsehers (mit neuerer Firmware auch automatisch gefunden), Bildeinstellungen, wohin die Farben gehen.
-- **Gerät:** Name, WLAN, Firmware-Update, Neustart, Geräteschlüssel, Philips Hue, und in Advanced alle weiteren Einstellungen, DreamScreen, Fehlersuche, Parameter setzen und Rohdaten.
+- **Gerät:** Name, WLAN, Firmware-Update (alle veröffentlichten Versionen mit ihren Änderungen), Neustart, Geräteschlüssel, Philips Hue, und in Advanced alle weiteren Einstellungen, DreamScreen, Fehlersuche, Parameter setzen und Rohdaten.
 - Ein Einrichtungsassistent, ein Geräteumschalter und eine Suche über alle Einstellungen.
 - Easy zeigt, was man im Alltag braucht; der Schalter **Advanced** unter Gerät zeigt alle Einstellungen. Deutsch und Englisch, hell und dunkel folgen dem Browser.
 
@@ -46,6 +46,10 @@ npm run dev
 - `npm run lint` und `npm run size` (Budget 130 KB gzip) laufen mit den Tests in der CI.
 
 Jeder Push auf `main` baut die App mit GitHub Actions und veröffentlicht sie auf GitHub Pages.
+
+Dasselbe Deploy veröffentlicht den **Firmware-Katalog** unter `firmware/`: `scripts/firmware-catalog.mjs` nimmt die GitHub-Releases von `ambiback/ambiback-firmware` (ab v0.5.231, die neuesten 12) und schreibt `firmware/esp32/<gerät>/<version>/update.bin`, `firmware/esp32/<gerät>/index.json` und `firmware/releases.json` mit den Release-Notes. Geräte mit Firmware ab 0.5.236 laden ihre Updates von dort. Ein Firmware-Release startet das Deploy (`repository_dispatch` `firmware-release`), sonst holt es ein Zeitplan alle 6 Stunden nach.
+
+<img src="docs/screenshots/firmware-versions-phone-light.png" width="200" alt="Firmware-Versionen auf der Seite Gerät"> <img src="docs/screenshots/firmware-notes-phone-light.png" width="200" alt="Änderungen einer Version">
 
 ## Lizenz
 

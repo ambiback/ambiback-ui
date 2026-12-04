@@ -575,3 +575,24 @@ input[type='range']:disabled { opacity: 0.5; }
 @media (min-width: 1100px) and (min-height: 960px) {
   .page-cols > .col-main { position: sticky; top: 76px; }
 }
+
+/* ---------- Firmware versions ---------- */
+
+.fw-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fw-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 0 4px 0 0;
+}
+.fw-list li.is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.fw-pick { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 6px 12px; cursor: pointer; }
+.fw-pick input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.fw-pick > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.fw-ver { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fw-badge { font-size: 0.75rem; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: var(--fill); color: var(--text-2); }
+.fw-list li .btn-plain { flex: none; min-height: 44px; }
+[data-param="firmware"] .row { margin-top: 12px; }
+.dialog.fw-notes { max-width: 560px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+.dialog.fw-notes .dialog-body { overflow: auto; overflow-wrap: anywhere; }
+.dialog.fw-notes h3 { font-size: 1rem; margin: 12px 0 6px; }
+.dialog.fw-notes ul { margin: 0 0 8px; padding-left: 20px; }
+.dialog.fw-notes li { margin: 4px 0; }

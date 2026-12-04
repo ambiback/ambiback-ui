@@ -12,7 +12,7 @@ It is part of the [AmbiBack project](https://github.com/ambiback). [AmbiBack Man
 
 - **Light:** mode, brightness, ambient colours and scenes, colour strength and motion.
 - **TV:** LED layout on a drawn TV, camera picture with the TV corners (also found automatically on newer firmware), picture settings, where the colours go.
-- **Device:** name, Wi-Fi, firmware updates, restart, device key, Philips Hue, and in Advanced all other settings, DreamScreen, debugging, a parameter setter and the raw data.
+- **Device:** name, Wi-Fi, firmware updates (every published version with its changes), restart, device key, Philips Hue, and in Advanced all other settings, DreamScreen, debugging, a parameter setter and the raw data.
 - A setup wizard, a device switcher, and a search over all settings.
 - Easy shows what you need day to day; the **Advanced** switch under Device shows every setting. German and English, light and dark follow the browser.
 
@@ -46,6 +46,10 @@ npm run dev
 - `npm run lint` and `npm run size` (130 KB gzip budget) run in CI with the tests.
 
 Every push to `main` builds the app with GitHub Actions and publishes it to GitHub Pages.
+
+The same deploy publishes the **firmware catalog** under `firmware/`: `scripts/firmware-catalog.mjs` takes the GitHub releases of `ambiback/ambiback-firmware` (v0.5.231 and later, newest 12), writes `firmware/esp32/<device>/<version>/update.bin`, `firmware/esp32/<device>/index.json` and `firmware/releases.json` with the release notes. Devices with firmware 0.5.236 and later download their updates from there. A firmware release starts the deploy (`repository_dispatch` `firmware-release`); a schedule every 6 hours catches up otherwise.
+
+<img src="docs/screenshots/firmware-versions-phone-light.png" width="200" alt="Firmware versions on the Device page"> <img src="docs/screenshots/firmware-notes-phone-light.png" width="200" alt="Changes of one version">
 
 ## License
 

@@ -229,6 +229,28 @@ test('firmware update asks first and shows progress', async ({ page }) => {
   await expect(page.getByText('Update fertig. Das Gerät startet neu')).toBeVisible({ timeout: 10000 })
 })
 
+test('firmware versions come from the catalog with their release notes', async ({ page }) => {
+  await page.goto(URL(8088, 'device'))
+  const list = page.getByRole('group', { name: 'Veröffentlichte Versionen' })
+  await expect(list.getByRole('radio')).toHaveCount(3) // 0.5.250 is for another device
+  await expect(list.getByRole('radio', { name: /0\.5\.245.*neueste/ })).toBeChecked()
+
+  await page.getByRole('button', { name: 'Änderungen in 0.5.245' }).click()
+  const notes = page.getByRole('dialog', { name: 'Änderungen in 0.5.245' })
+  await expect(notes.getByRole('listitem')).toHaveCount(2)
+  await expect(notes.getByRole('link', { name: '#31' })).toHaveAttribute('href', 'https://github.com/ambiback/ambiback-firmware/pull/31')
+  await expect(notes.getByRole('link', { name: 'Release auf GitHub ansehen' })).toBeVisible()
+  await notes.getByRole('button', { name: 'Schließen' }).click()
+  await expect(notes).toHaveCount(0)
+
+  // An older version: go back, with a note that it asks the old server again
+  await list.getByRole('radio', { name: /0\.5\.231/ }).check()
+  await expect(page.getByText('Versionen vor 0.5.236 suchen Updates noch auf dem alten Server')).toBeVisible()
+  await page.getByRole('button', { name: 'Auf 0.5.231 zurückgehen' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Aktualisieren' }).click()
+  await expect(page.getByText('Update fertig. Das Gerät startet neu')).toBeVisible({ timeout: 10000 })
+})
+
 test('pairing a Hue bridge and choosing zones', async ({ page }) => {
   await page.goto(URL(8088, 'hue'))
   await page.getByRole('switch', { name: 'Philips Hue verwenden' }).click()

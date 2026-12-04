@@ -65,7 +65,8 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         globIgnores: ['device.js', 'next/**'],
-        navigateFallbackDenylist: [/\/next\//],
+        // /firmware/ is the catalog: update.bin downloads must reach the server
+        navigateFallbackDenylist: [/\/next\//, /\/firmware\//],
       },
       manifest: {
         name: 'AmbiBack',
