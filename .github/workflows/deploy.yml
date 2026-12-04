@@ -1,8 +1,15 @@
 name: Deploy to GitHub Pages
 
+# Publishes the UI and the firmware catalog (firmware/, built from the GitHub releases of
+# ambiback-firmware by scripts/firmware-catalog.mjs). A firmware release starts this deploy
+# (repository_dispatch firmware-release); the schedule picks up releases if that did not happen.
 on:
   push:
     branches: [main]
+  repository_dispatch:
+    types: [firmware-release]
+  schedule:
+    - cron: "23 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,6 +32,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Unpacked release zips; a release never changes, so they are kept between runs
+      - uses: actions/cache@v4
+        with:
+          path: .firmware-cache
+          key: firmware-cache-${{ github.run_id }}
+          restore-keys: firmware-cache-
+      - name: Firmware catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/firmware-catalog.mjs --out dist/firmware --cache .firmware-cache
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

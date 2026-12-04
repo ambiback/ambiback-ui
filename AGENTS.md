@@ -105,6 +105,7 @@ cd dev
 - Advanced Mode is stored in `localStorage` (`ambiback.next.advanced`).
 - Device URL can be injected via `?device=<ip>` and is stored in `localStorage`.
 - If the proxy fails to start, check ports 80/443 and nginx MIME types in `dev/`.
+- Firmware versions: `FirmwareCard` reads `releases.json` of the catalog the device's `firmwarebaseurl` points to (`<root>esp32/<device>`). Firmware that still points to the old server gets the GitHub Pages catalog as download only. Without a catalog it falls back to `/getfirmwareindex`. The catalog is built at deploy time by `scripts/firmware-catalog.mjs`; the mock serves its own `/firmware/releases.json`.
 
 ---
 

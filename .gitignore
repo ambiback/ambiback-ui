@@ -30,3 +30,6 @@ dev/nginx-*.log
 dev/certs/
 test-results/
 playwright-report/
+
+# Unpacked firmware releases (scripts/firmware-catalog.mjs)
+.firmware-cache
