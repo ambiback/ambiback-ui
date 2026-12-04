@@ -1,0 +1,47 @@
+src/i18n/de.js
+  s_54f531fd4de56f::t_d175255fc640da 609-611
+  s_54f531fd4de56f::t_5078bc29506342 5
+src/App.jsx
+  s_54f531fd4de56f::t_5078bc29506342 75
+src/i18n/en.js
+  s_54f531fd4de56f::t_5078bc29506342 5
+  s_54f531fd4de56f::t_d175255fc640da 609-611
+src/lib/live.js
+  s_54f531fd4de56f::t_b842b840bb1978 4-12,134
+src/lib/live.test.js
+  s_54f531fd4de56f::t_a5ec322cec515b 2,74-76,80-84
+  s_54f531fd4de56f::t_973beb5948febc 85-86
+e2e/next.spec.js
+  s_54f531fd4de56f::t_a5ec322cec515b 390,392,394,396-398,402
+src/state/storage.js
+  s_54f531fd4de56f::t_b842b840bb1978 16
+src/components/Shell.jsx
+  s_54f531fd4de56f::t_5078bc29506342 13
+  s_54f531fd4de56f::t_e1c840975e0971 26,54-55
+src/pages/LivePage.jsx
+  s_54f531fd4de56f::t_d175255fc640da 3,5,24,55,80-82,89,116-119,128,151
+src/styles.css
+  s_54f531fd4de56f::t_d175255fc640da 610
+  s_54f531fd4de56f::t_e1c840975e0971 117-119
+  s_54f531fd4de56f::t_ac443879574cce 143-144
+src/state/useLiveStatus.js
+  s_54f531fd4de56f::t_b842b840bb1978 2,10,14,26,48
+src/components/LiveChart.jsx
+  s_54f531fd4de56f::t_b842b840bb1978 12-14,26,39,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6fff9555e786f4ff7f98ffb69c62ae2169e3809b",
+  "prompts": {},
+  "sessions": {
+    "s_54f531fd4de56f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "346fd317-1320-479f-a90d-1f78cc929425",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
