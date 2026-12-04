@@ -1,0 +1,29 @@
+src/styles.css
+  s_45037309813716::t_8af0affbfdadd4 283,370,378-382,667-716
+vite.config.js
+  s_45037309813716::t_8af0affbfdadd4 50-51
+src/components/Shell.jsx
+  s_45037309813716::t_5b04ea53823cf3 3,27-28,33,35-41,63
+src/lib/compat.js
+  s_45037309813716::t_a0c600e1d03579 1-25
+src/lib/compat.test.js
+  s_45037309813716::t_357dcf20405060 1-16
+src/main.jsx
+  s_45037309813716::t_a9f98aab2877b0 6,19-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d51728c231005c66b9d2e2d7f9e175e87f01c107",
+  "prompts": {},
+  "sessions": {
+    "s_45037309813716": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0b97a488-c6a4-461c-8f69-7487a2375bee",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
