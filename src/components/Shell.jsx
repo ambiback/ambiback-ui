@@ -8,6 +8,7 @@ import { useDevice, usePrefs } from '../state/context.js'
 const TABS = [
   { id: 'light', icon: <><circle cx="12" cy="10" r="5" /><path d="M9.5 18h5M10 21h4" /></> },
   { id: 'tv', icon: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8" /></>, need: 'tvPage' },
+  { id: 'camera', icon: <><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>, need: 'cameraPage' },
   { id: 'hue', icon: <><path d="M12 3v4M5.5 14a6.5 6.5 0 0 1 13 0z" /><path d="M10 17.5a2 2 0 0 0 4 0" /></>, need: 'hue' },
   { id: 'device', icon: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M10 7h4M12 17h.01" /></> },
 ]

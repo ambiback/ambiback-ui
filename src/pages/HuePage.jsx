@@ -132,7 +132,7 @@ export default function HuePage() {
         </section>
       )}
 
-      {!caps.tvPage && caps.led && <LedLayoutCard />}
+      {caps.bridge && !caps.tvPage && caps.ownLeds && <LedLayoutCard />}
 
       {on && advanced && (
         <section className="card" aria-labelledby="hueadv-h">

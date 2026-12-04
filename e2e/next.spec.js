@@ -37,7 +37,7 @@ test('the light page puts what the mode needs first', async ({ page }) => {
 })
 
 test('the connection lists devices by name and the device page stays short in Easy', async ({ page }) => {
-  await page.goto(URL(8088, 'tv'))
+  await page.goto(URL(8088, 'camera'))
   await expect(page.getByRole('radio', { name: /^Sendet an LED Leiste/ })).toBeVisible()
   // Camera controllers are left out in Easy; old firmware without a type stays.
   await expect(page.getByRole('radio', { name: /^Sendet an Langsam/ })).toHaveCount(0)
@@ -46,19 +46,22 @@ test('the connection lists devices by name and the device page stays short in Ea
   await expect(page.getByText('127.0.0.1:8089', { exact: true })).toBeVisible()
   await page.goto(URL(8088, 'device'))
   await expect(page.getByRole('heading', { name: 'Einrichtung und Neustart' })).toBeVisible()
-  await expect(page.getByText('Führt noch einmal durch Name, LEDs, Kamera und Farbtest.')).toBeVisible()
+  await expect(page.getByText('Führt noch einmal durch Name, Kamera, LEDs und Farbtest.')).toBeVisible()
   await expect(page.getByText(/^Geräteschlüssel/)).toHaveCount(0)
   await page.getByRole('switch', { name: /Alle Einstellungen zeigen/ }).check()
   await expect(page.getByText(/^Geräteschlüssel/)).toBeVisible()
   // Advanced lists the camera controllers too.
-  await page.goto(URL(8088, 'tv'))
+  await page.goto(URL(8088, 'camera'))
   await expect(page.getByRole('radio', { name: /^Sendet an Langsam/ })).toBeVisible()
 })
 
 test('old routes lead to the new pages', async ({ page }) => {
-  await page.goto('http://127.0.0.1:8088/#/camera')
+  await page.goto('http://127.0.0.1:8088/#/setup')
   await expect(page).toHaveURL(/#\/tv$/)
   await expect(page.getByRole('heading', { name: 'Fernseher', level: 1 })).toBeVisible()
+  // The legacy camera page was the TV setup: devices without a camera land there.
+  await page.goto('http://127.0.0.1:8089/#/camera')
+  await expect(page).toHaveURL(/#\/tv$/)
 })
 
 test('mode and brightness are visible without scrolling', async ({ page }) => {
@@ -70,7 +73,7 @@ test('mode and brightness are visible without scrolling', async ({ page }) => {
 
 test('no horizontal scrolling at 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  for (const hash of ['light', 'tv', 'device', 'wizard']) {
+  for (const hash of ['light', 'tv', 'camera', 'device', 'wizard']) {
     await page.goto(URL(8088, hash))
     await page.waitForTimeout(300)
     const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
@@ -83,8 +86,10 @@ async function runWizard(page, port, { camera, detect }) {
   await page.getByRole('link', { name: 'Einrichtung starten' }).click()
   await expect(page.getByRole('heading', { name: 'Name' })).toBeVisible()
   await page.getByRole('button', { name: 'Weiter' }).click()
-  await expect(page.getByRole('heading', { name: 'LEDs' })).toBeVisible()
-  await page.getByRole('button', { name: 'Weiter' }).click()
+  if (!camera) {
+    await expect(page.getByRole('heading', { name: 'LEDs' })).toBeVisible()
+    await page.getByRole('button', { name: 'Weiter' }).click()
+  }
   if (camera) {
     await expect(page.getByRole('heading', { name: 'Kamera' })).toBeVisible()
     if (detect === 'ok') {
@@ -100,6 +105,11 @@ async function runWizard(page, port, { camera, detect }) {
   }
   await expect(page.getByRole('heading', { name: 'Ziel' })).toBeVisible()
   await page.getByRole('button', { name: 'Weiter' }).click()
+  // A camera asks for the LEDs after the target, as it drives them itself here.
+  if (camera) {
+    await expect(page.getByRole('heading', { name: 'LEDs' })).toBeVisible()
+    await page.getByRole('button', { name: 'Weiter' }).click()
+  }
   await expect(page.getByRole('heading', { name: 'Farbtest' })).toBeVisible()
   await page.getByRole('button', { name: 'Rot' }).click()
   await page.getByRole('button', { name: 'Weiter' }).click()
@@ -141,12 +151,12 @@ test('search opens an Advanced setting on another page', async ({ page }) => {
   await page.getByRole('button', { name: 'Einstellungen suchen' }).click()
   await page.getByRole('searchbox').fill('kontrast')
   await page.getByRole('button', { name: /^Kontrast/ }).click()
-  await expect(page).toHaveURL(/#\/tv$/)
+  await expect(page).toHaveURL(/#\/camera$/)
   await expect(page.getByRole('spinbutton', { name: 'Kontrast' })).toBeFocused()
 })
 
 test('changing the picture edge switches its preset to custom and keeps the other value', async ({ page }) => {
-  await page.goto(URL(8088, 'tv'))
+  await page.goto(URL(8088, 'camera'))
   await page.evaluate(() => localStorage.setItem('ambiback.next.advanced', '1'))
   await page.reload()
   await page.getByText('Bildbereich und Farbsektoren').click()
@@ -324,4 +334,30 @@ test('LED devices keep the TV page title without the bridge hint', async ({ page
   await page.goto(URL(8089, 'tv'))
   await expect(page.getByRole('heading', { name: 'LEDs am Fernseher', level: 2 })).toBeVisible()
   await expect(page.getByTestId('bridge-layout-hint')).toHaveCount(0)
+})
+
+test('a camera has its own tab; the TV tab only while it drives the LEDs itself', async ({ page }) => {
+  await page.goto(URL(8088, 'camera'))
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByRole('link', { name: 'Kamera' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { name: 'Kamerabild und Ecken', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'LEDs am Fernseher' })).toHaveCount(0)
+  // Driving its own LEDs: the TV tab holds the LED layout and nothing of the camera.
+  await expect(page.getByTestId('layout-own')).toBeVisible()
+  await nav.getByRole('link', { name: 'Fernseher' }).click()
+  await expect(page.getByRole('heading', { name: 'LEDs am Fernseher', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Kamerabild und Ecken' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Verbindung' })).toHaveCount(0)
+  // Sending to another device: the camera takes that device's layout, the TV tab goes.
+  await nav.getByRole('link', { name: 'Kamera' }).click()
+  await page.getByRole('radio', { name: /^Sendet an LED Leiste/ }).click()
+  await expect(nav.getByRole('link', { name: 'Fernseher' })).toHaveCount(0)
+  await expect(page.getByTestId('layout-from-target')).toBeVisible()
+  await expect.poll(async () => (await params(page)).ambibackrelayto).not.toBe('')
+  await page.goto(URL(8088, 'tv'))
+  await expect(page).toHaveURL(/#\/camera$/)
+  // Back to its own LEDs.
+  await page.getByRole('radio', { name: 'Dieses Gerät treibt die LEDs' }).click()
+  await expect(nav.getByRole('link', { name: 'Fernseher' })).toBeVisible()
+  await expect.poll(async () => (await params(page)).ambibackrelayto).toBe('')
 })

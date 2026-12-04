@@ -4,9 +4,10 @@ import Shell from './components/Shell.jsx'
 import DevicePage from './pages/DevicePage.jsx'
 import HuePage from './pages/HuePage.jsx'
 import LightPage from './pages/LightPage.jsx'
+import CameraPage from './pages/CameraPage.jsx'
 import TvPage from './pages/TvPage.jsx'
 import Wizard from './wizard/Wizard.jsx'
-import { routeFromHash } from './routes.js'
+import { routeFor, routeFromHash } from './routes.js'
 import { useDevice, usePrefs } from './state/context.js'
 
 function useRoute() {
@@ -48,11 +49,12 @@ export default function App() {
   const route = useRoute()
   const { params, caps } = useDevice()
 
-  // A device without a TV page (the bridge) shows its layout on the Hue page.
-  const noTv = route === 'tv' && !!params && !caps.tvPage
+  // A page this device does not have leads to the one that holds its
+  // settings: #/tv on the bridge to Hue, on a relaying camera to Camera.
+  const shown = params ? routeFor(route, caps) : route
   useEffect(() => {
-    if (noTv) window.location.replace(`${window.location.pathname}${window.location.search}#/hue`)
-  }, [noTv])
+    if (shown !== route) window.location.replace(`${window.location.pathname}${window.location.search}#/${shown}`)
+  }, [shown, route])
 
   useEffect(() => {
     document.getElementById('main')?.scrollTo?.(0, 0)
@@ -63,9 +65,10 @@ export default function App() {
   if (route === 'device') page = <DevicePage />
   else if (!params) page = <Waiting />
   else if (route === 'wizard') page = <Wizard />
-  else if (route === 'hue' || noTv) page = <HuePage />
-  else if (route === 'tv') page = <TvPage />
+  else if (shown === 'hue') page = <HuePage />
+  else if (shown === 'tv') page = <TvPage />
+  else if (shown === 'camera') page = <CameraPage />
   else page = <LightPage />
 
-  return <Shell route={noTv ? 'hue' : route} hideNav={route === 'wizard' && !!params}>{page}</Shell>
+  return <Shell route={shown} hideNav={route === 'wizard' && !!params}>{page}</Shell>
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { resolveLang, makeT } from '../i18n/index.js'
 import { createThrottle } from '../lib/throttle.js'
-import { routeFromHash } from '../routes.js'
+import { routeFor, routeFromHash } from '../routes.js'
 import { afterPoll, setLocal, valueOf, writeFinished, writeStarted } from './overrides.js'
 import { resolveStartDevice } from './storage.js'
 
@@ -65,13 +65,22 @@ describe('routes', () => {
   it('maps old routes to the new pages', () => {
     expect(routeFromHash('#/ambient')).toBe('light')
     expect(routeFromHash('#/color')).toBe('light')
-    expect(routeFromHash('#/camera')).toBe('tv')
+    expect(routeFromHash('#/camera')).toBe('camera')
     expect(routeFromHash('#/setup')).toBe('tv')
     expect(routeFromHash('#/system')).toBe('device')
     expect(routeFromHash('#/firmware')).toBe('device')
     expect(routeFromHash('#/hue')).toBe('hue')
     expect(routeFromHash('')).toBe('light')
     expect(routeFromHash('#/tv')).toBe('tv')
+  })
+
+  it('sends pages a device does not have to the one holding their settings', () => {
+    const cam = { known: true, cameraPage: true, tvPage: false, hue: false }
+    expect(routeFor('tv', cam)).toBe('camera')
+    expect(routeFor('tv', { ...cam, tvPage: true })).toBe('tv')
+    expect(routeFor('tv', { known: true, bridge: true, hue: true, tvPage: false, cameraPage: false })).toBe('hue')
+    expect(routeFor('camera', { known: true, tvPage: true, cameraPage: false })).toBe('tv')
+    expect(routeFor('camera', { known: false })).toBe('camera')
   })
 
 })
