@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import DeviceProvider from './state/DeviceProvider.jsx'
 import PrefsProvider from './state/PrefsProvider.jsx'
+import { markOldBrowser } from './lib/compat.js'
 import './styles.css'
 
 // The service worker (offline start, home screen) only runs on the hosted
@@ -14,6 +15,9 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator &&
     navigator.serviceWorker.register('./sw.js').catch(() => {})
   })
 }
+
+// Old WebViews (Android without WebView updates): switch on the layout fallbacks.
+markOldBrowser()
 
 // Tells a device loader page that the UI started (it shows a fallback link otherwise).
 window.__AMBIBACK_STARTED__ = true

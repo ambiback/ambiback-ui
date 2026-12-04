@@ -47,7 +47,8 @@ function deviceLoader() {
 export default defineConfig({
   base: './',
   build: {
-    // AmbiBack Manager WebView 90+, current browsers, Safari 15.
+    // Current browsers, Safari 15. The AmbiBack Manager builds its copy with --target chrome64
+    // for old WebViews; styles.css holds the layout fallbacks for them.
     target: ['es2020', 'chrome90', 'safari15'],
   },
   plugins: [

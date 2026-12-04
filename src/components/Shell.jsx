@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { hostOf } from '../api/device.js'
+import { isEmbedded } from '../lib/compat.js'
 import DeviceSwitcher from './DeviceSwitcher.jsx'
 import KeyDialog from './KeyDialog.jsx'
 import SearchDialog from './SearchDialog.jsx'
@@ -23,12 +24,21 @@ export default function Shell({ route, hideNav = false, children }) {
   const { t } = usePrefs()
   const [searching, setSearching] = useState(false)
   const [switching, setSwitching] = useState(false)
+  // Inside the AmbiBack Manager the app shows the name and switches devices itself.
+  const embedded = isEmbedded()
   const tabs = TABS.filter((tab) => !tab.need || caps[tab.need])
   const name = (status && status.devicename) || (params && params.devicename) || (target && !target.sameOrigin ? hostOf(base) : '') || t('app.title')
 
   return (
-    <div className={`shell ${hideNav ? 'shell-focus' : ''}`}>
+    <div className={`shell ${hideNav ? 'shell-focus' : ''} ${embedded ? 'shell-embed' : ''}`}>
       <a className="skip" href="#/" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>{t('skip')}</a>
+      {embedded && conn !== 'online' && (
+        <p className={`embed-status conn conn-${conn}`} role="status">
+          <span className="conn-dot" aria-hidden="true" />
+          {connText(conn, t)}
+        </p>
+      )}
+      {!embedded && (
       <header className="topbar">
         <div className="topbar-name">
           <span className="device-name">{name}</span>
@@ -50,6 +60,7 @@ export default function Shell({ route, hideNav = false, children }) {
           </svg>
         </button>
       </header>
+      )}
       {!hideNav && (
       <nav className={`tabbar ${tabs.length > 5 ? 'is-dense' : ''}`} aria-label={t('nav.label')}>
         {tabs.map((tab) => (
