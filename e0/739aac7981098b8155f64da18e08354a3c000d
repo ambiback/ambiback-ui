@@ -1,0 +1,23 @@
+scripts/check-size.mjs
+  s_039231c72aaed2::t_fcd3bf1589d61b 6
+AGENTS.md
+  s_039231c72aaed2::t_fcd3bf1589d61b 63
+README.md
+  s_039231c72aaed2::t_fcd3bf1589d61b 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e0739aac7981098b8155f64da18e08354a3c000d",
+  "prompts": {},
+  "sessions": {
+    "s_039231c72aaed2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15d126e1-583b-45a4-aa33-f08a7391081a",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
