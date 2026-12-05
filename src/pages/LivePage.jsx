@@ -1,11 +1,11 @@
 import { useId, useState } from 'react'
 import LiveChart from '../components/LiveChart.jsx'
-import { dropShare, duration, fmt, headline, LIVE_INTERVALS, liveInterval, METRICS, series, smoothed, stats, WINDOW_S, yRange } from '../lib/live.js'
+import { dropShare, duration, fmt, headline, LIVE_INTERVALS, liveInterval, METRICS, phoneFacts, series, smoothed, stats, WINDOW_S, yRange } from '../lib/live.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import { KEYS, read, write } from '../state/storage.js'
 import useLiveStatus from '../state/useLiveStatus.js'
 
-const GROUPS = ['frames', 'system', 'camera']
+const GROUPS = ['frames', 'phone', 'system', 'camera']
 
 /** A status word from the firmware ('connected') in the UI language, or as it is. */
 function word(t, v) {
@@ -98,6 +98,7 @@ export default function LivePage() {
         ['live.f.wifi', shape.wifinetwork],
         Number(shape.blkscnds) > 0 ? ['live.f.black', t(duration(shape.blkscnds).key, duration(shape.blkscnds).vars)] : null,
         advanced && shape.cpufreq ? ['live.f.cpu', `${shape.cpufreq} MHz · ${t('live.tasks', { n: shape.cpunumtasks })}`] : null,
+        ...(caps.phone ? phoneFacts(shape).map(([k, text, vars]) => [k, t(text, vars)]) : []),
       ].filter((f) => f && f[1])
     : []
 

@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Mock AmbiBack devices for development and tests. No real hardware needed.
 //
-//   node dev/mock-device.mjs            all profiles, ports 8088-8093
+//   node dev/mock-device.mjs            all profiles, ports 8088-8098
 //   node dev/mock-device.mjs led 9000   one profile on one port
 //
 // Profiles: cam, led, bridge, claimed (device key "test-key"),
 // old (firmware without /camdetect), slow (1.5 s per answer),
-// camfail (corner detection fails).
+// camfail (corner detection fails), devbuild, phone (a phone running the app
+// "AmbiBack Cam", with lamps), phonekey (the same with device key "test1234";
+// MOCK_PHONE_KEY sets another key).
 // A simulated Philips Hue bridge runs on port 8095 (pair with 127.0.0.1:8095).
 // Every mock also serves ./dist, so http://127.0.0.1:8088/ is the UI talking
 // to that mock from the same origin, and /ui is the loader page the firmware
@@ -32,6 +34,156 @@ const PROFILES = {
   camfail: { port: 8094, type: 'AmbiBack.Controller CAM', name: 'Erkennung scheitert', mode: '3', detectFails: true },
   // A development build that is newer than the update server's latest release (0.5.245).
   devbuild: { port: 8096, type: 'AmbiBack.Controller CAM', name: 'Entwickler-Build', mode: '3', version: '0.5.250' },
+  // A phone running the app "AmbiBack Cam": same API, fewer features, its own
+  // settings and lamps. With a device key every call but parameters and status needs it.
+  phone: { port: 8097, type: 'AmbiBack_Cam_Phone_Controller', name: 'AmbiBack Cam Pixel', mode: '3', phone: true },
+  phonekey: { port: 8098, type: 'AmbiBack_Cam_Phone_Controller', name: 'Handy mit Schlüssel', mode: '3', phone: true, claimKey: process.env.MOCK_PHONE_KEY || 'test1234' },
+}
+
+// What the phone app reports (all values are strings) and what it accepts.
+const PHONE_PARAMS = {
+  deviceversion: '0.1', deviceid: '0XFF00507BDF1E', devicemac: '0200507BDF1E', deviceip: '10.0.2.16',
+  brightnesspreset: '999', brightness: '255', cammode: '2', camdetaillevel: '9', camresolution: '0', camautoonoff: '1',
+  phone: '1', claimed: '0', phonereceivers: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12',
+  phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
+}
+const PHONE_RANGES = {
+  brightness: [0, 255], camdetaillevel: [3, 15], camautoonoff: [0, 1], phonesmoothing: [0, 100], phonelockexposure: [0, 1],
+  phoneoffthreshold: [5, 80], phonefrontcamera: [0, 1], phoneautocorners: [0, 1], phoneautostart: [0, 1],
+}
+// Paths a phone with a device key answers only with the key.
+const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver'])
+// Firmware paths the phone does not have.
+const PHONE_MISSING = /^\/(reboot|startwps|getfirmwareindex|autoupdate|updatestatus|getscannetworksasjson|refresh_|dreamscreenaddtonetwork|controllersettings_hue|setcolor$|firmware\/)/
+const PHONE_FOUND = [
+  { key: 'lifx|d073d5000001', kind: 'lifx', name: 'Fake Strip', ip: '10.0.2.2' },
+  { key: 'hue|001788fffe000002', kind: 'hue', name: 'Hue Bridge Flur', ip: '10.0.2.3' },
+  { key: 'nanoleaf|10.0.2.4', kind: 'nanoleaf', name: 'Nanoleaf Shapes', ip: '10.0.2.4' },
+]
+const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
+
+/**
+ * The phone's own endpoints. Returns { json } | { text } | { status } for a
+ * path the phone answers differently from the firmware, or null: then the
+ * shared answers (parameters, picture, corners, detection) and the files follow.
+ */
+function createPhone(profile, P) {
+  const receivers = [
+    { id: 'wled:aabbcc000001', kind: 'wled', name: 'Fake WLED', ip: '10.0.2.2', enabled: '1', state: 'streaming' },
+    { id: 'ambiback:246f28000089', kind: 'ambiback', name: 'LED Leiste', ip: '10.0.2.5', enabled: '1', state: 'sending' },
+    { id: 'hue:001788fffe000001/area-1', kind: 'hue', name: 'Hue: Wohnzimmer TV', ip: '10.0.2.6', enabled: '1', state: 'streaming' },
+    { id: 'hue:001788fffe000001/area-2', kind: 'hue', name: 'Hue: Schlafzimmer', ip: '10.0.2.6', enabled: '0', state: 'off' },
+  ]
+  let search = { state: 0, found: [], polls: 0 }
+  let add = { state: 0, message: '', polls: 0, entry: null }
+  const started = Date.now()
+  const bridgeOf = (id) => id.split('/')[0]
+  const setEnabled = (r, on) => {
+    r.enabled = on ? '1' : '0'
+    r.state = on ? (r.kind === 'ambiback' ? 'sending' : 'streaming') : 'off'
+    // A Hue bridge streams to one area at a time.
+    if (on && r.kind === 'hue') for (const o of receivers) if (o !== r && o.kind === 'hue' && bridgeOf(o.id) === bridgeOf(r.id)) setEnabled(o, false)
+  }
+  const lamp = (id, e, name = e.name) => ({ id, kind: e.kind, name, ip: e.ip, enabled: '0', state: 'off' })
+  // A running search or add moves on with every read: state 1 (or 4) -> 2 (or 3).
+  const step = () => {
+    if (search.state === 1 && ++search.polls >= 2) {
+      const have = new Set(receivers.map((r) => r.id.split(/[:/]/)[1]))
+      search = { state: 2, found: PHONE_FOUND.filter((f) => !have.has(f.key.split('|')[1])), polls: 0 }
+    }
+    if ((add.state === 1 || add.state === 4) && ++add.polls >= 2) {
+      const e = add.entry
+      if (!e) add = { state: 3, message: 'not_found', polls: 0, entry: null }
+      else {
+        const id = `${e.kind}:${(e.key || e.ip).split('|').pop()}`
+        const added = e.kind === 'hue' ? [lamp(`${id}/area-1`, e, 'Hue: Flur'), lamp(`${id}/area-2`, e, 'Hue: Küche')] : [lamp(id, e)]
+        receivers.push(...added)
+        setEnabled(added[0], true)
+        search.found = search.found.filter((f) => f.key !== e.key)
+        add = { state: 2, message: '', polls: 0, entry: null }
+      }
+    }
+  }
+  const list = () => ({ json: { receivers, search: { state: search.state, found: search.found }, add: { state: add.state, message: add.message } } })
+  const status = () => {
+    const off = P.ledmode === '0'
+    const fps = off ? '0' : String(Math.round(26 + wave(30, 2)))
+    const s = {
+      devicename: P.devicename, deviceip: P.deviceip, videostatus: 'disconnected', modestatus: off ? 'Off' : 'Cam', wifinetwork: '', wifirssi: '-30',
+      ledfps: fps, uptime: String(Math.round((Date.now() - started) / 1000)), camfps: fps,
+      battery: String(Math.round(82 + wave(120, 3))), charging: '1', batterytemp: String(Math.round(31 + wave(90, 2))), tvon: '1', cooling: '0',
+      license: 'limited', sessionleft: String(Math.max(0, 1800 - Math.round((Date.now() - started) / 1000) % 1800)),
+      receivers: String(receivers.length), receiverson: String(receivers.filter((r) => r.enabled === '1').length),
+    }
+    s.finished = '0'
+    return s
+  }
+  return (u) => {
+    const q = (k) => u.searchParams.get(k)
+    const keyOk = !profile.claimKey || q('claimkey') === profile.claimKey
+    if (u.pathname === '/checkkey') return keyOk ? { json: { success: '1' } } : { status: 403 }
+    if (PHONE_KEYED.has(u.pathname) && !keyOk) return { status: 403 }
+    if (PHONE_MISSING.test(u.pathname)) return { status: 404 }
+    switch (u.pathname) {
+      case '/getstatusasjson': return { json: status() }
+      case '/discover': return { json: [] }
+      case '/setpreset': return { text: '/setpreset: OK' } // accepted and ignored
+      case '/setcolormode': {
+        const m = q('mode')
+        if (m !== '0' && m !== '3') return { text: '/setcolormode: ERROR, invalid MODE.' }
+        P.ledmode = m
+        return { text: `/setcolormode: Switched to MODE${m}` }
+      }
+      case '/setparam': {
+        const key = (q('param') || '').replace(/^set/, '')
+        const v = q('value')
+        if (key === 'devicename' && v) {
+          P.devicename = v
+          return { text: `/setparam: Successfully set new value ${v}` }
+        }
+        const r = key === 'phoneexposure' && key in P ? [Number(P.phoneexposuremin), Number(P.phoneexposuremax)] : PHONE_RANGES[key]
+        if (!r) return { text: `/setparam: ERROR, unknown parameter ${q('param')}` }
+        const n = Number(v)
+        if (v === null || v === '' || !Number.isInteger(n) || n < r[0] || n > r[1]) return { text: '/setparam: ERROR, invalid value' }
+        P[key] = String(n)
+        return { text: `/setparam: Successfully set new value ${v}` }
+      }
+      case '/getreceivers':
+        step()
+        return list()
+      case '/setreceiver': {
+        const r = receivers.find((x) => x.id === q('id'))
+        if (!r || !['0', '1'].includes(q('enabled'))) return { text: '/setreceiver: ERROR, invalid value' }
+        setEnabled(r, q('enabled') === '1')
+        return list()
+      }
+      case '/deletereceiver': {
+        const i = receivers.findIndex((x) => x.id === q('id'))
+        if (i < 0) return { text: '/deletereceiver: ERROR, invalid value' }
+        receivers.splice(i, 1)
+        return list()
+      }
+      case '/searchreceivers':
+        search = { state: 1, found: [], polls: 0 }
+        return list()
+      case '/addreceiver': {
+        if (u.searchParams.has('key')) {
+          const e = search.found.find((f) => f.key === q('key'))
+          if (!e) return { text: '/addreceiver: ERROR, invalid value' }
+          // Hue and Nanoleaf wait for a button on the lamp first.
+          add = { state: e.kind === 'hue' || e.kind === 'nanoleaf' ? 4 : 1, message: e.kind === 'hue' ? 'button_hue' : e.kind === 'nanoleaf' ? 'button_nanoleaf' : '', polls: 0, entry: e }
+          return list()
+        }
+        const kind = q('kind')
+        const ip = q('ip') || ''
+        if (!['ambiback', 'wled', 'govee', 'nanoleaf'].includes(kind) || !IPV4.test(ip)) return { text: '/addreceiver: ERROR, invalid value' }
+        // Nothing answers at addresses ending in .99.
+        add = { state: 1, message: '', polls: 0, entry: ip.endsWith('.99') ? null : { kind, ip, name: `${kind} ${ip}` } }
+        return list()
+      }
+      default: return null
+    }
+  }
 }
 
 // Status values that move a little on every call, like a running device.
@@ -109,6 +261,13 @@ const PRESETS = {
 }
 
 export function makeParams(profile) {
+  if (profile.phone) {
+    return {
+      devicetype: profile.type, ...PHONE_PARAMS, devicename: profile.name, ledmode: profile.mode,
+      camerapoint: { 0: { x: '25', y: '25' }, 1: { x: '75', y: '25' }, 2: { x: '25', y: '75' }, 3: { x: '75', y: '75' } },
+      claimed: profile.claimKey ? '1' : '0', finished: '0',
+    }
+  }
   const p = {}
   for (const n of names) p[n] = n in DEFAULTS ? DEFAULTS[n] : (/(ip|url|server|ssid|pass|user|name|type)$/.test(n) ? '' : '0')
   p.devicetype = profile.type
@@ -154,6 +313,7 @@ export function createMock(profile, peers = []) {
   let update = null
   const hueLights = {}
   const claimed = (u) => profile.claimKey && u.searchParams.get('claimkey') !== profile.claimKey
+  const phone = profile.phone ? createPhone(profile, P) : null
   const server = http.createServer((req, res) => {
     const forbidden = () => {
       res.writeHead(403, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
@@ -164,7 +324,13 @@ export function createMock(profile, peers = []) {
     const text = (s) => { res.writeHead(200, head('text/plain')); res.end(s) }
     const json = (o) => { res.writeHead(200, head('application/json')); res.end(JSON.stringify(o)) }
     const answer = () => {
-      if (u.pathname.startsWith('/set')) log.push(u.pathname + u.search)
+      if (/^\/(set|get|delete|search|add|check|cam)/.test(u.pathname) && (phone || u.pathname.startsWith('/set'))) log.push(u.pathname + u.search)
+      const own = phone && phone(u)
+      if (own) {
+        if (own.status === 403) return forbidden()
+        if (own.status) { res.writeHead(own.status, head('text/plain')); return res.end('Not found') }
+        return own.json ? json(own.json) : text(own.text)
+      }
       switch (u.pathname) {
         case '/getparamatersasjson': return json(P)
         case '/getstatusasjson': return json(liveStatus(profile, P))
@@ -345,7 +511,8 @@ if (isMain) {
   // Every mock "discovers" the others, like UDP discovery on a real network.
   // Like the firmware: newer builds send DeviceType, old firmware none.
   const discoverType = (p) => (p.type.includes('CAM') ? 'AmbiBack_Cam_tm_Controller' : p.type.includes('Bridge') ? 'AmbiBack_Bridge_Controller' : 'AmbiBack_LED_Controller')
-  const peers = list.map(([, p]) => ({ DeviceName: p.name, DeviceIP: `127.0.0.1:${p.port}`, DeviceMAC: `24:6F:28:00:00:${String(p.port % 100).padStart(2, '0')}`, DeviceVersion: p.version || '0.5.240', ...(p.noCamdetect ? {} : { DeviceType: discoverType(p) }) }))
+  // A phone is no relay target: it is left out of the others' /discover.
+  const peers = list.filter(([, p]) => p && !p.phone).map(([, p]) => ({ DeviceName: p.name, DeviceIP: `127.0.0.1:${p.port}`, DeviceMAC: `24:6F:28:00:00:${String(p.port % 100).padStart(2, '0')}`, DeviceVersion: p.version || '0.5.240', ...(p.noCamdetect ? {} : { DeviceType: discoverType(p) }) }))
   for (const [name, profile] of list) {
     if (!profile || !profile.type) {
       console.error(`Unknown profile ${name}. Use one of: ${Object.keys(PROFILES).join(', ')}`)

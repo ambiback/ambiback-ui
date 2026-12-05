@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addSample, dropShare, duration, liveInterval, smoothed, fmt, headline, METRICS, niceMax, num, series, stats, yRange } from './live.js'
+import { addSample, dropShare, duration, liveInterval, smoothed, fmt, headline, METRICS, niceMax, num, phoneFacts, series, stats, yRange } from './live.js'
 import de from '../i18n/de.js'
 import en from '../i18n/en.js'
 
@@ -99,6 +99,57 @@ describe('live status', () => {
     for (const m of METRICS) {
       expect(de[`live.m.${m.key}`], m.key).toBeTruthy()
       expect(en[`live.m.${m.key}`], m.key).toBeTruthy()
+    }
+  })
+})
+
+// /getstatusasjson of a phone running the app "AmbiBack Cam".
+const PHONE = { videostatus: 'disconnected', modestatus: 'Cam', wifinetwork: '', wifirssi: '-30', ledfps: '26', uptime: '6', camfps: '26', battery: '100', charging: '0', batterytemp: '25', tvon: '1', cooling: '0', license: 'limited', sessionleft: '1792', receivers: '5', receiverson: '5' }
+const PHONE_CAPS = { phone: true, camera: true }
+
+describe('live status of a phone', () => {
+  it('shows only what the phone sends: no memory, no network frames', () => {
+    expect(shown(PHONE, PHONE_CAPS)).toEqual(['camfps', 'wifirssi', 'battery', 'batterytemp'])
+    // The same fields on another device add no battery charts.
+    expect(shown({ ...CAM, battery: '50', batterytemp: '30' }, { camera: true })).toEqual(shown(CAM, { camera: true }))
+    expect(yRange(metric('battery'), { min: 80, max: 100 })).toEqual([0, 100])
+  })
+
+  it('tells battery, licence and TV', () => {
+    expect(phoneFacts(PHONE)).toEqual([
+      ['live.f.battery', 'live.battery.value', { p: '100' }],
+      ['live.f.license', 'live.lic.limitedLeft', { m: 30 }],
+      ['live.f.tv', 'live.tv.on'],
+    ])
+    expect(phoneFacts({ ...PHONE, charging: '1', tvon: '0' })).toMatchObject([['live.f.battery', 'live.battery.charging', { p: '100' }], expect.anything(), ['live.f.tv', 'live.tv.off']])
+    const lic = (s) => phoneFacts(s).find((f) => f[0] === 'live.f.license')
+    const { sessionleft, ...noLimit } = PHONE
+    expect(sessionleft).toBe('1792')
+    expect(lic(noLimit)[1]).toBe('live.lic.limited')
+    expect(lic({ ...PHONE, sessionleft: '61' })[2]).toEqual({ m: 2 })
+    expect(lic({ ...PHONE, license: 'trial', trialdays: '5' })).toEqual(['live.f.license', 'live.lic.trialDays', { d: '5' }])
+    expect(lic({ ...PHONE, license: 'trial' })[1]).toBe('live.lic.trial')
+    expect(lic({ ...PHONE, license: 'purchased' })).toEqual(['live.f.license', 'live.lic.purchased'])
+    expect(phoneFacts(null)).toEqual([])
+  })
+
+  it('says when the camera pauses, the light is paused or the TV is off', () => {
+    expect(headline(PHONE, PHONE_CAPS)).toMatchObject({ key: 'live.head.camera', vars: { fps: '26' } })
+    expect(headline({ ...PHONE, cooling: '1' }, PHONE_CAPS)).toEqual({ key: 'live.head.cooling', tone: 'warn' })
+    expect(headline({ ...PHONE, modestatus: 'Off', camfps: '0' }, PHONE_CAPS).key).toBe('live.head.phoneOff')
+    expect(headline({ ...PHONE, tvon: '0' }, PHONE_CAPS).key).toBe('live.head.tvOff')
+    // Other devices ignore these fields.
+    expect(headline({ ...CAM, cooling: '1', tvon: '0' }, { camera: true }).key).toBe('live.head.camera')
+  })
+
+  it('has every text in both languages', () => {
+    const keys = ['live.g.phone', 'live.head.cooling', 'live.head.phoneOff', 'live.head.tvOff', 'live.battery.charging', 'live.lic.trial', 'live.lic.limited']
+    for (const s of [PHONE, { ...PHONE, license: 'trial', trialdays: '3' }, { ...PHONE, license: 'purchased', tvon: '0' }]) {
+      for (const [label, text] of phoneFacts(s)) keys.push(label, text)
+    }
+    for (const k of keys) {
+      expect(de[k], k).toBeTruthy()
+      expect(en[k], k).toBeTruthy()
     }
   })
 })

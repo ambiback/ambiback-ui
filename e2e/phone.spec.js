@@ -1,0 +1,178 @@
+// A phone running the app "AmbiBack Cam" (mock ports 8097, and 8098 with device key "test1234").
+import { expect, test } from '@playwright/test'
+
+const URL = (port, hash = 'light') => `http://127.0.0.1:${port}/#/${hash}`
+const params = (page) => page.evaluate(() => fetch('/getparamatersasjson').then((r) => r.json()))
+const lamps = (page, key = '') => page.evaluate((k) => fetch(`/getreceivers${k ? `?claimkey=${k}` : ''}`).then((r) => r.json()), key)
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('e2e')) {
+      localStorage.clear()
+      sessionStorage.setItem('e2e', '1')
+    }
+  })
+})
+
+test('a phone shows only what it can do', async ({ page }) => {
+  const failed = []
+  page.on('response', (r) => {
+    if (r.status() >= 400 && !r.url().includes('favicon')) failed.push(`${r.status()} ${r.url()}`)
+  })
+  await page.goto(URL(8097))
+  // Light: off and camera only, brightness, soft transitions; no Ambient, no presets, no setup wizard.
+  const nav = page.getByRole('navigation', { name: 'Bereiche' })
+  await expect(nav.getByRole('link')).toHaveText(['Licht', 'Kamera', 'Lampen', 'Live', 'Gerät'])
+  const modes = page.getByRole('group', { name: 'Modus' }).getByRole('button')
+  await expect(modes).toHaveCount(2)
+  await expect(modes.nth(0)).toContainText('Aus')
+  await expect(modes.nth(1)).toContainText('Kamera')
+  await expect(page.getByRole('slider', { name: 'Helligkeit', exact: true })).toBeVisible()
+  await expect(page.getByText('Leuchtkraft')).toHaveCount(0)
+  await expect(page.getByText('Farbe und Szenen')).toHaveCount(0)
+  await expect(page.getByText('Gerät einrichten')).toHaveCount(0)
+  await expect(page.getByTestId('session-left')).toContainText('Kostenloser Modus')
+  await modes.nth(0).click()
+  await expect.poll(async () => (await params(page)).ledmode).toBe('0')
+  await modes.nth(1).click()
+  await expect.poll(async () => (await params(page)).ledmode).toBe('3')
+  const soft = page.getByRole('slider', { name: 'Weiche Übergänge' })
+  await soft.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => (await params(page)).phonesmoothing).toBe('31')
+
+  // Camera: picture, corners, the phone's settings; none of the firmware's tuning, also in Advanced.
+  await page.goto(URL(8097, 'camera'))
+  await expect(page.getByRole('img', { name: 'Kamerabild mit den Ecken des Fernsehers' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ecken automatisch finden' })).toBeEnabled()
+  await expect(page.getByRole('switch', { name: /^Automatisch ein und aus/ })).toBeChecked()
+  await expect(page.getByRole('slider', { name: 'Fernseher gilt als aus bis Helligkeit' })).toHaveValue('34')
+  const exposure = page.getByRole('slider', { name: 'Belichtung', exact: true })
+  await expect(exposure).toHaveAttribute('min', '-12')
+  await expect(exposure).toHaveAttribute('max', '12')
+  await page.getByRole('switch', { name: /^Frontkamera benutzen/ }).check()
+  await expect.poll(async () => (await params(page)).phonefrontcamera).toBe('1')
+  await expect(page.getByText('Weißabgleich', { exact: true })).toHaveCount(0)
+  await page.evaluate(() => localStorage.setItem('ambiback.next.advanced', '1'))
+  await page.reload()
+  await expect(page.getByRole('slider', { name: 'Farbsektoren je Seite' })).toBeVisible()
+  await expect(page.getByText('Kamera im Detail')).toHaveCount(0)
+  await expect(page.getByText('Experten-Optionen')).toHaveCount(0)
+
+  // Device: start with the phone and the key; no firmware, wizard, restart, Wi-Fi or debug.
+  await page.goto(URL(8097, 'device'))
+  await page.getByRole('switch', { name: /^Licht nach dem Einschalten starten/ }).check()
+  await expect.poll(async () => (await params(page)).phoneautostart).toBe('1')
+  await expect(page.getByRole('heading', { name: 'Handy-App' })).toBeVisible()
+  await expect(page.getByText('App-Version')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Firmware' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Neu starten' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Einrichtung und Neustart' })).toHaveCount(0)
+  await expect(page.getByText('Fehlersuche und WPS')).toHaveCount(0)
+  await expect(page.getByText('Eigenes WLAN (Access Point) und Einrichtungsfenster')).toHaveCount(0)
+  await expect(page.getByText('Parameter direkt setzen')).toBeVisible()
+
+  // Live: battery, licence and TV instead of memory.
+  await page.goto(URL(8097, 'live'))
+  await expect(page.getByTestId('live-headline')).toContainText('Kamera liefert')
+  await expect(page.getByRole('heading', { name: 'Akku', level: 3, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Akku-Temperatur', level: 3 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Freier Arbeitsspeicher', level: 3 })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Empfangen', level: 3 })).toHaveCount(0)
+  await expect(page.getByText(/kostenloser Modus, noch \d+ Minuten/)).toBeVisible()
+  await expect(page.getByText(/\d+ %, lädt/)).toBeVisible()
+
+  // The setup wizard and the pages a phone does not have lead to Light.
+  for (const route of ['wizard', 'hue', 'setup']) {
+    await page.goto(URL(8097, route))
+    await expect(page).toHaveURL(route === 'setup' ? /#\/camera$/ : /#\/light$/)
+  }
+  // Nothing the UI asked of the phone was refused or missing.
+  expect(failed).toEqual([])
+})
+
+test('the lamps of a phone can be switched, found, added and removed', async ({ page }) => {
+  await page.goto(URL(8097, 'lamps'))
+  await expect(page.getByRole('heading', { name: 'Lampen', level: 1 })).toBeVisible()
+  const row = (name) => page.locator('.lamp', { hasText: name })
+  await expect(row('Fake WLED')).toContainText('WLED · 10.0.2.2')
+  await expect(row('Fake WLED')).toContainText('bekommt Licht')
+  await expect(page.getByText(/stellst du in der App auf dem Handy ein/)).toBeVisible()
+
+  await page.getByRole('switch', { name: 'Fake WLED ein oder aus' }).uncheck()
+  await expect(row('Fake WLED')).toContainText('ausgeschaltet')
+  expect((await lamps(page)).receivers.find((r) => r.id === 'wled:aabbcc000001').enabled).toBe('0')
+  // One Hue area at a time: switching the second on switches the first off.
+  await page.getByRole('switch', { name: 'Hue: Schlafzimmer ein oder aus' }).check()
+  await expect(page.getByRole('switch', { name: 'Hue: Wohnzimmer TV ein oder aus' })).not.toBeChecked()
+
+  await page.getByRole('button', { name: 'Lampen suchen' }).click()
+  await expect(page.getByRole('button', { name: 'Suche läuft …' })).toBeDisabled()
+  await expect(page.getByRole('heading', { name: 'Gefunden' })).toBeVisible({ timeout: 8000 })
+  await page.getByRole('button', { name: 'Fake Strip hinzufügen' }).click()
+  await expect(page.getByText('Die Lampe ist hinzugefügt.')).toBeVisible({ timeout: 8000 })
+  await expect(row('Fake Strip')).toContainText('LIFX')
+  // A Hue bridge asks for its button first.
+  await page.getByRole('button', { name: 'Hue Bridge Flur hinzufügen' }).click()
+  await expect(page.getByText(/Drücke jetzt den runden Knopf auf der Hue Bridge/)).toBeVisible()
+  await expect(row('Hue: Flur')).toBeVisible({ timeout: 8000 })
+
+  // By address: a wrong address is caught here, an address without a lamp by the phone.
+  await page.getByLabel('Art der Lampe').selectOption('wled')
+  await page.getByLabel('IP-Adresse').fill('wled.local')
+  await page.getByLabel('IP-Adresse').press('Enter')
+  await expect(page.getByText(/keine gültige IP-Adresse/)).toBeVisible()
+  await page.getByLabel('IP-Adresse').fill('10.0.0.99')
+  await page.getByLabel('IP-Adresse').press('Enter')
+  await expect(page.getByText(/Unter dieser Adresse hat nichts geantwortet/)).toBeVisible({ timeout: 8000 })
+
+  await page.getByRole('button', { name: 'Fake Strip entfernen' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Lampe entfernen?' })
+  await expect(dialog).toContainText('Fake Strip')
+  await dialog.getByRole('button', { name: 'Entfernen' }).click()
+  await expect(row('Fake Strip')).toHaveCount(0)
+  expect((await lamps(page)).receivers.map((r) => r.id)).not.toContain('lifx:d073d5000001')
+})
+
+test('a phone with a device key asks for it once and sends it with every request', async ({ page }) => {
+  const calls = []
+  page.on('request', (r) => {
+    const u = new globalThis.URL(r.url())
+    if (/^\/(getreceivers|setreceiver|cam\.jpg|camdetect|setparam|setcolormode)/.test(u.pathname)) calls.push(u)
+  })
+  await page.goto(URL(8098, 'lamps'))
+  const dialog = page.getByRole('dialog', { name: 'Geräteschlüssel nötig' })
+  await expect(dialog).toContainText('mit einem Geräteschlüssel geschützt')
+  // A wrong key is said to be wrong and is not stored.
+  await page.getByLabel('Geräteschlüssel', { exact: true }).fill('falsch')
+  await dialog.getByRole('button', { name: 'Speichern und wiederholen' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText(/Der Schlüssel stimmt nicht/)
+  expect(await page.evaluate(() => localStorage.getItem('ambiback.claimKeys'))).toBeNull()
+  // Closing the dialog leaves a message with a way back, and no dialog that keeps coming.
+  await dialog.getByRole('button', { name: 'Abbrechen' }).click()
+  await expect(page.getByText(/Ohne den Schlüssel kannst du die Lampen nicht sehen/)).toBeVisible()
+  await page.waitForTimeout(6000)
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', { name: 'Schlüssel eingeben' }).click()
+  await page.getByLabel('Geräteschlüssel', { exact: true }).fill('test1234')
+  await dialog.getByRole('button', { name: 'Speichern und wiederholen' }).click()
+  await expect(page.locator('.lamp', { hasText: 'Fake WLED' })).toBeVisible()
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('ambiback.claimKeys')))).toEqual({ 'http://127.0.0.1:8098': 'test1234' })
+
+  // From now on every request carries the key: lamps, changes, the picture, the detection.
+  calls.length = 0
+  await page.getByRole('switch', { name: 'Fake WLED ein oder aus' }).uncheck()
+  await expect.poll(async () => (await lamps(page, 'test1234')).receivers[0].enabled).toBe('0')
+  await page.goto(URL(8098, 'camera'))
+  await expect(page.getByRole('img', { name: 'Kamerabild mit den Ecken des Fernsehers' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ecken automatisch finden' })).toBeEnabled()
+  await page.getByRole('switch', { name: /^Frontkamera benutzen/ }).check()
+  await expect.poll(async () => (await params(page)).phonefrontcamera).toBe('1')
+  await page.goto(URL(8098))
+  await page.getByRole('group', { name: 'Modus' }).getByRole('button').nth(0).click()
+  await expect.poll(async () => (await params(page)).ledmode).toBe('0')
+  await expect(dialog).toHaveCount(0)
+  const seen = new Set(calls.map((u) => u.pathname))
+  for (const p of ['/setreceiver', '/cam.jpg', '/camdetect', '/setparam', '/setcolormode']) expect([...seen], p).toContain(p)
+  for (const u of calls.filter((x) => x.port === '8098')) expect(u.searchParams.get('claimkey'), u.href).toBe('test1234')
+})

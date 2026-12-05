@@ -1,5 +1,6 @@
 // Search over all settings. Built from the parameter list, plus a few
 // controls that are not single parameters (mode, colours, corners, ...).
+// `fw`: only the firmware has it, not a phone (setup wizard, firmware, restart, WPS).
 import { PARAMS } from '../params/schema.js'
 import { pageFor } from '../routes.js'
 
@@ -13,6 +14,7 @@ const SECTION_LABEL = {
   target: 'target.heading',
   general: 'section.general',
   hue: 'hue.title',
+  phone: 'section.phone',
 }
 
 const EXTRAS = [
@@ -21,14 +23,15 @@ const EXTRAS = [
   { key: 'ambientscenes', label: 'ambient.scenes', page: 'light', section: 'ambient.title', level: 'easy', need: 'scenes' },
   { key: 'camerapoint', label: 'cam.title', page: 'camera', section: 'cam.title', level: 'easy', need: 'camera' },
   { key: 'camdetect', label: 'detect.start', page: 'camera', section: 'cam.title', level: 'easy', need: 'camera' },
-  { key: 'wizard', label: 'wiz.invite.title', page: 'device', section: 'device.title', level: 'easy' },
+  { key: 'wizard', label: 'wiz.invite.title', page: 'device', section: 'device.title', level: 'easy', fw: true },
   { key: 'advanced', label: 'settings.advanced', page: 'device', section: 'settings.title', level: 'easy' },
   { key: 'lang', label: 'settings.language', page: 'device', section: 'settings.title', level: 'easy' },
-  { key: 'firmware', label: 'fw.title', page: 'device', section: 'device.title', level: 'easy' },
-  { key: 'reboot', label: 'reboot.button', page: 'device', section: 'device.actions', level: 'easy' },
+  { key: 'firmware', label: 'fw.title', page: 'device', section: 'device.title', level: 'easy', fw: true },
+  { key: 'reboot', label: 'reboot.button', page: 'device', section: 'device.actions', level: 'easy', fw: true },
   { key: 'claimkey', label: 'key.label', page: 'device', section: 'device.actions', level: 'easy' },
   { key: 'hue', label: 'hue.title', page: 'hue', section: 'hue.title', level: 'easy', need: 'hue' },
-  { key: 'wps', label: 'wps.button', page: 'device', section: 'section.debug', level: 'advanced' },
+  { key: 'lamps', label: 'lamps.title', page: 'lamps', section: 'lamps.title', level: 'easy', need: 'lamps' },
+  { key: 'wps', label: 'wps.button', page: 'device', section: 'section.debug', level: 'advanced', fw: true },
   { key: 'paramsetter', label: 'section.paramsetter', page: 'device', section: 'device.advanced', level: 'advanced' },
   { key: 'raw', label: 'section.raw', page: 'device', section: 'device.advanced', level: 'advanced' },
   { key: 'poll', label: 'settings.poll', page: 'device', section: 'settings.title', level: 'advanced' },
@@ -57,7 +60,7 @@ export function buildIndex({ t, tOther, caps, params }) {
     })
   }
   for (const x of EXTRAS) {
-    if (x.need && !caps[x.need]) continue
+    if ((x.need && !caps[x.need]) || (x.fw && caps.phone)) continue
     items.push({
       key: x.key,
       page: x.page,

@@ -50,13 +50,29 @@ export default function DeviceProvider({ children }) {
   const [error, setError] = useState(null)
   const [overrides, setOverrides] = useState({})
   const [saveState, setSaveState] = useState({})
-  // Pending request for the device key: { retry } after a 403 from a claimed device.
+  // Pending request for the device key: { retry } after a 403 from a claimed
+  // device; `error` ('wrong' or a message) and `checking` while a phone checks it.
   const [keyPrompt, setKeyPrompt] = useState(null)
+  // Counts accepted keys, so pages that were refused load again.
+  const [keyVersion, setKeyVersion] = useState(0)
+  // A phone with a device key wants it on every request (caps.keyOnAll).
+  const keyOnAllRef = useRef(false)
+  // The user closed the key dialog: do not open it again for background reads.
+  const keyDismissed = useRef(false)
 
   const base = target ? target.base : null
   const client = useMemo(() => {
     if (base == null) return null
-    return createDeviceClient({ baseUrl: base, getClaimKey: () => getClaimKey(keyId(base)) })
+    return createDeviceClient({
+      baseUrl: base,
+      getClaimKey: () => getClaimKey(keyId(base)),
+      keyOnAll: () => keyOnAllRef.current,
+      // Any refused request of such a phone asks for the key; the firmware
+      // only asks after a refused change (see run).
+      onClaimed: () => {
+        if (keyOnAllRef.current && !keyDismissed.current) setKeyPrompt((p) => p || { retry: null })
+      },
+    })
   }, [base])
 
   // Guards against answers from a previous device.
@@ -90,6 +106,8 @@ export default function DeviceProvider({ children }) {
     try {
       const [p, s] = await Promise.all([c.getParams(), withStatus ? c.getStatus().catch(() => null) : Promise.resolve(undefined)])
       if (clientRef.current !== c) return
+      // Set here, not in an effect: pages send their first requests as soon as the parameters arrive.
+      keyOnAllRef.current = deriveCaps(p).keyOnAll
       setParams(p)
       if (s !== undefined && s !== null) setStatus(s)
       setOverrides((o) => afterPoll(o, startedAt))
@@ -122,6 +140,9 @@ export default function DeviceProvider({ children }) {
     setOverrides({})
     setSaveState({})
     setError(null)
+    setKeyPrompt(null)
+    keyOnAllRef.current = false
+    keyDismissed.current = false
     setConn(client ? 'connecting' : 'none')
     failures.current = 0
     pollCount.current = 0
@@ -180,7 +201,10 @@ export default function DeviceProvider({ children }) {
       if (clientRef.current !== c) return false
       finish(false)
       const retry = () => run(key, value, send, extra)
-      if (err.kind === 'claimed') setKeyPrompt({ retry })
+      if (err.kind === 'claimed') {
+        keyDismissed.current = false
+        setKeyPrompt({ retry })
+      }
       setSaveState((s) => ({ ...s, [key]: { state: 'error', message: err.message, retry } }))
       scheduleRefresh()
       return false
@@ -256,19 +280,56 @@ export default function DeviceProvider({ children }) {
     return v === undefined && status ? status[key] : v
   }, [overrides, params, status])
 
-  /** Saves the device key for this device only and repeats the refused change. */
-  const submitKey = useCallback((key) => {
-    if (base != null) setClaimKey(keyId(base), key)
+  /**
+   * Saves the device key for this device only and repeats the refused change.
+   * A phone checks the key first (/checkkey): a wrong one is not stored and
+   * the dialog stays open with a message. An empty key closes the dialog.
+   */
+  const submitKey = useCallback(async (keyIn) => {
+    const key = String(keyIn || '').trim()
     const p = keyPrompt
+    const c = clientRef.current
+    if (!key) {
+      // The firmware flow removes a stored key here, as before.
+      if (!keyOnAllRef.current && base != null) setClaimKey(keyId(base), '')
+      keyDismissed.current = true
+      setKeyPrompt(null)
+      return
+    }
+    if (keyOnAllRef.current && c) {
+      setKeyPrompt({ ...p, checking: true, error: null })
+      let ok = false
+      let message = 'wrong'
+      try {
+        ok = await c.checkKey(key)
+      } catch (err) {
+        message = err.message
+      }
+      if (clientRef.current !== c) return
+      if (!ok) {
+        setKeyPrompt({ ...p, checking: false, error: message })
+        return
+      }
+    }
+    if (base != null) setClaimKey(keyId(base), key)
+    keyDismissed.current = false
     setKeyPrompt(null)
-    if (p && key) p.retry()
-  }, [base, keyPrompt])
+    setKeyVersion((n) => n + 1)
+    if (p && p.retry) p.retry()
+    else if (keyOnAllRef.current) poll()
+  }, [base, keyPrompt, poll])
+
+  /** Opens the key dialog on request, e.g. from a page whose reads were refused. */
+  const askKey = useCallback((retry = null) => {
+    keyDismissed.current = false
+    setKeyPrompt({ retry })
+  }, [])
 
   const ctx = useMemo(() => ({
-    target, base, conn, error, params, status, caps, value, saveState, api, connect, refresh: poll, keyPrompt, submitKey,
+    target, base, conn, error, params, status, caps, value, saveState, api, connect, refresh: poll, keyPrompt, submitKey, askKey, keyVersion,
     /** Runs any device call with save feedback under key, e.g. reboot. */
     action: (key, send) => run(key, '1', send),
-  }), [target, base, conn, error, params, status, caps, value, saveState, api, connect, poll, keyPrompt, submitKey, run])
+  }), [target, base, conn, error, params, status, caps, value, saveState, api, connect, poll, keyPrompt, submitKey, askKey, keyVersion, run])
 
   return <DeviceCtx.Provider value={ctx}>{children}</DeviceCtx.Provider>
 }

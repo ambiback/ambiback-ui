@@ -124,3 +124,124 @@ describe('createDeviceClient', () => {
     expect(fetch.calls[0]).toBe('/setcolor?color=FFFF8800')
   })
 })
+
+describe('phone with a device key', () => {
+  const answers = (url) => {
+    if (/getparamatersasjson|getstatusasjson|camdetect/.test(url)) return { body: { state: 0 } }
+    if (/receiver/.test(url)) return { body: { receivers: [], search: { state: 0, found: [] }, add: { state: 0, message: '' } } }
+    if (/discover/.test(url)) return { body: [] }
+    return 'OK'
+  }
+  const calls = async (c) => {
+    await c.getParams()
+    await c.getStatus()
+    await c.setParam('setbrightness', 128)
+    await c.setParam('setphonesmoothing', 40)
+    await c.setPreset('setbrightnesspreset', 999)
+    await c.setMode(0)
+    await c.setCameraPoint(1, 10, 20)
+    await c.camDetect(true)
+    await c.camDetect(false)
+    await c.discover()
+    await c.getReceivers()
+    await c.searchReceivers()
+    await c.setReceiver('wled:aabbcc000001', false)
+    await c.deleteReceiver('wled:aabbcc000001')
+    await c.addReceiver({ key: 'lifx|d073d5000001' })
+    await c.addReceiver({ kind: 'wled', ip: '10.0.2.2' })
+  }
+
+  it('adds the key to every request, the camera picture included', async () => {
+    const fetch = fakeFetch(answers)
+    const c = createDeviceClient({ baseUrl: 'http://phone', fetch, getClaimKey: () => 'se cret&1', keyOnAll: () => true })
+    await calls(c)
+    expect(fetch.calls.length).toBe(16)
+    for (const url of fetch.calls) expect(url, url).toMatch(/[?&]claimkey=se%20cret%261$/)
+    for (const url of fetch.calls) expect(url.match(/claimkey=/g).length, url).toBe(1)
+    expect(c.camUrl(5)).toBe('http://phone/cam.jpg?ts=5&claimkey=se%20cret%261')
+    expect(fetch.calls[0]).toBe('http://phone/getparamatersasjson?claimkey=se%20cret%261')
+  })
+
+  it('sends no key while none is stored, and none at all to other devices', async () => {
+    const noKey = fakeFetch(answers)
+    await calls(createDeviceClient({ baseUrl: 'http://phone', fetch: noKey, keyOnAll: () => true }))
+    expect(noKey.calls.filter((u) => /claimkey/.test(u))).toEqual([])
+
+    const firmware = fakeFetch(answers)
+    const c = createDeviceClient({ baseUrl: 'http://fw', fetch: firmware, getClaimKey: () => 'k' })
+    await calls(c)
+    expect(firmware.calls.filter((u) => /claimkey/.test(u))).toEqual([])
+    expect(c.camUrl(5)).toBe('http://fw/cam.jpg?ts=5')
+    // Protected parameters and actions keep the key, as before.
+    await c.setParam('setwififail', 1)
+    await c.reboot()
+    expect(firmware.calls.slice(-2)).toEqual(['http://fw/setparam?param=setwififail&value=1&claimkey=k', 'http://fw/reboot?forreal=1&claimkey=k'])
+  })
+
+  it('follows the device: the key goes on every request once the phone reports a key', async () => {
+    let claimed = false
+    const fetch = fakeFetch(answers)
+    const c = createDeviceClient({ baseUrl: 'http://phone', fetch, getClaimKey: () => 'k', keyOnAll: () => claimed })
+    await c.getReceivers()
+    claimed = true
+    await c.getReceivers()
+    expect(fetch.calls).toEqual(['http://phone/getreceivers', 'http://phone/getreceivers?claimkey=k'])
+  })
+
+  it('reports a refused request as claimed and tells the owner', async () => {
+    const refused = { status: 403, body: { success: '0', status: 0, error: 'device_claimed', message: 'Device key required' } }
+    const onClaimed = vi.fn()
+    const c = createDeviceClient({ baseUrl: 'http://phone', fetch: fakeFetch(() => refused), getClaimKey: () => 'old', keyOnAll: () => true, onClaimed })
+    await expect(c.getReceivers()).rejects.toMatchObject({ kind: 'claimed' })
+    await expect(c.setMode(3)).rejects.toMatchObject({ kind: 'claimed' })
+    expect(onClaimed).toHaveBeenCalledTimes(2)
+  })
+
+  it('checks a key with /checkkey without asking for it again', async () => {
+    const onClaimed = vi.fn()
+    const fetch = fakeFetch((url) => (/claimkey=right$/.test(url) ? { body: { success: '1' } } : { status: 403, body: { error: 'device_claimed', message: 'Device key required' } }))
+    const c = createDeviceClient({ baseUrl: 'http://phone', fetch, getClaimKey: () => 'stored', keyOnAll: () => true, onClaimed })
+    expect(await c.checkKey('right')).toBe(true)
+    expect(await c.checkKey('wrong')).toBe(false)
+    // The key under test is sent, not the stored one.
+    expect(fetch.calls).toEqual(['http://phone/checkkey?claimkey=right', 'http://phone/checkkey?claimkey=wrong'])
+    expect(onClaimed).not.toHaveBeenCalled()
+    const down = createDeviceClient({ baseUrl: 'http://phone', fetch: fakeFetch(() => new Error('down')) })
+    await expect(down.checkKey('x')).rejects.toMatchObject({ kind: 'network' })
+  })
+})
+
+describe('lamps of a phone', () => {
+  const list = { receivers: [{ id: 'wled:aabbcc000001', kind: 'wled', name: 'Fake WLED', ip: '10.0.2.2', enabled: '1', state: 'streaming' }], search: { state: 0, found: [] }, add: { state: 0, message: '' } }
+
+  it('encodes ids and keys with : | and /', async () => {
+    const fetch = fakeFetch(() => ({ body: list }))
+    const c = createDeviceClient({ baseUrl: 'http://phone', fetch })
+    expect(await c.getReceivers()).toEqual(list)
+    await c.setReceiver('hue:001788fffe000001/area-1', true)
+    await c.setReceiver('hue:001788fffe000001/area-1', false)
+    await c.deleteReceiver('wled:aabbcc000001')
+    await c.searchReceivers()
+    await c.addReceiver({ key: 'lifx|d073d5000001' })
+    await c.addReceiver({ kind: 'nanoleaf', ip: '10.0.2.4' })
+    expect(fetch.calls).toEqual([
+      'http://phone/getreceivers',
+      'http://phone/setreceiver?id=hue%3A001788fffe000001%2Farea-1&enabled=1',
+      'http://phone/setreceiver?id=hue%3A001788fffe000001%2Farea-1&enabled=0',
+      'http://phone/deletereceiver?id=wled%3Aaabbcc000001',
+      'http://phone/searchreceivers',
+      'http://phone/addreceiver?key=lifx%7Cd073d5000001',
+      'http://phone/addreceiver?kind=nanoleaf&ip=10.0.2.4',
+    ])
+  })
+
+  it('turns a text with ERROR into an error and keeps a list that only mentions one', async () => {
+    const bad = createDeviceClient({ baseUrl: 'http://phone', fetch: fakeFetch(() => '/addreceiver: ERROR, invalid value') })
+    await expect(bad.addReceiver({ kind: 'wled', ip: 'x' })).rejects.toMatchObject({ kind: 'device', message: 'ERROR, invalid value' })
+    const named = { ...list, receivers: [{ ...list.receivers[0], name: 'ERROR lamp' }] }
+    const ok = createDeviceClient({ baseUrl: 'http://phone', fetch: fakeFetch(() => ({ body: named })) })
+    expect((await ok.getReceivers()).receivers[0].name).toBe('ERROR lamp')
+    const junk = createDeviceClient({ baseUrl: 'http://phone', fetch: fakeFetch(() => '<html>') })
+    await expect(junk.getReceivers()).rejects.toMatchObject({ kind: 'device' })
+  })
+})

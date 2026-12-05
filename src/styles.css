@@ -714,3 +714,13 @@ input[type='range']:disabled { opacity: 0.5; }
   .no-flexgap .tabbar > * + * { margin-top: 4px; }
   .no-flexgap .tab > * + * { margin-top: 0; margin-left: 12px; }
 }
+
+/* ---------- Lamps of a phone ---------- */
+.lamps { list-style: none; margin: 0; padding: 0; }
+.lamp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.lamp:first-child { border-top: 0; }
+.lamp-text { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; }
+.lamp-name { font-weight: 600; overflow-wrap: anywhere; }
+.lamp-meta, .lamp-state { font-size: 0.8125rem; color: var(--text-2); overflow-wrap: anywhere; }
+.lamp-state.is-ok { color: var(--ok); }
+.lamp-state.is-bad { color: var(--error); }

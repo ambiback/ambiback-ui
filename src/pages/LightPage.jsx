@@ -3,6 +3,7 @@ import Choice from '../components/Choice.jsx'
 import Dialog from '../components/Dialog.jsx'
 import ModeTiles from '../components/ModeTiles.jsx'
 import ParamField from '../components/ParamField.jsx'
+import { ListedParams } from '../components/ParamControls.jsx'
 import ResetButton from '../components/ResetButton.jsx'
 import SaveNote from '../components/SaveNote.jsx'
 import Slider from '../components/Slider.jsx'
@@ -292,7 +293,7 @@ export default function LightPage() {
             onSend={(pct) => api.setParam(brightnessDef, fromPercent(pct))}
             saveKey="brightness"
           />
-          {has('brightnesspreset') && (
+          {!caps.phone && has('brightnesspreset') && (
             <Choice
               label={t('brightness.level')}
               value={value('brightnesspreset')}
@@ -315,17 +316,29 @@ export default function LightPage() {
               saveKey="colorvaluegain"
             />
           )}
-          <Advanced section="brightness" titleKey="section.brightness.advanced" reset="light:brightness" />
+          {!caps.phone && <Advanced section="brightness" titleKey="section.brightness.advanced" reset="light:brightness" />}
         </section>
+      )}
+
+      {caps.phone && status && status.cooling === '1' && <p className="note-error" role="status">{t('live.head.cooling')}</p>}
+      {caps.phone && status && status.license === 'limited' && status.sessionleft != null && (
+        <p className="hint" data-testid="session-left">{t('phone.sessionLeft', { m: Math.ceil(Number(status.sessionleft) / 60) })}</p>
       )}
 
       </div>
 
       <div className="col col-side">
         {picture ? <>{colorsCard}{ambientCard}</> : <>{ambientCard}{colorsCard}</>}
+        {caps.phone && (
+          <section className="card" aria-labelledby="phone-light-h">
+            <h2 id="phone-light-h">{t('phone.motion')}</h2>
+            <ListedParams page="light" section="phone" />
+            {caps.lamps && <p className="hint"><a href="#/lamps">{t('lamps.link')}</a></p>}
+          </section>
+        )}
       </div>
 
-      {!wizardState && (
+      {!wizardState && !caps.phone && (
         <section className="card card-invite" aria-labelledby="wiz-invite-h">
           <h2 id="wiz-invite-h">{t('wiz.invite.title')}</h2>
           <p>{t(caps.camera ? 'wiz.invite.text' : 'wiz.invite.textNoCam')}</p>

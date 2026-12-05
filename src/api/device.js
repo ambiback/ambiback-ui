@@ -4,6 +4,8 @@
 // - Every request has a timeout.
 // - Writes to the same parameter that have not started yet are merged: only
 //   the newest value is sent, and every caller gets the same result.
+// - The device key goes on protected parameters and actions. A phone with a
+//   key (`keyOnAll`) gets it on every request, the camera picture included.
 
 export const PROTECTED_PARAMS = new Set([
   'setdeviceappass',
@@ -71,6 +73,8 @@ export function hostOf(baseUrl) {
  * @param {number} [opts.timeoutMs]
  * @param {number} [opts.maxConcurrent]
  * @param {() => string} [opts.getClaimKey]
+ * @param {() => boolean} [opts.keyOnAll]  true: the device wants its key on every request (a phone with a key)
+ * @param {() => void} [opts.onClaimed]  called when the device refuses a request for want of the right key
  * @param {string} [opts.pageProtocol]  location.protocol of the page, for mixed content detection
  */
 export function createDeviceClient({
@@ -79,6 +83,8 @@ export function createDeviceClient({
   timeoutMs = 6000,
   maxConcurrent = 2,
   getClaimKey = () => '',
+  keyOnAll = () => false,
+  onClaimed = null,
   pageProtocol = typeof location !== 'undefined' ? location.protocol : 'http:',
 } = {}) {
   let running = 0
@@ -112,8 +118,19 @@ export function createDeviceClient({
     })
   }
 
-  async function rawRequest(path, as) {
+  function withClaimKey(path) {
+    const key = getClaimKey()
+    if (!key || /[?&]claimkey=/.test(path)) return path
+    return `${path}${path.includes('?') ? '&' : '?'}claimkey=${encodeURIComponent(key)}`
+  }
+
+  /** The path as this device wants it: with the key when it wants it everywhere. */
+  const keyed = (path) => (keyOnAll() ? withClaimKey(path) : path)
+
+  /** `quiet`: a refusal is the answer the caller asked for (checkKey), not news for onClaimed. */
+  async function rawRequest(pathIn, as, quiet = false) {
     if (closed) throw new DeviceError('aborted', 'Connection closed')
+    const path = keyed(pathIn)
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null
     let timedOut = false
     const timer = setTimeout(() => {
@@ -138,7 +155,10 @@ export function createDeviceClient({
         } catch {
           // no body
         }
-        if (/device_claimed|key/i.test(body)) throw new DeviceError('claimed', 'Device key required')
+        if (/device_claimed|key/i.test(body)) {
+          if (onClaimed && !quiet) onClaimed()
+          throw new DeviceError('claimed', 'Device key required')
+        }
       }
       throw new DeviceError('http', `HTTP ${res.status}`)
     }
@@ -150,17 +170,19 @@ export function createDeviceClient({
       }
     }
     const text = await res.text()
+    if (as === 'jsonOrError') {
+      // JSON on success, a text with ERROR for invalid values (the phone's lamp calls).
+      try {
+        return JSON.parse(text)
+      } catch {
+        throw new DeviceError('device', isErrorText(text) ? cleanErrorText(text) : 'The device sent an invalid answer')
+      }
+    }
     if (isErrorText(text)) throw new DeviceError('device', cleanErrorText(text))
     return text
   }
 
   const request = (path, as = 'text') => schedule(() => rawRequest(path, as))
-
-  function withClaimKey(path) {
-    const key = getClaimKey()
-    if (!key) return path
-    return `${path}${path.includes('?') ? '&' : '?'}claimkey=${encodeURIComponent(key)}`
-  }
 
   /** Merged write: newest value wins while the request has not started. */
   function mergedWrite(key, buildPath, value) {
@@ -196,7 +218,7 @@ export function createDeviceClient({
     /** hex: 'RRGGBB'. The firmware expects WWRRGGBB; the old UI sends FF for W. */
     setColor: (hex) => mergedWrite('color', (v) => `/setcolor?color=FF${enc(v.replace('#', '').toUpperCase())}`, hex),
     /** URL of a fresh camera picture. */
-    camUrl: (stamp = Date.now()) => url(`/cam.jpg?ts=${stamp}`),
+    camUrl: (stamp = Date.now()) => url(keyed(`/cam.jpg?ts=${stamp}`)),
     /** point 1-4 (TL, TR, BL, BR), left/top in % */
     setCameraPoint: (point, left, top) =>
       mergedWrite(`cp:${point}`, (v) => `/setcamerapoint?point=${point}&left=${enc(v[0])}&top=${enc(v[1])}`, [left, top]),
@@ -225,6 +247,26 @@ export function createDeviceClient({
     hueLightSettings: (id) => request(`/controllersettings_hue.js?id=${enc(id)}`),
     setHueLight: (param, id, value, zone) =>
       mergedWrite(`hue:${param}:${id}:${zone ?? ''}`, (v) => `/setparam?param=${enc(param)}&id=${enc(id)}&value=${enc(v)}${zone !== undefined ? `&zone=${enc(zone)}` : ''}`, value),
+    // Phone (app "AmbiBack Cam"): device key and lamps. Ids and keys contain ':', '|' and '/'.
+    /** True when `key` is the device key (or the device has none), false when it is refused. */
+    checkKey: (key) =>
+      schedule(async () => {
+        try {
+          await rawRequest(`/checkkey?claimkey=${enc(key)}`, 'text', true)
+          return true
+        } catch (err) {
+          if (err.kind === 'claimed' || (err.kind === 'http' && /403/.test(err.message))) return false
+          throw err
+        }
+      }),
+    /** { receivers: [...], search: { state, found }, add: { state, message } }; the calls below answer the same. */
+    getReceivers: () => request('/getreceivers', 'jsonOrError'),
+    setReceiver: (id, enabled) => request(`/setreceiver?id=${enc(id)}&enabled=${enabled ? 1 : 0}`, 'jsonOrError'),
+    deleteReceiver: (id) => request(`/deletereceiver?id=${enc(id)}`, 'jsonOrError'),
+    searchReceivers: () => request('/searchreceivers', 'jsonOrError'),
+    /** A found entry by its `key`, or a lamp by `kind` and IPv4 address `ip`. */
+    addReceiver: ({ key, kind, ip }) =>
+      request(key != null ? `/addreceiver?key=${enc(key)}` : `/addreceiver?kind=${enc(kind)}&ip=${enc(ip)}`, 'jsonOrError'),
     // DreamScreen
     refreshDreamscreen: () => request('/refresh_dreamscreen_devices'),
     addDreamscreenToNetwork: (ssid) => request(`/dreamscreenaddtonetwork?value=${enc(ssid)}`),

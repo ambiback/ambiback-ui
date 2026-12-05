@@ -3,18 +3,24 @@ import firmware from '../../test/fixtures/firmware-params.json'
 import de from '../i18n/de.js'
 import en from '../i18n/en.js'
 import { deriveCaps } from '../state/caps.js'
-import { availableModes, clampParam, decodeDirection, encodeDirection, MODE, paramDef, PARAMS, PRESET_GROUPS, readCorners, visibleParams } from './schema.js'
+import { availableModes, clampParam, decodeDirection, encodeDirection, MODE, paramDef, PARAMS, PRESET_GROUPS, readCorners, resolveParam, visibleParams } from './schema.js'
+
+// The snapshot test/fixtures/firmware-params.json is the firmware's parameter
+// list. The settings of a phone running the app "AmbiBack Cam" (phone*) are
+// not firmware parameters and are the one exception to the two checks below;
+// 'phone settings' further down checks them against the app's API instead.
+const isPhoneParam = (p) => p.key.startsWith('phone')
 
 describe('parameter list', () => {
   it('only uses parameter names the firmware reports', () => {
     const known = new Set(firmware.names)
-    const unknown = PARAMS.filter((p) => !p.writeOnly && p.source !== 'status').map((p) => p.key).filter((k) => !known.has(k))
+    const unknown = PARAMS.filter((p) => !p.writeOnly && p.source !== 'status' && !isPhoneParam(p)).map((p) => p.key).filter((k) => !known.has(k))
     expect(unknown).toEqual([])
   })
 
   it('only writes with names the firmware accepts', () => {
     const writes = new Set(firmware.writes)
-    expect(PARAMS.map((p) => p.write).filter((w) => !writes.has(w))).toEqual([])
+    expect(PARAMS.filter((p) => !isPhoneParam(p)).map((p) => p.write).filter((w) => !writes.has(w))).toEqual([])
   })
 
   it('covers every camera value the firmware reports', () => {
@@ -193,6 +199,111 @@ describe('capabilities and modes', () => {
     const adv = visibleParams({ page: 'light', advanced: true, caps, params: camParams })
     expect(easy.every((p) => p.level === 'easy')).toBe(true)
     expect(adv.length).toBeGreaterThan(easy.length)
-    expect(adv.length).toBe(PARAMS.filter((p) => p.page === 'light').length)
+    expect(adv.length).toBe(PARAMS.filter((p) => p.page === 'light' && !isPhoneParam(p)).length)
+  })
+})
+
+// /getparamatersasjson of a phone running the app "AmbiBack Cam" (all values are strings).
+const phoneParams = {
+  devicetype: 'AmbiBack_Cam_Phone_Controller', deviceversion: '0.1', devicename: 'AmbiBack Cam Pixel', deviceid: '0XFF00507BDF1E', devicemac: '0200507BDF1E', deviceip: '10.0.2.16',
+  brightnesspreset: '999', brightness: '255', ledmode: '3',
+  camerapoint: { 0: { x: '25', y: '25' }, 1: { x: '75', y: '25' }, 2: { x: '25', y: '75' }, 3: { x: '75', y: '75' } },
+  cammode: '2', camdetaillevel: '9', camresolution: '0', camautoonoff: '1',
+  phone: '1', claimed: '0', phonereceivers: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12',
+  phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0', finished: '0',
+}
+
+describe('phone (app AmbiBack Cam)', () => {
+  it('is recognised by "phone": "1" and loses what only the firmware has', () => {
+    const caps = deriveCaps(phoneParams)
+    expect(caps).toMatchObject({
+      known: true, phone: true, lamps: true, keyOnAll: false, camera: true, cameraPage: true,
+      ambient: false, scenes: false, solidColor: false, led: false, ownLeds: false, relay: false, relayTarget: false, hue: false, dreamscreen: false, bridge: false, tvPage: false,
+    })
+    // Firmware parameters a phone might still report do not bring the features back.
+    const noisy = deriveCaps({ ...phoneParams, ambientpreset: '0', vertical: '18', horizontal: '32', ambibackrelayto: 'AA', huebridgeip: '', dreamscreensupport: '0' })
+    expect(noisy).toMatchObject({ ambient: false, scenes: false, led: false, ownLeds: false, relay: false, hue: false, dreamscreen: false, tvPage: false })
+  })
+
+  it('has lamps only when the app reports them, and wants the key everywhere only when it has one', () => {
+    expect(deriveCaps({ ...phoneParams, phonereceivers: '0' }).lamps).toBe(false)
+    expect(deriveCaps({ ...phoneParams, claimed: '1' }).keyOnAll).toBe(true)
+  })
+
+  it('leaves other devices as they were', () => {
+    for (const p of [camParams, ledParams, bridgeParams]) {
+      expect(deriveCaps(p)).toMatchObject({ phone: false, lamps: false, keyOnAll: false })
+      // A claimed firmware device keeps the key on protected parameters only.
+      expect(deriveCaps({ ...p, claimed: '1' }).keyOnAll).toBe(false)
+    }
+    expect(deriveCaps(null)).toMatchObject({ phone: false, lamps: false, keyOnAll: false })
+  })
+
+  it('only pauses and resumes the light', () => {
+    expect(availableModes(deriveCaps(phoneParams), false)).toEqual([MODE.OFF, MODE.CAMERA])
+    expect(availableModes(deriveCaps(phoneParams), true)).toEqual([MODE.OFF, MODE.CAMERA])
+  })
+
+  it('shows the phone settings and, of the firmware parameters, only what the app accepts', () => {
+    const caps = deriveCaps(phoneParams)
+    const keys = (advanced) => visibleParams({ advanced, caps, params: phoneParams }).map((p) => p.key).sort()
+    const phoneKeys = ['phoneautocorners', 'phoneautostart', 'phoneexposure', 'phonefrontcamera', 'phonelockexposure', 'phoneoffthreshold', 'phonesmoothing']
+    expect(keys(false)).toEqual(['brightness', 'camautoonoff', 'devicename', ...phoneKeys].sort())
+    expect(keys(true)).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'devicename', ...phoneKeys].sort())
+    // Also without the reported values nothing of the firmware's tuning is offered.
+    const all = visibleParams({ advanced: true, caps, params: null }).map((p) => p.key).sort()
+    expect(all).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'devicename', ...phoneKeys].sort())
+  })
+
+  it('places the phone settings: smoothing on Light, start on Device, the rest on Camera', () => {
+    const page = (k) => paramDef(k).page
+    expect(page('phonesmoothing')).toBe('light')
+    expect(page('phoneautostart')).toBe('device')
+    for (const k of ['phoneexposure', 'phonelockexposure', 'phoneoffthreshold', 'phonefrontcamera', 'phoneautocorners']) expect(page(k)).toBe('camera')
+  })
+
+  it('writes every phone setting with set<key> and hides it on firmware devices', () => {
+    const phone = PARAMS.filter(isPhoneParam)
+    expect(phone.length).toBe(7)
+    for (const p of phone) {
+      expect(p.write, p.key).toBe(`set${p.key}`)
+      expect(p.via, p.key).toBeUndefined()
+      expect(p.when(deriveCaps(phoneParams)), p.key).toBe(true)
+      for (const fw of [camParams, ledParams, bridgeParams]) expect(p.when(deriveCaps(fw)), p.key).toBe(false)
+    }
+    expect(paramDef('phonesmoothing')).toMatchObject({ min: 0, max: 100 })
+    expect(paramDef('phoneoffthreshold')).toMatchObject({ min: 5, max: 80 })
+  })
+
+  it('hides the exposure when the phone camera has no exposure correction', () => {
+    const { phoneexposure, phoneexposuremin, phoneexposuremax, ...none } = phoneParams
+    expect([phoneexposure, phoneexposuremin, phoneexposuremax]).toEqual(['0', '-12', '12'])
+    expect(visibleParams({ advanced: true, caps: deriveCaps(none), params: none }).map((p) => p.key)).not.toContain('phoneexposure')
+  })
+})
+
+describe('range from the device', () => {
+  const def = paramDef('phoneexposure')
+  const read = (params) => (key) => params[key]
+
+  it('takes minimum and maximum from the parameters named by minKey and maxKey', () => {
+    const d = resolveParam(def, read({ phoneexposuremin: '-6', phoneexposuremax: '9' }))
+    expect(d).toMatchObject({ min: -6, max: 9, key: 'phoneexposure', write: 'setphoneexposure' })
+    expect(clampParam(d, -20)).toBe(-6)
+    expect(clampParam(d, 20)).toBe(9)
+    expect(clampParam(d, 2.4)).toBe(2)
+    expect(def).toMatchObject({ min: -12, max: 12 }) // the list entry itself is untouched
+  })
+
+  it('keeps the listed range when the device values are missing or unusable', () => {
+    expect(resolveParam(def, read({}))).toBe(def)
+    expect(resolveParam(def, read({ phoneexposuremin: '', phoneexposuremax: 'x' }))).toBe(def)
+    expect(resolveParam(def, read({ phoneexposuremin: '4', phoneexposuremax: '4' }))).toBe(def)
+    expect(resolveParam(def, read({ phoneexposuremin: '-3' }))).toMatchObject({ min: -3, max: 12 })
+  })
+
+  it('returns parameters with a fixed range as they are', () => {
+    const fixed = paramDef('framelength')
+    expect(resolveParam(fixed, () => '1')).toBe(fixed)
   })
 })

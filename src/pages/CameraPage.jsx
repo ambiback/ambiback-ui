@@ -4,7 +4,7 @@ import CameraTuning from '../components/CameraTuning.jsx'
 import CornerEditor from '../components/CornerEditor.jsx'
 import ParamField from '../components/ParamField.jsx'
 import TargetPicker from '../components/TargetPicker.jsx'
-import { Advanced, BoolParam, PresetChoice } from '../components/ParamControls.jsx'
+import { Advanced, BoolParam, ListedParams, PresetChoice } from '../components/ParamControls.jsx'
 import {
   CAM_EXPOSURE_PRESETS, CAM_EXPOSURE_PRESETS_EASY, CAM_INNER_PRESETS, CAM_WB_PRESETS, paramDef,
 } from '../params/schema.js'
@@ -14,6 +14,7 @@ import { useDevice, usePrefs } from '../state/context.js'
  * The camera: picture, corners, exposure and where its colours go. The LEDs
  * at the TV are a page of their own, shown only while the camera drives LEDs
  * itself; with a target the camera takes the target's LED layout.
+ * A phone has its own few camera settings and none of the firmware's tuning.
  */
 export default function CameraPage() {
   const { caps, params } = useDevice()
@@ -55,14 +56,18 @@ export default function CameraPage() {
             <PresetChoice k="camexposurepreset" presets={advanced ? CAM_EXPOSURE_PRESETS : CAM_EXPOSURE_PRESETS_EASY} labelKey="param.camexposurepreset" hintKey="param.camexposurepreset.hint" />
           )}
           {has('caminnerpreset') && <PresetChoice k="caminnerpreset" presets={CAM_INNER_PRESETS} labelKey="param.caminnerpreset" />}
-          {has('camautoonoff') && <BoolParam k="camautoonoff" labelKey="param.camautoonoff" hintKey="param.camautoonoff.hint" />}
-          <Advanced titleKey="section.camera.advanced">
-            {has('camautoonoffdelay') && <ParamField def={paramDef('camautoonoffdelay')} />}
-          </Advanced>
+          {has('camautoonoff') && <BoolParam k="camautoonoff" labelKey="param.camautoonoff" hintKey={caps.phone ? 'param.camautoonoff.hintPhone' : 'param.camautoonoff.hint'} />}
+          {caps.phone && <ListedParams page="camera" section="phone" />}
+          {caps.phone && advanced && has('camdetaillevel') && <ParamField def={paramDef('camdetaillevel')} />}
+          {!caps.phone && (
+            <Advanced titleKey="section.camera.advanced">
+              {has('camautoonoffdelay') && <ParamField def={paramDef('camautoonoffdelay')} />}
+            </Advanced>
+          )}
         </section>
       </div>
 
-      {advanced && <CameraTuning />}
+      {advanced && !caps.phone && <CameraTuning />}
     </div>
   )
 }
