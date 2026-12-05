@@ -11,6 +11,7 @@ function LampText({ lamp }) {
     <span className="lamp-text">
       <span className="lamp-name">{lamp.name || lamp.ip}</span>
       <span className="lamp-meta">{[known(t, `lamps.kind.${lamp.kind}`, lamp.kind), lamp.ip].filter(Boolean).join(' · ')}</span>
+      {lamp.state && <span className={`lamp-state ${STATE_TONE[lamp.state] || ''}`}>{known(t, `lamps.state.${lamp.state}`, lamp.state)}</span>}
     </span>
   )
 }
@@ -110,7 +111,6 @@ export default function LampsPage() {
             return (
               <li key={r.id} className="lamp" data-lamp={r.id}>
                 <LampText lamp={r} />
-                <span className={`lamp-state ${STATE_TONE[r.state] || ''}`}>{known(t, `lamps.state.${r.state}`, r.state)}</span>
                 <input
                   type="checkbox"
                   role="switch"
@@ -129,7 +129,11 @@ export default function LampsPage() {
                     })
                   }}
                 />
-                <button type="button" className="btn btn-plain" aria-label={t('lamps.removeNamed', { name: r.name || r.ip })} onClick={() => setRemove(r)}>{t('lamps.remove')}</button>
+                <button type="button" className="icon-btn" aria-label={t('lamps.removeNamed', { name: r.name || r.ip })} title={t('lamps.remove')} onClick={() => setRemove(r)}>
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 7h16M10 4h4M6.5 7l1 13h9l1-13M10 11v5M14 11v5" />
+                  </svg>
+                </button>
               </li>
             )
           })}
