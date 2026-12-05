@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createDeviceClient, hostOf, normalizeBaseUrl } from '../api/device.js'
 import { useDevice, usePrefs } from '../state/context.js'
-import { getNames, getRecent } from '../state/storage.js'
+import { getNames, getRecent, otherDeviceUi } from '../state/storage.js'
 import ConnectForm from './ConnectForm.jsx'
 
 const PROBE_MS = 2500
@@ -31,8 +31,13 @@ async function scanSubnet(prefix, isCancelled, onFound) {
   }
 }
 
-/** This page for another device: ?device=<host>, same route. Opens in a new window via the browser's link menu. */
+/**
+ * This page for another device, same route: that device's own /ui when a device
+ * served this page, else ?device=<host>. Opens in a new window via the browser's link menu.
+ */
 function linkFor(b) {
+  const away = otherDeviceUi(b)
+  if (away) return away
   const url = new URL(window.location.href)
   url.searchParams.set('device', b.replace(/^https?:\/\//, ''))
   return url.pathname + url.search + url.hash
