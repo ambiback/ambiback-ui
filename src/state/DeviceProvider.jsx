@@ -4,7 +4,7 @@ import { paramDef, PRESET_CUSTOM, PRESET_GROUPS } from '../params/schema.js'
 import { deriveCaps } from './caps.js'
 import { DeviceCtx } from './context.js'
 import { afterPoll, setLocal, valueOf, writeFinished, writeStarted } from './overrides.js'
-import { addRecent, getClaimKey, KEYS, read as readKey, rememberName, resolveStartDevice, setClaimKey, write } from './storage.js'
+import { addRecent, getClaimKey, KEYS, otherDeviceUi, read as readKey, rememberName, resolveStartDevice, setClaimKey, write } from './storage.js'
 
 const POLL_MS = 5000
 const STATUS_EVERY = 2 // status on every 2nd poll
@@ -16,6 +16,13 @@ const keyId = (base) => base || (typeof location !== 'undefined' ? location.orig
 
 function startDevice() {
   if (typeof window === 'undefined') return null
+  // A device's /ui opened with ?device=<another>: load that device's own /ui instead.
+  const fromQuery = new URLSearchParams(window.location.search).get('device')
+  const away = fromQuery ? otherDeviceUi(fromQuery) : null
+  if (away) {
+    window.location.replace(away)
+    return null
+  }
   return resolveStartDevice({
     search: window.location.search,
     stored: (() => {
@@ -229,6 +236,11 @@ export default function DeviceProvider({ children }) {
     const n = normalizeBaseUrl(address)
     if (!n) return
     write(KEYS.base, n)
+    const away = otherDeviceUi(n)
+    if (away) {
+      window.location.assign(away)
+      return
+    }
     const url = new URL(window.location.href)
     url.searchParams.set('device', n.replace(/^https?:\/\//, ''))
     window.history.replaceState(null, '', url.pathname + url.search + url.hash)

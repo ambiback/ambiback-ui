@@ -3,7 +3,7 @@ import { resolveLang, makeT } from '../i18n/index.js'
 import { createThrottle } from '../lib/throttle.js'
 import { routeFor, routeFromHash } from '../routes.js'
 import { afterPoll, setLocal, valueOf, writeFinished, writeStarted } from './overrides.js'
-import { resolveStartDevice } from './storage.js'
+import { deviceUiUrl, resolveStartDevice } from './storage.js'
 
 describe('overrides', () => {
   const params = { brightness: '100' }
@@ -112,5 +112,18 @@ describe('i18n', () => {
 
   it('fills placeholders', () => {
     expect(makeT('de')('brightness.value', { value: 40 })).toBe('40 %')
+  })
+})
+
+describe('switching from a device page', () => {
+  const href = 'http://172.21.0.75/ui?device=172.21.0.80&lang=de#/light'
+  it('goes to the other device\'s own /ui, same route, without ?device=', () => {
+    expect(deviceUiUrl('172.21.0.80', { loadedByDevice: true, href })).toBe('http://172.21.0.80/ui?lang=de#/light')
+    expect(deviceUiUrl('http://172.21.0.56', { loadedByDevice: true, href: 'http://172.21.0.75/ui#/tv' })).toBe('http://172.21.0.56/ui#/tv')
+  })
+  it('stays on the page on GitHub Pages, in the app, and for the same device', () => {
+    expect(deviceUiUrl('172.21.0.80', { loadedByDevice: false, href })).toBeNull()
+    expect(deviceUiUrl('172.21.0.80', { loadedByDevice: true, embedded: true, href })).toBeNull()
+    expect(deviceUiUrl('172.21.0.75', { loadedByDevice: true, href })).toBeNull()
   })
 })
