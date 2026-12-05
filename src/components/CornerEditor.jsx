@@ -26,6 +26,7 @@ export default function CornerEditor({ reloadKey = 0 }) {
   const [drag, setDrag] = useState(null) // { key, x, y }
   const [local, setLocal] = useState({})
   const boxRef = useRef(null)
+  const [picture, setPicture] = useState('')
 
   const device = readCorners(params)
 
@@ -36,6 +37,42 @@ export default function CornerEditor({ reloadKey = 0 }) {
       setStamp(Date.now())
     }
   }, [reloadKey])
+
+  // The picture is fetched, not loaded by <img src>: an app that shows this UI
+  // from an https page blocks http pictures, but lets fetch() through.
+  const camClient = api.client()
+  const camSrc = camClient ? camClient.camUrl(stamp) : ''
+  useEffect(() => {
+    if (!camSrc) return undefined
+    let url = ''
+    let alive = true
+    // AbortController is missing in the old WebViews (Chrome 64) the app supports.
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null
+    const timer = setTimeout(() => {
+      if (ctl) ctl.abort()
+      else if (alive) setFailed(true)
+    }, 15000)
+    fetch(camSrc, { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`)
+        return r.blob()
+      })
+      .then((b) => {
+        if (!alive) return
+        url = URL.createObjectURL(b)
+        setPicture(url)
+      })
+      .catch(() => {
+        if (alive) setFailed(true)
+      })
+      .finally(() => clearTimeout(timer))
+    return () => {
+      alive = false
+      if (ctl) ctl.abort()
+      clearTimeout(timer)
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [camSrc])
 
   // Forget local positions once the device reports them.
   useEffect(() => {
@@ -67,16 +104,14 @@ export default function CornerEditor({ reloadKey = 0 }) {
     return { x: clamp(((e.clientX - r.left) / r.width) * 100), y: clamp(((e.clientY - r.top) / r.height) * 100) }
   }
 
-  const client = api.client()
-  const src = client ? client.camUrl(stamp) : ''
   const pts = ['tl', 'tr', 'br', 'bl'].map((k) => `${pos(k).x},${pos(k).y * 0.75}`).join(' ')
 
   return (
     <div className="corners" data-param="camerapoint">
       <div className="corners-box" ref={boxRef}>
-        {!failed && (
+        {!failed && picture && (
           <img
-            src={src}
+            src={picture}
             alt={t('cam.alt')}
             onLoad={() => { setLoaded(new Date()); setFailed(false) }}
             onError={() => setFailed(true)}
