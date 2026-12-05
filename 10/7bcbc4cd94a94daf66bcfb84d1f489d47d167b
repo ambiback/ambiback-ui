@@ -1,0 +1,100 @@
+src/pages/CameraPage.jsx
+  s_039231c72aaed2::t_b454ded7fe022b 17,59,61-66,70
+  s_039231c72aaed2::t_2bedd4204ca3fa 7,60
+src/components/ParamField.jsx
+  s_039231c72aaed2::t_b454ded7fe022b 2,38,41-42
+src/lib/search.js
+  s_039231c72aaed2::t_b454ded7fe022b 3,17,26,29-30,33-34,63
+e2e/phone.spec.js
+  s_039231c72aaed2::t_9eb1688284241e 1-77,79-178
+  s_039231c72aaed2::t_af36827f19f277 78
+src/i18n/de.js
+  s_039231c72aaed2::t_feece12e823465 666-759
+src/App.jsx
+  s_039231c72aaed2::t_b454ded7fe022b 6,69,71,77
+src/pages/LampsPage.jsx
+  s_039231c72aaed2::t_29ff4f73771ac9 29-30,109,120-123,130
+  s_039231c72aaed2::t_0a0d7f920309b4 1-28,31-42,52-56,58,60,62-71,75-108,110-119,131-205
+  s_039231c72aaed2::t_af36827f19f277 124-129
+  s_039231c72aaed2::t_d6c9dfc484a153 43-51,57,59,61,72-74
+src/api/device.test.js
+  s_039231c72aaed2::t_04fb093c12ac04 127-247
+test/mock-device.test.js
+  s_039231c72aaed2::t_8171408b139834 86-210
+src/pages/DevicePage.jsx
+  s_039231c72aaed2::t_2bedd4204ca3fa 6
+  s_039231c72aaed2::t_b454ded7fe022b 101,134,136-146,203,220-223
+  s_039231c72aaed2::t_f16d7a5091ea2a 224-225
+src/components/Shell.jsx
+  s_039231c72aaed2::t_b454ded7fe022b 13
+src/lib/search.test.js
+  s_039231c72aaed2::t_5efd5fe44643b1 12-36
+AGENTS.md
+  s_039231c72aaed2::t_0ff18d523778f8 26-31,110
+dev/mock-device.mjs
+  s_039231c72aaed2::t_43fbed420597c7 4,9-11,37-186,264-270,316,327-333,514-515
+src/state/caps.js
+  s_039231c72aaed2::t_8aeedfe493ec8b 27,29-32,34-35,37-38,52-54,61,67,69-74
+src/state/DeviceProvider.jsx
+  s_039231c72aaed2::t_45c42792b5e6f5 53-54,56-61,66-75,143-145,204-207,283-289,291-315,317-326,329,332
+  s_039231c72aaed2::t_8627cc8ea38984 109-110
+src/state/state.test.js
+  s_039231c72aaed2::t_8171408b139834 86-100
+eslint.config.js
+  s_039231c72aaed2::t_d6c9dfc484a153 8
+src/lib/lamps.js
+  s_039231c72aaed2::t_0a0d7f920309b4 1-46
+src/lib/live.test.js
+  s_039231c72aaed2::t_5efd5fe44643b1 2,105-154
+  s_039231c72aaed2::t_ee0e0b7becb1d6 155
+src/lib/lamps.test.js
+  s_039231c72aaed2::t_5efd5fe44643b1 1-52
+src/lib/live.js
+  s_039231c72aaed2::t_2bedd4204ca3fa 34-36,106-110,118-133
+  s_039231c72aaed2::t_e04ad705d7ab0b 134-135
+src/components/ParamControls.jsx
+  s_039231c72aaed2::t_b454ded7fe022b 1,4,41,43-49
+  s_039231c72aaed2::t_2bedd4204ca3fa 42
+  s_039231c72aaed2::t_1a2f7947edf741 50-51
+src/routes.js
+  s_039231c72aaed2::t_b454ded7fe022b 2,37-38,42-43
+src/pages/LivePage.jsx
+  s_039231c72aaed2::t_2bedd4204ca3fa 3,8,101
+dev/README.md
+  s_039231c72aaed2::t_0ff18d523778f8 80-95
+src/components/CornerEditor.jsx
+  s_039231c72aaed2::t_2bedd4204ca3fa 21,57-59,67,79
+src/components/KeyDialog.jsx
+  s_039231c72aaed2::t_8627cc8ea38984 7,10,43,48,52
+src/pages/LightPage.jsx
+  s_039231c72aaed2::t_2bedd4204ca3fa 6
+  s_039231c72aaed2::t_b454ded7fe022b 296,319,323-327,332-338,341
+src/api/device.js
+  s_039231c72aaed2::t_269328afbd7161 7-8,76-77,86-87,121-131,133,158-161,173-180,221,250-269
+src/params/schema.test.js
+  s_039231c72aaed2::t_1470d824e792bc 6-12,17,23,202-307
+src/params/schema.js
+  s_039231c72aaed2::t_04fb093c12ac04 255-256
+  s_039231c72aaed2::t_55cdb8362295ed 11-12,32-37,41-43,52-59,62-64,66,89-93,95,102,104-106,108-111,113-119,121-134,136-139,141-152,154-164,168-173,177-181,198-210,240-254,276,279
+  s_039231c72aaed2::t_fef3a80576596a 257-258
+src/styles.css
+  s_039231c72aaed2::t_0a0d7f920309b4 717-726
+src/i18n/en.js
+  s_039231c72aaed2::t_feece12e823465 666-759
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "107bcbc4cd94a94daf66bcfb84d1f489d47d167b",
+  "prompts": {},
+  "sessions": {
+    "s_039231c72aaed2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15d126e1-583b-45a4-aa33-f08a7391081a",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
