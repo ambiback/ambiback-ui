@@ -10,7 +10,8 @@ const TABS = [
   { id: 'light', icon: <><circle cx="12" cy="10" r="5" /><path d="M9.5 18h5M10 21h4" /></> },
   { id: 'tv', icon: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8" /></>, need: 'tvPage' },
   { id: 'camera', icon: <><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>, need: 'cameraPage' },
-  { id: 'lamps', icon: <><path d="M9 18h6M10 21h4" /><path d="M8.5 15a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2h-5c0-.8-.4-1.5-1-2z" /></>, need: 'lamps' },
+  // A lamp with a shade: the bulb is the Light tab
+  { id: 'lamps', icon: <><path d="M8.5 4h7l3.5 8H5z" /><path d="M12 12v8M8 20.5h8" /></>, need: 'lamps' },
   { id: 'hue', icon: <><path d="M12 3v4M5.5 14a6.5 6.5 0 0 1 13 0z" /><path d="M10 17.5a2 2 0 0 0 4 0" /></>, need: 'hue' },
   { id: 'live', icon: <path d="M3 12h4l2.5-6 5 12 2.5-6h4" /> },
   { id: 'device', icon: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M10 7h4M12 17h.01" /></> },

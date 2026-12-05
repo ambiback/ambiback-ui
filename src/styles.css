@@ -182,13 +182,13 @@ a { color: var(--accent); }
 .waiting { color: var(--text-2); text-align: center; padding: 48px 0; }
 
 /* Fields */
-.field { margin-top: 12px; }
+.field { margin-top: 16px; }
 .field:first-child { margin-top: 0; }
 .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
 .field label, .field legend { font-weight: 600; }
 .field-value { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .number {
-  width: 5.5em; min-height: 36px; padding: 4px 8px; border-radius: 8px;
+  width: 5.5em; min-height: 44px; padding: 4px 8px; border-radius: 8px;
   border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; text-align: right;
 }
 
@@ -245,6 +245,8 @@ input[type='range']:disabled { opacity: 0.5; }
   width: 52px; height: 32px; border-radius: 16px; background: var(--fill); border: 1px solid var(--line);
   position: relative; cursor: pointer; margin: 6px 0;
 }
+/* The switch looks 32 px tall; a finger gets 44 */
+.switch::before { content: ''; position: absolute; inset: -7px -4px; }
 .switch::after {
   content: ''; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%;
   background: var(--card); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: transform 0.15s;
@@ -717,10 +719,16 @@ input[type='range']:disabled { opacity: 0.5; }
 
 /* ---------- Lamps of a phone ---------- */
 .lamps { list-style: none; margin: 0; padding: 0; }
-.lamp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.lamp { display: flex; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .lamp:first-child { border-top: 0; }
-.lamp-text { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; }
+.lamp-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .lamp-name { font-weight: 600; overflow-wrap: anywhere; }
 .lamp-meta, .lamp-state { font-size: 0.8125rem; color: var(--text-2); overflow-wrap: anywhere; }
 .lamp-state.is-ok { color: var(--ok); }
 .lamp-state.is-bad { color: var(--error); }
+.icon-btn {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border: 0; border-radius: 50%; background: none; color: var(--text-2); cursor: pointer;
+}
+.icon-btn:hover { background: var(--fill); color: var(--text); }
+.card-foot { margin: 16px 0 0; }

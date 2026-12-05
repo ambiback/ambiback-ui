@@ -333,7 +333,7 @@ export default function LightPage() {
           <section className="card" aria-labelledby="phone-light-h">
             <h2 id="phone-light-h">{t('phone.motion')}</h2>
             <ListedParams page="light" section="phone" />
-            {caps.lamps && <p className="hint"><a href="#/lamps">{t('lamps.link')}</a></p>}
+            {caps.lamps && <p className="card-foot"><a className="btn" href="#/lamps">{t('lamps.link')}</a></p>}
           </section>
         )}
       </div>
