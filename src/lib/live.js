@@ -31,6 +31,9 @@ export const METRICS = [
   { key: 'camavrin', group: 'camera', unit: '', show: (s) => 'camavrin' in s, advanced: true },
   { key: 'camaecvalue', group: 'camera', unit: '', show: (s) => 'camaecvalue' in s, advanced: true },
   { key: 'camagcgain', group: 'camera', unit: '', show: (s) => 'camagcgain' in s, advanced: true },
+  // A phone (app "AmbiBack Cam") reports its battery instead of memory.
+  { key: 'battery', group: 'phone', unit: '%', floor: 0, ceil: 100, show: (s, c) => Boolean(c.phone) && 'battery' in s },
+  { key: 'batterytemp', group: 'phone', unit: '°C', show: (s, c) => Boolean(c.phone) && 'batterytemp' in s },
 ]
 
 /** A number from a status field, or null when it is missing or not a number. */
@@ -100,11 +103,34 @@ export function headline(s, caps) {
   const led = num(s, 'ledfps') || 0
   const net = num(s, 'netfps') || 0
   const cam = num(s, 'camfps') || 0
+  if (caps.phone) {
+    if (s.cooling === '1') return { key: 'live.head.cooling', tone: 'warn' }
+    if (String(s.modestatus).toLowerCase() === 'off') return { key: 'live.head.phoneOff', tone: 'idle' }
+    if (s.tvon === '0') return { key: 'live.head.tvOff', tone: 'idle' }
+  }
   if (caps.camera && cam > 0) return { key: 'live.head.camera', tone: 'ok', vars: { fps: fmt(cam) } }
   if (caps.bridge && net > 0) return { key: 'live.head.bridge', tone: 'ok', vars: { fps: fmt(net), led: fmt(led), hue: fmt(num(s, 'huefps') || 0) } }
   if (net > 0) return { key: 'live.head.video', tone: 'ok', vars: { fps: fmt(net), led: fmt(led) } }
   if (caps.ownLeds && led > 0) return { key: 'live.head.leds', tone: 'ok', vars: { led: fmt(led) } }
   return { key: 'live.head.idle', tone: 'idle' }
+}
+
+/**
+ * What a phone says about itself, as [label key, text key, vars]: battery
+ * and charging, the licence with the time left (free mode: minutes until the
+ * light stops; trial: days), and whether it sees the TV as on.
+ */
+export function phoneFacts(s) {
+  if (!s) return []
+  const out = []
+  if (s.battery != null) out.push(['live.f.battery', s.charging === '1' ? 'live.battery.charging' : 'live.battery.value', { p: s.battery }])
+  if (s.license === 'purchased') out.push(['live.f.license', 'live.lic.purchased'])
+  else if (s.license === 'trial') out.push(['live.f.license', s.trialdays != null ? 'live.lic.trialDays' : 'live.lic.trial', { d: s.trialdays }])
+  else if (s.license === 'limited') {
+    out.push(['live.f.license', s.sessionleft != null ? 'live.lic.limitedLeft' : 'live.lic.limited', { m: Math.ceil(Number(s.sessionleft) / 60) }])
+  }
+  if (s.tvon != null) out.push(['live.f.tv', s.tvon === '1' ? 'live.tv.on' : 'live.tv.off'])
+  return out
 }
 
 /** Share of received frames that were dropped over the samples, in percent, or null. */

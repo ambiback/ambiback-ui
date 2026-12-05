@@ -3,6 +3,7 @@ import ConnectForm from '../components/ConnectForm.jsx'
 import { ConfirmAction, DeviceKey, ParamSetter, RawView } from '../components/DeviceTools.jsx'
 import FirmwareCard from '../components/FirmwareCard.jsx'
 import ParamField from '../components/ParamField.jsx'
+import { ListedParams } from '../components/ParamControls.jsx'
 import TargetPicker from '../components/TargetPicker.jsx'
 import TextField from '../components/TextField.jsx'
 import { hostOf } from '../api/device.js'
@@ -97,6 +98,7 @@ export default function DevicePage() {
       const word = signalWord(status.wifirssi, t)
       rows.push([t('device.wifi'), `${status.wifinetwork}${word ? ` (${t('device.signal')}: ${word}, ${status.wifirssi} dBm)` : ''}`])
     }
+    if (caps.phone) rows.push([t('phone.appVersion'), params.deviceversion])
     if (advanced) {
       rows.push([t('device.type'), params.devicetype])
       rows.push([t('device.id'), params.deviceid])
@@ -129,9 +131,19 @@ export default function DevicePage() {
         </section>
       )}
 
-      {params && <FirmwareCard />}
+      {params && !caps.phone && <FirmwareCard />}
 
-      {params && (
+      {/* A phone has no firmware, setup wizard or restart: its app settings and the device key instead. */}
+      {params && caps.phone && (
+        <section className="card" aria-labelledby="phone-h">
+          <h2 id="phone-h">{t('section.phone')}</h2>
+          <ListedParams page="device" section="phone" />
+          {(advanced || hasKey || caps.keyOnAll) && <DeviceKey />}
+          <p className="hint">{t('phone.appHint')}</p>
+        </section>
+      )}
+
+      {params && !caps.phone && (
         <section className="card" aria-labelledby="act-h">
           <h2 id="act-h">{t('device.actions')}</h2>
           <div className="field" data-param="wizard">
@@ -188,7 +200,7 @@ export default function DevicePage() {
       {params && advanced && (
         <section className="card" aria-labelledby="adv-h">
           <h2 id="adv-h">{t('device.advanced')}</h2>
-          <Group id="general" titleKey="section.general"><SectionParams section="general" /></Group>
+          {!caps.phone && <Group id="general" titleKey="section.general"><SectionParams section="general" /></Group>}
           {has('deviceapenabled') && (
             <Group id="ap" titleKey="section.ap">
               <SectionParams section="ap" />
@@ -205,10 +217,12 @@ export default function DevicePage() {
               <DreamscreenTools />
             </Group>
           )}
-          <Group id="debug" titleKey="section.debug">
-            <SectionParams section="debug" />
-            <ConfirmAction k="wps" label={t('wps.button')} title={t('wps.title')} text={t('wps.text')} confirm={t('wps.button')} run={(c) => c.startWps()} />
-          </Group>
+          {!caps.phone && (
+            <Group id="debug" titleKey="section.debug">
+              <SectionParams section="debug" />
+              <ConfirmAction k="wps" label={t('wps.button')} title={t('wps.title')} text={t('wps.text')} confirm={t('wps.button')} run={(c) => c.startWps()} />
+            </Group>
+          )}
           <Group id="paramsetter" titleKey="section.paramsetter"><ParamSetter /></Group>
           <Group id="raw" titleKey="section.raw"><RawView /></Group>
         </section>

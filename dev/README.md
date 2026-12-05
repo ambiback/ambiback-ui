@@ -77,6 +77,22 @@ same origin:
 | Slow (1.5 s per answer) | http://127.0.0.1:8093/ |
 | Corner detection fails | http://127.0.0.1:8094/ |
 | Development build, newer than the latest release | http://127.0.0.1:8096/ |
+| Phone with the app "AmbiBack Cam" | http://127.0.0.1:8097/ |
+| Phone with a device key (`test1234`) | http://127.0.0.1:8098/ |
+
+The two phone profiles answer like the app "AmbiBack Cam": `"phone": "1"` in
+`/getparamatersasjson`, the `phone*` settings, battery, licence and TV state in
+`/getstatusasjson`, only `/setcolormode?mode=0|3`, and no firmware endpoints
+(restart, WPS, firmware, Hue, DreamScreen answer 404). They have lamps:
+`/getreceivers`, `/setreceiver`, `/deletereceiver`, `/searchreceivers` and
+`/addreceiver`. A search or an add moves on with every `/getreceivers`:
+state 1 (or 4, waiting for a button, for Hue and Nanoleaf) on the first read,
+2 on the second. An address ending in `.99` fails with `not_found`.
+The phone on 8098 has a device key: every call except
+`/getparamatersasjson` and `/getstatusasjson` answers 403 without
+`claimkey=test1234`, and `/checkkey` tells whether a key is right. Another key:
+`MOCK_PHONE_KEY=secret npm run mock`. Phones are left out of the other mocks'
+`/discover`.
 
 A simulated Philips Hue bridge runs on `127.0.0.1:8095` (pair with that
 address). It has 20 colour lights and a white one in six rooms, and

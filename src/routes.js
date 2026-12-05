@@ -1,5 +1,5 @@
 // Hash routes of the new UI and redirects from the current UI's routes.
-export const ROUTES = ['light', 'tv', 'camera', 'device', 'wizard', 'hue', 'live']
+export const ROUTES = ['light', 'tv', 'camera', 'device', 'wizard', 'hue', 'live', 'lamps']
 
 const LEGACY = {
   system: 'device',
@@ -34,9 +34,13 @@ export function pageFor(page, section, caps) {
  * Where a route really goes on this device, or the route itself. #/tv on a
  * bridge leads to Hue, on a camera that relays to its picture; #/camera
  * without a camera leads to TV (the legacy camera page was the TV setup).
+ * A phone has no setup wizard and no Hue page; the lamps page is only for a
+ * phone with lamps.
  */
 export function routeFor(route, caps) {
   if (!caps || !caps.known) return route
+  if (route === 'lamps' && !caps.lamps) return 'light'
+  if (caps.phone && (route === 'wizard' || route === 'hue')) return 'light'
   if (route === 'tv' && !caps.tvPage) return caps.cameraPage ? 'camera' : caps.hue ? 'hue' : 'light'
   if (route === 'camera' && !caps.cameraPage) return caps.tvPage ? 'tv' : 'light'
   return route

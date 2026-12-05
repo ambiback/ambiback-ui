@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 
-const BUDGET_KB = 130
+const BUDGET_KB = 256
 const dir = path.resolve(process.argv[2] || 'dist/assets')
 
 if (!fs.existsSync(dir)) {

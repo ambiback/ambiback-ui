@@ -24,14 +24,18 @@ const has = (params, key) => Object.prototype.hasOwnProperty.call(params, key)
  */
 export function deriveCaps(params, relayTo) {
   if (!params) {
-    return { known: false, camera: false, ambient: false, scenes: false, solidColor: false, bridge: false, relay: false, relayTarget: false, hue: false, dreamscreen: false, led: false, ownLeds: false, tvPage: true, cameraPage: false }
+    return { known: false, camera: false, ambient: false, scenes: false, solidColor: false, bridge: false, relay: false, relayTarget: false, hue: false, dreamscreen: false, led: false, ownLeds: false, tvPage: true, cameraPage: false, phone: false, lamps: false, keyOnAll: false }
   }
+  // A phone running the app "AmbiBack Cam" answers the same API with fewer
+  // features: camera mode and off only, no LEDs of its own, no Ambient, no
+  // Hue or DreamScreen of the firmware. Its lamps are a section of their own.
+  const phone = String(params.phone) === '1'
   const type = String(params.devicetype || '').toLowerCase()
-  const bridge = type.includes('bridge')
-  const hue = has(params, 'huesupportenabled') || has(params, 'huebridgeip')
+  const bridge = !phone && type.includes('bridge')
+  const hue = !phone && (has(params, 'huesupportenabled') || has(params, 'huebridgeip'))
   const camera = has(params, 'camresolution') || has(params, 'cammode')
-  const led = has(params, 'vertical') && has(params, 'horizontal')
-  const relay = has(params, 'ambibackrelayto')
+  const led = !phone && has(params, 'vertical') && has(params, 'horizontal')
+  const relay = !phone && has(params, 'ambibackrelayto')
   const relayTarget = relay && String(relayTo ?? params.ambibackrelayto ?? '').trim() !== ''
   // A camera that sends its colours to another AmbiBack takes LED count,
   // layout and direction from that device when the relay starts, so its own
@@ -45,22 +49,28 @@ export function deriveCaps(params, relayTo) {
     // Hue. Since firmware 0.5.233 a solid colour (/setcolor) takes that path
     // too; older firmware sent it only to a LED strip, so an older bridge
     // gets scenes but no solid colours.
-    ambient: !bridge || has(params, 'ambientpreset'),
-    scenes: has(params, 'ambientpreset'),
-    solidColor: !bridge || bridgeSolidColor(params.deviceversion),
+    ambient: !phone && (!bridge || has(params, 'ambientpreset')),
+    scenes: !phone && has(params, 'ambientpreset'),
+    solidColor: !phone && (!bridge || bridgeSolidColor(params.deviceversion)),
     bridge,
     led,
     ownLeds,
     relay,
     relayTarget,
     hue,
-    dreamscreen: has(params, 'dreamscreensupport') || has(params, 'dreamscreengroupid'),
+    dreamscreen: !phone && (has(params, 'dreamscreensupport') || has(params, 'dreamscreengroupid')),
     // The bridge has no LEDs of its own and no camera, so it gets no TV page:
     // its picture layout sits on the Hue page and its relay target on the
     // Device page. A bridge without Hue keeps the TV page for its layout.
     // The TV page is about the LEDs at the TV; a camera gets it only while it
     // drives LEDs itself. Picture, corners and target are on the camera page.
-    tvPage: (!bridge || !hue) && (!camera || ownLeds),
+    tvPage: !phone && (!bridge || !hue) && (!camera || ownLeds),
     cameraPage: camera,
+    phone,
+    // The phone's lamps (/getreceivers), when its app has them.
+    lamps: phone && String(params.phonereceivers) === '1',
+    // A phone with a device key wants the key on every request, the firmware
+    // only on protected parameters and actions.
+    keyOnAll: phone && String(params.claimed) === '1',
   }
 }

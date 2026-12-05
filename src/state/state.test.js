@@ -83,6 +83,21 @@ describe('routes', () => {
     expect(routeFor('camera', { known: false })).toBe('camera')
   })
 
+  it('gives a phone its lamps page and neither setup wizard nor Hue page', () => {
+    const phone = { known: true, phone: true, lamps: true, cameraPage: true, tvPage: false, hue: false }
+    expect(routeFromHash('#/lamps')).toBe('lamps')
+    expect(routeFor('lamps', phone)).toBe('lamps')
+    expect(routeFor('lamps', { ...phone, lamps: false })).toBe('light')
+    expect(routeFor('wizard', phone)).toBe('light')
+    expect(routeFor('hue', phone)).toBe('light')
+    expect(routeFor('tv', phone)).toBe('camera')
+    for (const r of ['light', 'camera', 'live', 'device']) expect(routeFor(r, phone)).toBe(r)
+    // Other devices: no lamps page, the wizard stays.
+    const cam = { known: true, cameraPage: true, tvPage: true, hue: false }
+    expect(routeFor('lamps', cam)).toBe('light')
+    expect(routeFor('wizard', cam)).toBe('wizard')
+  })
+
 })
 
 describe('start device', () => {

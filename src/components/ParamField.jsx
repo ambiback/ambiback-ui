@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { clampParam, PRESET_CUSTOM, toShown } from '../params/schema.js'
+import { clampParam, PRESET_CUSTOM, resolveParam, toShown } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import Choice from './Choice.jsx'
 import SaveNote from './SaveNote.jsx'
@@ -35,9 +35,11 @@ function SelectField({ def, label, value, onChange }) {
  * Renders one parameter from the schema with its raw value (Advanced).
  * Write-only parameters (the firmware does not report them) show no current state.
  */
-export default function ParamField({ def, hint }) {
+export default function ParamField({ def: listed, hint }) {
   const { value, api } = useDevice()
   const { t } = usePrefs()
+  // A range can come from the device (e.g. the exposure steps of a phone camera).
+  const def = resolveParam(listed, value)
   const raw = value(def.key)
   const v = toShown(def, raw)
   const label = t(`param.${def.key}`)

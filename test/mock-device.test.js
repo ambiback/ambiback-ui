@@ -83,3 +83,128 @@ describe('camera endpoints', () => {
     expect(await fail.client.camDetect(false)).toMatchObject({ state: 3 })
   })
 })
+
+describe('phone (app AmbiBack Cam)', () => {
+  let phone
+  let locked
+  const withKey = (key) => createDeviceClient({ baseUrl: locked.client.baseUrl, pageProtocol: 'http:', getClaimKey: () => key, keyOnAll: () => true })
+  beforeAll(async () => {
+    phone = await start('phone')
+    locked = await start('phonekey')
+  })
+
+  it('is a phone with lamps and without the firmware features', async () => {
+    const p = await phone.client.getParams()
+    expect(p.phone).toBe('1')
+    expect(deriveCaps(p)).toMatchObject({ phone: true, lamps: true, keyOnAll: false, camera: true, ambient: false, hue: false, relay: false, tvPage: false })
+    const s = await phone.client.getStatus()
+    expect(s).toMatchObject({ modestatus: 'Cam', license: 'limited', cooling: '0', tvon: '1' })
+    expect(Number(s.battery)).toBeGreaterThan(0)
+    expect(s.freeheap).toBeUndefined()
+    expect(await phone.client.discover()).toEqual([])
+  })
+
+  it('only pauses and resumes the light', async () => {
+    await expect(phone.client.setMode(2)).rejects.toMatchObject({ kind: 'device' })
+    await phone.client.setMode(0)
+    expect((await phone.client.getParams()).ledmode).toBe('0')
+    expect((await phone.client.getStatus()).modestatus).toBe('Off')
+    await phone.client.setMode(3)
+    expect((await phone.client.getParams()).ledmode).toBe('3')
+  })
+
+  it('takes its own settings in their ranges and refuses the firmware ones', async () => {
+    await phone.client.setParam('setphonesmoothing', 55)
+    await phone.client.setParam('setphoneexposure', -12)
+    await phone.client.setParam('setbrightness', 0)
+    await phone.client.setParam('setdevicename', 'Mein Handy')
+    await phone.client.setPreset('setbrightnesspreset', 3) // accepted and ignored
+    expect(await phone.client.getParams()).toMatchObject({ phonesmoothing: '55', phoneexposure: '-12', brightness: '0', devicename: 'Mein Handy', brightnesspreset: '999' })
+    await expect(phone.client.setParam('setphoneexposure', 13)).rejects.toMatchObject({ kind: 'device' })
+    await expect(phone.client.setParam('setphoneoffthreshold', 4)).rejects.toMatchObject({ kind: 'device' })
+    await expect(phone.client.setParam('setambientpreset', 1)).rejects.toMatchObject({ kind: 'device' })
+    await expect(phone.client.setParam('setcammode', 1)).rejects.toMatchObject({ kind: 'device' })
+    await expect(phone.client.reboot()).rejects.toMatchObject({ kind: 'http' })
+    await expect(phone.client.firmwareIndex()).rejects.toMatchObject({ kind: 'http' })
+  })
+
+  it('moves corners and detects them like the firmware', async () => {
+    await phone.client.setCameraPoint(2, 70, 30)
+    expect((await phone.client.getParams()).camerapoint[1]).toEqual({ x: '70', y: '30' })
+    expect(await phone.client.camDetect(true)).toMatchObject({ state: 1 })
+  })
+
+  it('lists lamps, switches and removes them', async () => {
+    const c = phone.client
+    const first = await c.getReceivers()
+    expect(first.receivers.map((r) => r.kind)).toEqual(['wled', 'ambiback', 'hue', 'hue'])
+    expect(first).toMatchObject({ search: { state: 0, found: [] }, add: { state: 0, message: '' } })
+    const off = await c.setReceiver('wled:aabbcc000001', false)
+    expect(off.receivers[0]).toMatchObject({ enabled: '0', state: 'off' })
+    // A Hue bridge streams to one area: switching the second on switches the first off.
+    const hue = (await c.setReceiver('hue:001788fffe000001/area-2', true)).receivers.filter((r) => r.kind === 'hue')
+    expect(hue.map((r) => r.enabled)).toEqual(['0', '1'])
+    const less = await c.deleteReceiver('ambiback:246f28000089')
+    expect(less.receivers.map((r) => r.id)).not.toContain('ambiback:246f28000089')
+    await expect(c.setReceiver('nope', true)).rejects.toMatchObject({ kind: 'device' })
+    await expect(c.deleteReceiver('nope')).rejects.toMatchObject({ kind: 'device' })
+  })
+
+  it('searches and adds lamps through the states of the app', async () => {
+    const c = phone.client
+    expect((await c.searchReceivers()).search).toEqual({ state: 1, found: [] })
+    expect((await c.getReceivers()).search.state).toBe(1)
+    const done = await c.getReceivers()
+    expect(done.search.state).toBe(2)
+    expect(done.search.found.map((f) => f.key)).toEqual(['lifx|d073d5000001', 'hue|001788fffe000002', 'nanoleaf|10.0.2.4'])
+
+    expect((await c.addReceiver({ key: 'lifx|d073d5000001' })).add).toEqual({ state: 1, message: '' })
+    await c.getReceivers()
+    const added = await c.getReceivers()
+    expect(added.add.state).toBe(2)
+    expect(added.receivers.find((r) => r.id === 'lifx:d073d5000001')).toMatchObject({ kind: 'lifx', enabled: '1', state: 'streaming' })
+    expect(added.search.found.map((f) => f.key)).not.toContain('lifx|d073d5000001')
+
+    // A Hue bridge waits for its button, then brings all its areas, the first one on.
+    expect((await c.addReceiver({ key: 'hue|001788fffe000002' })).add).toEqual({ state: 4, message: 'button_hue' })
+    await c.getReceivers()
+    const areas = (await c.getReceivers()).receivers.filter((r) => r.id.startsWith('hue:001788fffe000002/'))
+    expect(areas.map((r) => r.enabled)).toEqual(['1', '0'])
+
+    // By address: nothing answers at .99; bad values are an error text.
+    expect((await c.addReceiver({ kind: 'wled', ip: '10.0.0.99' })).add.state).toBe(1)
+    await c.getReceivers()
+    expect((await c.getReceivers()).add).toEqual({ state: 3, message: 'not_found' })
+    await expect(c.addReceiver({ kind: 'hue', ip: '10.0.0.5' })).rejects.toMatchObject({ kind: 'device' })
+    await expect(c.addReceiver({ kind: 'wled', ip: 'wled.local' })).rejects.toMatchObject({ kind: 'device' })
+    await expect(c.addReceiver({ key: 'lifx|unknown' })).rejects.toMatchObject({ kind: 'device' })
+  })
+
+  it('with a device key answers only parameters and status without it', async () => {
+    const none = locked.client
+    const p = await none.getParams()
+    expect(p.claimed).toBe('1')
+    expect(deriveCaps(p).keyOnAll).toBe(true)
+    expect((await none.getStatus()).modestatus).toBe('Cam')
+    for (const call of [() => none.getReceivers(), () => none.searchReceivers(), () => none.setMode(0), () => none.setParam('setbrightness', 100), () => none.setPreset('setbrightnesspreset', 1), () => none.setCameraPoint(1, 5, 5), () => none.camDetect(false), () => none.discover()]) {
+      await expect(call()).rejects.toMatchObject({ kind: 'claimed' })
+    }
+    expect((await fetch(none.camUrl(1))).status).toBe(403)
+    expect(await none.checkKey('nope')).toBe(false)
+    expect(await none.checkKey('test1234')).toBe(true)
+    await expect(withKey('nope').getReceivers()).rejects.toMatchObject({ kind: 'claimed' })
+  })
+
+  it('with the right key on every request works like the phone without one', async () => {
+    const c = withKey('test1234')
+    locked.mock.log.length = 0
+    expect((await c.getReceivers()).receivers.length).toBe(4)
+    await c.setMode(0)
+    await c.setParam('setphonesmoothing', 10)
+    expect(await c.camDetect(false)).toMatchObject({ state: 0 })
+    expect((await fetch(c.camUrl(1))).status).toBe(200)
+    expect(locked.mock.log.length).toBe(5)
+    for (const line of locked.mock.log) expect(line, line).toMatch(/[?&]claimkey=test1234$/)
+    expect(await phone.client.checkKey('anything')).toBe(true) // no key set: every key is right
+  })
+})

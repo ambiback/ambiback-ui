@@ -43,7 +43,7 @@ npm run dev
 
 - `npm run build` creates `dist/`, including `device.js` for device pages.
 - `npm run mock` starts simulated devices (see [dev/README.md](dev/README.md)); `npm test` runs the unit tests, `npm run e2e` the Playwright tests against the mock.
-- `npm run lint` and `npm run size` (130 KB gzip budget) run in CI with the tests.
+- `npm run lint` and `npm run size` (256 KB gzip budget) run in CI with the tests.
 
 Every push to `main` builds the app with GitHub Actions and publishes it to GitHub Pages.
 

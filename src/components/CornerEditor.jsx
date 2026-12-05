@@ -18,7 +18,7 @@ function timeText(date, lang) {
  * the arrow keys (1 %, with Shift 5 %). The picture only reloads on request.
  */
 export default function CornerEditor({ reloadKey = 0 }) {
-  const { params, api } = useDevice()
+  const { params, api, caps, askKey } = useDevice()
   const { t, lang } = usePrefs()
   const [stamp, setStamp] = useState(() => Date.now())
   const [loaded, setLoaded] = useState(null)
@@ -54,6 +54,9 @@ export default function CornerEditor({ reloadKey = 0 }) {
     }, 15000)
     fetch(camSrc, { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
       .then((r) => {
+        // A phone with a device key refuses the picture without the right key:
+        // ask for it. The key is part of camSrc, so the picture loads again.
+        if (r.status === 403 && caps.keyOnAll && alive) askKey()
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.blob()
       })
@@ -61,6 +64,7 @@ export default function CornerEditor({ reloadKey = 0 }) {
         if (!alive) return
         url = URL.createObjectURL(b)
         setPicture(url)
+        setFailed(false)
       })
       .catch(() => {
         if (alive) setFailed(true)
@@ -72,7 +76,7 @@ export default function CornerEditor({ reloadKey = 0 }) {
       clearTimeout(timer)
       if (url) URL.revokeObjectURL(url)
     }
-  }, [camSrc])
+  }, [camSrc]) // eslint-disable-line react-hooks/exhaustive-deps -- caps and askKey only matter when the fetch answers
 
   // Forget local positions once the device reports them.
   useEffect(() => {

@@ -8,6 +8,8 @@
 //   section  group on the page
 //   level    'easy' | 'advanced'
 //   when     optional (caps) => bool, device condition
+//   minKey/maxKey  optional: parameters that hold the range of this device
+//            (see resolveParam); min/max are then the fallback
 //   def      firmware default (used by reset)
 // Ranges follow the firmware's /setparam checks (ambiwebserver_api.cpp) and
 // the legacy UI sliders. Labels live in the language files under `param.<key>`.
@@ -27,12 +29,18 @@ export const COLOR_PRESETS = [1, 2, 3, 4]
 export const BRIGHTNESS_PRESETS = [1, 2, 3, 4, 5, 6]
 export const MOTION_PRESETS = [1, 2, 3, 4, 5]
 
+// Device conditions. A phone (app "AmbiBack Cam") answers the same API but has
+// none of the firmware's tuning: `fw` marks what only the firmware has.
+const fw = (c) => !c.phone
+const fwCam = (c) => c.camera && !c.phone
+const phone = (c) => Boolean(c.phone)
+
 export const PARAMS = [
   // Brightness
   { key: 'brightness', write: 'setbrightness', preset: 'brightnesspreset', type: 'range', min: 5, max: 255, step: 5, page: 'light', section: 'brightness', level: 'easy', def: 255 },
-  { key: 'brightnesspreset', write: 'setbrightnesspreset', via: 'preset', type: 'select', options: [...BRIGHTNESS_PRESETS, PRESET_CUSTOM], page: 'light', section: 'brightness', level: 'easy', def: 3 },
-  { key: 'colorvaluegain', write: 'setcolorvaluegain', preset: 'brightnesspreset', type: 'range', min: 25, max: 500, step: 5, page: 'light', section: 'brightness', level: 'easy', def: 100 },
-  { key: 'minimumluminosity', write: 'setminimumluminosity', type: 'range', min: 0, max: 255, step: 5, page: 'light', section: 'brightness', level: 'advanced', def: 0 },
+  { key: 'brightnesspreset', write: 'setbrightnesspreset', via: 'preset', type: 'select', options: [...BRIGHTNESS_PRESETS, PRESET_CUSTOM], page: 'light', section: 'brightness', level: 'easy', when: fw, def: 3 },
+  { key: 'colorvaluegain', write: 'setcolorvaluegain', preset: 'brightnesspreset', type: 'range', min: 25, max: 500, step: 5, page: 'light', section: 'brightness', level: 'easy', when: fw, def: 100 },
+  { key: 'minimumluminosity', write: 'setminimumluminosity', type: 'range', min: 0, max: 255, step: 5, page: 'light', section: 'brightness', level: 'advanced', when: fw, def: 0 },
 
   // Ambient
   { key: 'ambientpreset', write: 'setambientpreset', type: 'select', options: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], page: 'light', section: 'ambient', level: 'easy', when: (c) => c.scenes, def: 0 },
@@ -41,21 +49,21 @@ export const PARAMS = [
   { key: 'ambienthealthintensity', write: 'setambienthealthintensity', type: 'range', min: 1, max: 100, step: 1, page: 'light', section: 'ambient', level: 'easy', when: (c) => c.scenes, def: 80 },
 
   // Colours
-  { key: 'colorpreset', write: 'setcolorpreset', via: 'preset', type: 'select', options: [...COLOR_PRESETS, PRESET_CUSTOM], page: 'light', section: 'colors', level: 'easy', def: 1 },
-  { key: 'colorboost', write: 'setcolorboost', preset: 'colorpreset', type: 'range', min: 0, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', def: 0 },
-  { key: 'colorboostbalance', write: 'setcolorboostbalance', type: 'range', min: 0, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', def: 50 },
-  { key: 'colorboostmin', write: 'setcolorboostmin', preset: 'colorpreset', type: 'range', min: 0, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', def: 0 },
-  { key: 'colorboostthreshold', write: 'setcolorboostthreshold', preset: 'colorpreset', type: 'range', min: 0, max: 255, step: 1, page: 'light', section: 'colors', level: 'advanced', def: 0 },
-  { key: 'colorboostred', write: 'setcolorboostred', type: 'range', min: 5, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', def: 100 },
-  { key: 'colorboostgreen', write: 'setcolorboostgreen', type: 'range', min: 5, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', def: 100 },
-  { key: 'colorboostblue', write: 'setcolorboostblue', type: 'range', min: 5, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', def: 100 },
+  { key: 'colorpreset', write: 'setcolorpreset', via: 'preset', type: 'select', options: [...COLOR_PRESETS, PRESET_CUSTOM], page: 'light', section: 'colors', level: 'easy', when: fw, def: 1 },
+  { key: 'colorboost', write: 'setcolorboost', preset: 'colorpreset', type: 'range', min: 0, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', when: fw, def: 0 },
+  { key: 'colorboostbalance', write: 'setcolorboostbalance', type: 'range', min: 0, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', when: fw, def: 50 },
+  { key: 'colorboostmin', write: 'setcolorboostmin', preset: 'colorpreset', type: 'range', min: 0, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', when: fw, def: 0 },
+  { key: 'colorboostthreshold', write: 'setcolorboostthreshold', preset: 'colorpreset', type: 'range', min: 0, max: 255, step: 1, page: 'light', section: 'colors', level: 'advanced', when: fw, def: 0 },
+  { key: 'colorboostred', write: 'setcolorboostred', type: 'range', min: 5, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', when: fw, def: 100 },
+  { key: 'colorboostgreen', write: 'setcolorboostgreen', type: 'range', min: 5, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', when: fw, def: 100 },
+  { key: 'colorboostblue', write: 'setcolorboostblue', type: 'range', min: 5, max: 100, step: 5, page: 'light', section: 'colors', level: 'advanced', when: fw, def: 100 },
 
   // Motion
-  { key: 'motionpreset', write: 'setmotionpreset', via: 'preset', type: 'select', options: [...MOTION_PRESETS, PRESET_CUSTOM], page: 'light', section: 'motion', level: 'easy', def: 2 },
-  { key: 'framesmoothing', write: 'setframesmoothing', preset: 'motionpreset', type: 'range', min: 0, max: 8, step: 1, page: 'light', section: 'motion', level: 'advanced', def: 0 },
-  { key: 'framelength', write: 'setframelength', preset: 'motionpreset', type: 'range', min: 10, max: 100, step: 5, page: 'light', section: 'motion', level: 'advanced', def: 10 },
+  { key: 'motionpreset', write: 'setmotionpreset', via: 'preset', type: 'select', options: [...MOTION_PRESETS, PRESET_CUSTOM], page: 'light', section: 'motion', level: 'easy', when: fw, def: 2 },
+  { key: 'framesmoothing', write: 'setframesmoothing', preset: 'motionpreset', type: 'range', min: 0, max: 8, step: 1, page: 'light', section: 'motion', level: 'advanced', when: fw, def: 0 },
+  { key: 'framelength', write: 'setframelength', preset: 'motionpreset', type: 'range', min: 10, max: 100, step: 5, page: 'light', section: 'motion', level: 'advanced', when: fw, def: 10 },
   // The firmware also requires framedelay >= framelength.
-  { key: 'framedelay', write: 'setframedelay', preset: 'motionpreset', type: 'range', min: 10, max: 500, step: 5, page: 'light', section: 'motion', level: 'advanced', def: 40 },
+  { key: 'framedelay', write: 'setframedelay', preset: 'motionpreset', type: 'range', min: 10, max: 500, step: 5, page: 'light', section: 'motion', level: 'advanced', when: fw, def: 40 },
 
   // Device
   { key: 'devicename', write: 'setdevicename', type: 'text', page: 'device', section: 'general', level: 'easy', def: 'AmbiBack' },
@@ -78,99 +86,99 @@ export const PARAMS = [
   { key: 'colorblue', write: 'setcolorblue', type: 'range', min: 1, max: 255, step: 1, page: 'tv', section: 'leds', level: 'advanced', when: (c) => c.ownLeds, def: 255 },
 
   // Camera: picture
-  { key: 'camhmirror', write: 'setcamhmirror', type: 'bool', page: 'camera', section: 'camera', level: 'easy', when: (c) => c.camera, def: 0 },
-  { key: 'camvflip', write: 'setcamvflip', type: 'bool', page: 'camera', section: 'camera', level: 'easy', when: (c) => c.camera, def: 0 },
-  { key: 'campreset', write: 'setcampreset', via: 'preset', type: 'select', options: [...CAM_WB_PRESETS, PRESET_CUSTOM], page: 'camera', section: 'camera', level: 'easy', when: (c) => c.camera, def: 3 },
-  { key: 'camexposurepreset', write: 'setcamexposurepreset', via: 'preset', type: 'select', options: [...CAM_EXPOSURE_PRESETS, PRESET_CUSTOM], page: 'camera', section: 'camera', level: 'easy', when: (c) => c.camera, def: 2 },
-  { key: 'caminnerpreset', write: 'setcaminnerpreset', via: 'preset', type: 'select', options: [...CAM_INNER_PRESETS, PRESET_CUSTOM], page: 'camera', section: 'camera', level: 'easy', when: (c) => c.camera, def: 3 },
+  { key: 'camhmirror', write: 'setcamhmirror', type: 'bool', page: 'camera', section: 'camera', level: 'easy', when: fwCam, def: 0 },
+  { key: 'camvflip', write: 'setcamvflip', type: 'bool', page: 'camera', section: 'camera', level: 'easy', when: fwCam, def: 0 },
+  { key: 'campreset', write: 'setcampreset', via: 'preset', type: 'select', options: [...CAM_WB_PRESETS, PRESET_CUSTOM], page: 'camera', section: 'camera', level: 'easy', when: fwCam, def: 3 },
+  { key: 'camexposurepreset', write: 'setcamexposurepreset', via: 'preset', type: 'select', options: [...CAM_EXPOSURE_PRESETS, PRESET_CUSTOM], page: 'camera', section: 'camera', level: 'easy', when: fwCam, def: 2 },
+  { key: 'caminnerpreset', write: 'setcaminnerpreset', via: 'preset', type: 'select', options: [...CAM_INNER_PRESETS, PRESET_CUSTOM], page: 'camera', section: 'camera', level: 'easy', when: fwCam, def: 3 },
   { key: 'camautoonoff', write: 'setcamautoonoff', type: 'bool', page: 'camera', section: 'camera', level: 'easy', when: (c) => c.camera, def: 0 },
-  { key: 'camautoonoffdelay', write: 'setcamautoonoffdelay', type: 'select', options: CAM_AUTO_OFF_DELAYS, unit: 's', page: 'camera', section: 'camera', level: 'advanced', when: (c) => c.camera, def: 15 },
+  { key: 'camautoonoffdelay', write: 'setcamautoonoffdelay', type: 'select', options: CAM_AUTO_OFF_DELAYS, unit: 's', page: 'camera', section: 'camera', level: 'advanced', when: fwCam, def: 15 },
 
 
   // Camera in detail (Advanced). Sections follow the legacy UI; ranges are
   // the legacy sliders. Exposure and colour values are stored per preset by
   // the firmware, so changing them does not switch the preset.
   // Picture area
-  { key: 'cammode', write: 'setcammode', type: 'select', options: [0, 1, 2], page: 'camera', section: 'cam-area', level: 'advanced', when: (c) => c.camera, def: 2 },
+  { key: 'cammode', write: 'setcammode', type: 'select', options: [0, 1, 2], page: 'camera', section: 'cam-area', level: 'advanced', when: fwCam, def: 2 },
   { key: 'camdetaillevel', write: 'setcamdetaillevel', type: 'range', min: 3, max: 15, step: 2, page: 'camera', section: 'cam-area', level: 'advanced', when: (c) => c.camera, def: 7 },
-  { key: 'camdetailsmooth', write: 'setcamdetailsmooth', type: 'bool', page: 'camera', section: 'cam-area', level: 'advanced', when: (c) => c.camera, def: 1, writeOnly: true },
-  { key: 'caminnerhori', write: 'setcaminnerhori', type: 'range', min: 1, max: 50, step: 1, page: 'camera', section: 'cam-area', level: 'advanced', when: (c) => c.camera, def: 15, scale: 100, preset: 'caminnerpreset' },
-  { key: 'caminnervert', write: 'setcaminnervert', type: 'range', min: 1, max: 50, step: 1, page: 'camera', section: 'cam-area', level: 'advanced', when: (c) => c.camera, def: 15, scale: 100, preset: 'caminnerpreset' },
+  { key: 'camdetailsmooth', write: 'setcamdetailsmooth', type: 'bool', page: 'camera', section: 'cam-area', level: 'advanced', when: fwCam, def: 1, writeOnly: true },
+  { key: 'caminnerhori', write: 'setcaminnerhori', type: 'range', min: 1, max: 50, step: 1, page: 'camera', section: 'cam-area', level: 'advanced', when: fwCam, def: 15, scale: 100, preset: 'caminnerpreset' },
+  { key: 'caminnervert', write: 'setcaminnervert', type: 'range', min: 1, max: 50, step: 1, page: 'camera', section: 'cam-area', level: 'advanced', when: fwCam, def: 15, scale: 100, preset: 'caminnerpreset' },
   // Smoothing between camera frames
-  { key: 'camsmoothmode', write: 'setcamsmooth', type: 'select', options: [0, 1, 2, 3, 255], page: 'camera', section: 'cam-smooth', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camsmoothenable', write: 'setcamsmoothenable', type: 'bool', page: 'camera', section: 'cam-smooth', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camsmoothmaxframes', write: 'setcamsmoothmaxframes', type: 'range', min: 1, max: 8, step: 1, page: 'camera', section: 'cam-smooth', level: 'advanced', when: (c) => c.camera, def: 4 },
-  { key: 'camsmoothmaxdiff', write: 'setcamsmoothmaxdiff', type: 'range', min: 8, max: 240, step: 8, page: 'camera', section: 'cam-smooth', level: 'advanced', when: (c) => c.camera, def: 128 },
+  { key: 'camsmoothmode', write: 'setcamsmooth', type: 'select', options: [0, 1, 2, 3, 255], page: 'camera', section: 'cam-smooth', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camsmoothenable', write: 'setcamsmoothenable', type: 'bool', page: 'camera', section: 'cam-smooth', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camsmoothmaxframes', write: 'setcamsmoothmaxframes', type: 'range', min: 1, max: 8, step: 1, page: 'camera', section: 'cam-smooth', level: 'advanced', when: fwCam, def: 4 },
+  { key: 'camsmoothmaxdiff', write: 'setcamsmoothmaxdiff', type: 'range', min: 8, max: 240, step: 8, page: 'camera', section: 'cam-smooth', level: 'advanced', when: fwCam, def: 128 },
   // White balance and colour
-  { key: 'camawhitebalance', write: 'setcamawhitebalance', type: 'bool', page: 'camera', section: 'cam-color', level: 'advanced', when: (c) => c.camera, def: 1 },
-  { key: 'camawbgaincontrol', write: 'setcamawbgain', type: 'bool', page: 'camera', section: 'cam-color', level: 'advanced', when: (c) => c.camera, def: 1 },
-  { key: 'camwbmode', write: 'setcamwbmode', type: 'select', options: [0, 1, 2, 3, 4], page: 'camera', section: 'cam-color', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camcolorcorred', write: 'setcamcolorred', type: 'range', min: 5, max: 200, step: 5, page: 'camera', section: 'cam-color', level: 'advanced', when: (c) => c.camera, def: 100 },
-  { key: 'camcolorcorgreen', write: 'setcamcolorgreen', type: 'range', min: 5, max: 200, step: 5, page: 'camera', section: 'cam-color', level: 'advanced', when: (c) => c.camera, def: 100 },
-  { key: 'camcolorcorblue', write: 'setcamcolorblue', type: 'range', min: 5, max: 200, step: 5, page: 'camera', section: 'cam-color', level: 'advanced', when: (c) => c.camera, def: 100 },
-  { key: 'camsaturation', write: 'setcamsaturation', type: 'range', min: -2, max: 2, step: 1, page: 'camera', section: 'cam-color', level: 'advanced', when: (c) => c.camera, def: 0 },
+  { key: 'camawhitebalance', write: 'setcamawhitebalance', type: 'bool', page: 'camera', section: 'cam-color', level: 'advanced', when: fwCam, def: 1 },
+  { key: 'camawbgaincontrol', write: 'setcamawbgain', type: 'bool', page: 'camera', section: 'cam-color', level: 'advanced', when: fwCam, def: 1 },
+  { key: 'camwbmode', write: 'setcamwbmode', type: 'select', options: [0, 1, 2, 3, 4], page: 'camera', section: 'cam-color', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camcolorcorred', write: 'setcamcolorred', type: 'range', min: 5, max: 200, step: 5, page: 'camera', section: 'cam-color', level: 'advanced', when: fwCam, def: 100 },
+  { key: 'camcolorcorgreen', write: 'setcamcolorgreen', type: 'range', min: 5, max: 200, step: 5, page: 'camera', section: 'cam-color', level: 'advanced', when: fwCam, def: 100 },
+  { key: 'camcolorcorblue', write: 'setcamcolorblue', type: 'range', min: 5, max: 200, step: 5, page: 'camera', section: 'cam-color', level: 'advanced', when: fwCam, def: 100 },
+  { key: 'camsaturation', write: 'setcamsaturation', type: 'range', min: -2, max: 2, step: 1, page: 'camera', section: 'cam-color', level: 'advanced', when: fwCam, def: 0 },
   // Adaptive exposure and gain
-  { key: 'camadptexp', write: 'setcamadptexp', type: 'bool', page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 1 },
-  { key: 'camwhiteactthreshold', write: 'setcamwhiteactthreshold', type: 'range', min: 64, max: 255, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 200 },
-  { key: 'camwhiteminamount', write: 'setcamwhiteminimumamount', type: 'range', min: 0, max: 100, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 10 },
-  { key: 'camaecminvalue', write: 'setcamaecminvalue', type: 'range', min: 0, max: 600, step: 8, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camaecmaxvalue', write: 'setcamaecmaxvalue', type: 'range', min: 0, max: 1200, step: 8, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 1200 },
-  { key: 'camaecvalue', write: 'setcamaecvalue', type: 'range', min: 0, max: 1200, step: 8, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 300 },
-  { key: 'camadaptivechangepercent', write: 'setcamadaptivechangepercent', type: 'range', min: 1, max: 50, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 10 },
-  { key: 'camwhitebeforeactthreshold', write: 'setcambeforewhiteactthreshold', type: 'range', min: 0, max: 64, step: 4, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 16 },
-  { key: 'camadaptivechangedelay', write: 'setcamadaptivechangedelay', type: 'range', min: 0, max: 1000, step: 10, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 100 },
-  { key: 'camadptgain', write: 'setcamadptgain', type: 'bool', page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camadptgainmax', write: 'setcamadaptivegainmax', type: 'range', min: 0, max: 16, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 8 },
-  { key: 'camadptgaindown', write: 'setcamadaptivegaindown', type: 'range', min: 0, max: 255, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 32 },
-  { key: 'camadptgainup', write: 'setcamadaptivegainup', type: 'range', min: 0, max: 255, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 64 },
-  { key: 'camagcgain', write: 'setcamagcgain', type: 'range', min: 0, max: 30, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: (c) => c.camera, def: 0, source: 'status' },
+  { key: 'camadptexp', write: 'setcamadptexp', type: 'bool', page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 1 },
+  { key: 'camwhiteactthreshold', write: 'setcamwhiteactthreshold', type: 'range', min: 64, max: 255, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 200 },
+  { key: 'camwhiteminamount', write: 'setcamwhiteminimumamount', type: 'range', min: 0, max: 100, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 10 },
+  { key: 'camaecminvalue', write: 'setcamaecminvalue', type: 'range', min: 0, max: 600, step: 8, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camaecmaxvalue', write: 'setcamaecmaxvalue', type: 'range', min: 0, max: 1200, step: 8, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 1200 },
+  { key: 'camaecvalue', write: 'setcamaecvalue', type: 'range', min: 0, max: 1200, step: 8, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 300 },
+  { key: 'camadaptivechangepercent', write: 'setcamadaptivechangepercent', type: 'range', min: 1, max: 50, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 10 },
+  { key: 'camwhitebeforeactthreshold', write: 'setcambeforewhiteactthreshold', type: 'range', min: 0, max: 64, step: 4, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 16 },
+  { key: 'camadaptivechangedelay', write: 'setcamadaptivechangedelay', type: 'range', min: 0, max: 1000, step: 10, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 100 },
+  { key: 'camadptgain', write: 'setcamadptgain', type: 'bool', page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camadptgainmax', write: 'setcamadaptivegainmax', type: 'range', min: 0, max: 16, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 8 },
+  { key: 'camadptgaindown', write: 'setcamadaptivegaindown', type: 'range', min: 0, max: 255, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 32 },
+  { key: 'camadptgainup', write: 'setcamadaptivegainup', type: 'range', min: 0, max: 255, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 64 },
+  { key: 'camagcgain', write: 'setcamagcgain', type: 'range', min: 0, max: 30, step: 1, page: 'camera', section: 'cam-exposure', level: 'advanced', when: fwCam, def: 0, source: 'status' },
   // Black screen detection
-  { key: 'camcoloractivationthreshold', write: 'setcamactivationthreshold', type: 'range', min: 0, max: 128, step: 1, page: 'camera', section: 'cam-black', level: 'advanced', when: (c) => c.camera, def: 16 },
-  { key: 'camminpixelamount', write: 'setcamminpixelamount', type: 'range', min: 0, max: 100, step: 5, page: 'camera', section: 'cam-black', level: 'advanced', when: (c) => c.camera, def: 5 },
-  { key: 'camcolorblackthresholdsmoothing', write: 'setcamblackthresholdsmooth', type: 'range', min: 0, max: 16, step: 1, page: 'camera', section: 'cam-black', level: 'advanced', when: (c) => c.camera, def: 4 },
-  { key: 'camcolorblackremovethreshold', write: 'setcamblackremovethreshold', type: 'range', min: 0, max: 128, step: 1, page: 'camera', section: 'cam-black', level: 'advanced', when: (c) => c.camera, def: 16 },
+  { key: 'camcoloractivationthreshold', write: 'setcamactivationthreshold', type: 'range', min: 0, max: 128, step: 1, page: 'camera', section: 'cam-black', level: 'advanced', when: fwCam, def: 16 },
+  { key: 'camminpixelamount', write: 'setcamminpixelamount', type: 'range', min: 0, max: 100, step: 5, page: 'camera', section: 'cam-black', level: 'advanced', when: fwCam, def: 5 },
+  { key: 'camcolorblackthresholdsmoothing', write: 'setcamblackthresholdsmooth', type: 'range', min: 0, max: 16, step: 1, page: 'camera', section: 'cam-black', level: 'advanced', when: fwCam, def: 4 },
+  { key: 'camcolorblackremovethreshold', write: 'setcamblackremovethreshold', type: 'range', min: 0, max: 128, step: 1, page: 'camera', section: 'cam-black', level: 'advanced', when: fwCam, def: 16 },
   // Legacy "DEVELOPER Camera Options (DO NOT TOUCH)"
-  { key: 'camhighquality', write: 'setcamhighquality', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'cambpc', write: 'setcambpc', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camwpc', write: 'setcamwpc', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 1 },
-  { key: 'camdenoise', write: 'setcamdenoise', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camlenc', write: 'setcamlenc', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 1 },
-  { key: 'camrawgma', write: 'setcamrawgma', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 1 },
-  { key: 'camcontrast', write: 'setcamcontrast', type: 'range', min: -2, max: 2, step: 1, page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'cambrightness', write: 'setcambrightness', type: 'range', min: -2, max: 2, step: 1, page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camaec', write: 'setcamaec', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 1 },
-  { key: 'camaec2', write: 'setcamaec2', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camaelevels', write: 'setcamaelevels', type: 'range', min: -2, max: 2, step: 1, page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camagaincontrol', write: 'setcamagaincontrol', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: (c) => c.camera, def: 1, writeOnly: true },
+  { key: 'camhighquality', write: 'setcamhighquality', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'cambpc', write: 'setcambpc', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camwpc', write: 'setcamwpc', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 1 },
+  { key: 'camdenoise', write: 'setcamdenoise', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camlenc', write: 'setcamlenc', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 1 },
+  { key: 'camrawgma', write: 'setcamrawgma', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 1 },
+  { key: 'camcontrast', write: 'setcamcontrast', type: 'range', min: -2, max: 2, step: 1, page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'cambrightness', write: 'setcambrightness', type: 'range', min: -2, max: 2, step: 1, page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camaec', write: 'setcamaec', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 1 },
+  { key: 'camaec2', write: 'setcamaec2', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camaelevels', write: 'setcamaelevels', type: 'range', min: -2, max: 2, step: 1, page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camagaincontrol', write: 'setcamagaincontrol', type: 'bool', page: 'camera', section: 'cam-developer', level: 'advanced', when: fwCam, def: 1, writeOnly: true },
   // Legacy "EXPERT Options (DO NOT TOUCH)". Resolution 1 (128x160) fails in camera mode and is not offered.
-  { key: 'camperformance', write: 'setcamperformance', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], labels: ['50 fps', '45 fps', '40 fps', '35 fps', '30 fps', '25 fps', '20 fps'], page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 5 },
-  { key: 'camresolution', write: 'setcamres', type: 'select', options: [0, 2, 3, 4, 5], labels: { 0: '160×120', 1: '128×160', 2: '176×144', 3: '240×176', 4: '320×240', 5: '400×296' }, page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 4 },
-  { key: 'camquality', write: 'setcamquality', type: 'range', min: 0, max: 63, step: 1, page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 40 },
-  { key: 'camflicker', write: 'setcamflicker', type: 'select', options: [0, 1, 2], page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camfreq', write: 'setcamfreq', type: 'select', options: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], labels: ['10 MHz', '12 MHz', '14 MHz', '16 MHz', '18 MHz', '20 MHz', '22 MHz', '24 MHz', '25 MHz', '26 MHz', '27 MHz'], page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 10 },
-  { key: 'camfbcount', write: 'setcambufcount', type: 'select', options: [1, 2, 3, 4, 5], labels: { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' }, page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 2 },
-  { key: 'camdcw', write: 'setcamdcw', type: 'bool', page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 1 },
-  { key: 'camoverclock', write: 'setcamoverclock', type: 'bool', page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camspecialeffect', write: 'setcamspecialeffect', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 0 },
-  { key: 'camcolorbar', write: 'setcamcolorbar', type: 'bool', page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 0, writeOnly: true },
-  { key: 'camagainceilingsensor', write: 'setcamagainceilingsensor', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], labels: ['x2', 'x4', 'x8', 'x16', 'x32', 'x64', 'x128'], page: 'camera', section: 'cam-expert', level: 'advanced', when: (c) => c.camera, def: 0, writeOnly: true },
+  { key: 'camperformance', write: 'setcamperformance', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], labels: ['50 fps', '45 fps', '40 fps', '35 fps', '30 fps', '25 fps', '20 fps'], page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 5 },
+  { key: 'camresolution', write: 'setcamres', type: 'select', options: [0, 2, 3, 4, 5], labels: { 0: '160×120', 1: '128×160', 2: '176×144', 3: '240×176', 4: '320×240', 5: '400×296' }, page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 4 },
+  { key: 'camquality', write: 'setcamquality', type: 'range', min: 0, max: 63, step: 1, page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 40 },
+  { key: 'camflicker', write: 'setcamflicker', type: 'select', options: [0, 1, 2], page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camfreq', write: 'setcamfreq', type: 'select', options: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], labels: ['10 MHz', '12 MHz', '14 MHz', '16 MHz', '18 MHz', '20 MHz', '22 MHz', '24 MHz', '25 MHz', '26 MHz', '27 MHz'], page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 10 },
+  { key: 'camfbcount', write: 'setcambufcount', type: 'select', options: [1, 2, 3, 4, 5], labels: { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' }, page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 2 },
+  { key: 'camdcw', write: 'setcamdcw', type: 'bool', page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 1 },
+  { key: 'camoverclock', write: 'setcamoverclock', type: 'bool', page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camspecialeffect', write: 'setcamspecialeffect', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 0 },
+  { key: 'camcolorbar', write: 'setcamcolorbar', type: 'bool', page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 0, writeOnly: true },
+  { key: 'camagainceilingsensor', write: 'setcamagainceilingsensor', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], labels: ['x2', 'x4', 'x8', 'x16', 'x32', 'x64', 'x128'], page: 'camera', section: 'cam-expert', level: 'advanced', when: fwCam, def: 0, writeOnly: true },
 
 
   // Device page (Advanced unless noted). Protected values need the device key on claimed devices.
-  { key: 'restorelastledmode', write: 'setrestorelastledmode', type: 'bool', page: 'device', section: 'general', level: 'advanced', def: 0 },
-  { key: 'buttonmode', write: 'setbuttonmode', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], page: 'device', section: 'general', level: 'advanced', def: 0 },
-  { key: 'wififailhandling', write: 'setwififail', type: 'select', options: [0, 1, 2], page: 'device', section: 'general', level: 'advanced', protected: true, def: 0 },
-  { key: 'deviceapenabled', write: 'setwifiapenable', type: 'bool', page: 'device', section: 'ap', level: 'advanced', protected: true, def: 0 },
-  { key: 'provisioningenabled', write: 'setprovisioningenable', type: 'bool', page: 'device', section: 'ap', level: 'advanced', protected: true, def: 1 },
-  { key: 'provisioningtimeoutminutes', write: 'setprovisioningtimeout', type: 'range', min: 1, max: 60, step: 1, page: 'device', section: 'ap', level: 'advanced', protected: true, def: 5 },
+  { key: 'restorelastledmode', write: 'setrestorelastledmode', type: 'bool', page: 'device', section: 'general', level: 'advanced', when: fw, def: 0 },
+  { key: 'buttonmode', write: 'setbuttonmode', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], page: 'device', section: 'general', level: 'advanced', when: fw, def: 0 },
+  { key: 'wififailhandling', write: 'setwififail', type: 'select', options: [0, 1, 2], page: 'device', section: 'general', level: 'advanced', protected: true, when: fw, def: 0 },
+  { key: 'deviceapenabled', write: 'setwifiapenable', type: 'bool', page: 'device', section: 'ap', level: 'advanced', protected: true, when: fw, def: 0 },
+  { key: 'provisioningenabled', write: 'setprovisioningenable', type: 'bool', page: 'device', section: 'ap', level: 'advanced', protected: true, when: fw, def: 1 },
+  { key: 'provisioningtimeoutminutes', write: 'setprovisioningtimeout', type: 'range', min: 1, max: 60, step: 1, page: 'device', section: 'ap', level: 'advanced', protected: true, when: fw, def: 5 },
   { key: 'ambibackrelaydirect', write: 'setrelaytodirect', type: 'bool', page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 0 },
   { key: 'ambibackrelaywifidirect', write: 'setrelaywifidirect', type: 'bool', page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 0 },
   { key: 'ambibackrelaymode', write: 'setrelaymode', type: 'select', options: [1, 2], labels: { 1: 'UDP', 2: 'TCP' }, page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 1 },
-  { key: 'debugsyslogserver', write: 'setdebugsyslogserver', type: 'text', page: 'device', section: 'debug', level: 'advanced', protected: true, def: '' },
-  { key: 'debugsyslogport', write: 'setdebugsyslogport', type: 'number', min: 1, max: 65535, page: 'device', section: 'debug', level: 'advanced', protected: true, def: 514 },
-  { key: 'debugserial', write: 'setdebugserial', type: 'bool', page: 'device', section: 'debug', level: 'advanced', protected: true, def: 0 },
-  { key: 'debugsyslog', write: 'setdebugsyslog', type: 'bool', page: 'device', section: 'debug', level: 'advanced', protected: true, def: 0 },
-  { key: 'debugultra', write: 'setdebugultra', type: 'bool', page: 'device', section: 'debug', level: 'advanced', protected: true, def: 0 },
+  { key: 'debugsyslogserver', write: 'setdebugsyslogserver', type: 'text', page: 'device', section: 'debug', level: 'advanced', protected: true, when: fw, def: '' },
+  { key: 'debugsyslogport', write: 'setdebugsyslogport', type: 'number', min: 1, max: 65535, page: 'device', section: 'debug', level: 'advanced', protected: true, when: fw, def: 514 },
+  { key: 'debugserial', write: 'setdebugserial', type: 'bool', page: 'device', section: 'debug', level: 'advanced', protected: true, when: fw, def: 0 },
+  { key: 'debugsyslog', write: 'setdebugsyslog', type: 'bool', page: 'device', section: 'debug', level: 'advanced', protected: true, when: fw, def: 0 },
+  { key: 'debugultra', write: 'setdebugultra', type: 'bool', page: 'device', section: 'debug', level: 'advanced', protected: true, when: fw, def: 0 },
   { key: 'dreamscreensupport', write: 'setdreamscreensupport', type: 'bool', page: 'device', section: 'dreamscreen', level: 'advanced', when: (c) => c.dreamscreen, def: 0 },
   { key: 'dreamscreenemulation', write: 'setdreamscreenemulation', type: 'bool', page: 'device', section: 'dreamscreen', level: 'advanced', when: (c) => c.dreamscreen, def: 0 },
   { key: 'dreamscreengroupid', write: 'setdreamscreengroup', type: 'number', min: 0, max: 255, page: 'device', section: 'dreamscreen', level: 'advanced', when: (c) => c.dreamscreen, def: 0 },
@@ -187,6 +195,19 @@ export const PARAMS = [
 
   // Where the colours go (camera page on cameras, see pageFor). Value: MAC of the target, '' = this device drives the LEDs.
   { key: 'ambibackrelayto', write: 'setrelaytarget', type: 'text', page: 'tv', section: 'target', level: 'easy', when: (c) => c.relay, protected: true, def: '' },
+
+  // Phone (app "AmbiBack Cam"): its own settings, read under the key and
+  // written with set<key>. The firmware has none of them. The exposure range
+  // comes from the phone's camera (minKey/maxKey, see resolveParam); the phone
+  // leaves phoneexposure out when its camera has no exposure correction.
+  // `def` is the value of a freshly installed app.
+  { key: 'phonesmoothing', write: 'setphonesmoothing', type: 'range', min: 0, max: 100, step: 1, page: 'light', section: 'phone', level: 'easy', when: phone, def: 30 },
+  { key: 'phoneoffthreshold', write: 'setphoneoffthreshold', type: 'range', min: 5, max: 80, step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 34 },
+  { key: 'phonelockexposure', write: 'setphonelockexposure', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 1 },
+  { key: 'phoneexposure', write: 'setphoneexposure', type: 'range', min: -12, max: 12, minKey: 'phoneexposuremin', maxKey: 'phoneexposuremax', step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
+  { key: 'phonefrontcamera', write: 'setphonefrontcamera', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
+  { key: 'phoneautocorners', write: 'setphoneautocorners', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
+  { key: 'phoneautostart', write: 'setphoneautostart', type: 'bool', page: 'device', section: 'phone', level: 'easy', when: phone, def: 0 },
 ]
 
 // Members of a preset group are overwritten by the firmware when the preset is
@@ -216,6 +237,25 @@ export function clampParam(def, value) {
   return Math.round((n - def.min) / step) * step + def.min
 }
 
+/**
+ * The parameter with the range of this device, for entries that name the
+ * parameters holding it (minKey/maxKey), e.g. the exposure steps of a phone
+ * camera. `read(key)` gives a device value. Without usable values the
+ * entry's own min/max stay.
+ */
+export function resolveParam(def, read) {
+  if (!def || (!def.minKey && !def.maxKey)) return def
+  const num = (key, fallback) => {
+    const raw = key ? read(key) : null
+    const n = raw == null || raw === '' ? NaN : Number(raw)
+    return Number.isFinite(n) ? n : fallback
+  }
+  const min = num(def.minKey, def.min)
+  const max = num(def.maxKey, def.max)
+  if (!(min < max) || (min === def.min && max === def.max)) return def
+  return { ...def, min, max }
+}
+
 /** Parameters visible for a page, level and device. */
 export function visibleParams({ page, section, advanced, caps, params }) {
   return PARAMS.filter((p) =>
@@ -233,8 +273,10 @@ export const MODE = { OFF: 0, VIDEO: 1, AMBIENT: 2, CAMERA: 3, RELAY: 4, DEMO: 5
  * Modes the device offers.
  * Video: only devices without a camera receive a network picture.
  * Relay: Advanced only, when the device has relay parameters.
+ * A phone only pauses (off) and resumes (camera) its light.
  */
 export function availableModes(caps, advanced) {
+  if (caps.phone) return [MODE.OFF, MODE.CAMERA]
   const list = [MODE.OFF]
   if (caps.camera) list.push(MODE.CAMERA)
   if (caps.ambient) list.push(MODE.AMBIENT)
