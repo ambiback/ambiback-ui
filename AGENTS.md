@@ -60,7 +60,7 @@ npm test          # Vitest: parameter list, API layer, caps, wizard, search
 npm run build
 npm run e2e       # Playwright (starts the mock devices itself)
 npm run lint
-npm run size      # 130 KB gzip budget for JS and CSS
+npm run size      # 256 KB gzip budget for JS and CSS
 ```
 
 `npm run mock` starts the simulated devices for manual testing
