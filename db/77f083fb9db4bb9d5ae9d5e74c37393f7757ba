@@ -1,0 +1,33 @@
+src/i18n/de.js
+  s_45037309813716::t_a3c84e4fcc5d3a 142-143,459-477
+src/params/schema.js
+  s_45037309813716::t_a3c84e4fcc5d3a 67,172-174,181-185
+src/i18n/en.js
+  s_45037309813716::t_a3c84e4fcc5d3a 142-143,459-477
+src/pages/DevicePage.jsx
+  s_45037309813716::t_a3c84e4fcc5d3a 34,36-40,209
+test/fixtures/firmware-params.json
+  s_45037309813716::t_16c2cc1a8c8c91 2,62-64,142-146,247,270,272-274,287-289
+src/components/ParamField.jsx
+  s_45037309813716::t_a3c84e4fcc5d3a 94
+src/pages/LightPage.jsx
+  s_45037309813716::t_a3c84e4fcc5d3a 49-51
+dev/mock-device.mjs
+  s_45037309813716::t_8cddc9cc07cd0b 243,254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "db77f083fb9db4bb9d5ae9d5e74c37393f7757ba",
+  "prompts": {},
+  "sessions": {
+    "s_45037309813716": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0b97a488-c6a4-461c-8f69-7487a2375bee",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
