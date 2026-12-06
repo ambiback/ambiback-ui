@@ -1,0 +1,28 @@
+src/i18n/de.js
+  s_039231c72aaed2::t_5f2aa3f4fdf2dd 673
+src/i18n/en.js
+  s_039231c72aaed2::t_5f2aa3f4fdf2dd 673
+dev/mock-device.mjs
+  s_039231c72aaed2::t_b6bdaf07025ac0 115
+e2e/phone.spec.js
+  s_039231c72aaed2::t_b6bdaf07025ac0 35,180-188
+  s_039231c72aaed2::t_8e6c565e622acc 189
+src/pages/LightPage.jsx
+  s_039231c72aaed2::t_5f2aa3f4fdf2dd 325-328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9eeae578dd1bca5e7687d7e31fe28a6775b06b8f",
+  "prompts": {},
+  "sessions": {
+    "s_039231c72aaed2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15d126e1-583b-45a4-aa33-f08a7391081a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
