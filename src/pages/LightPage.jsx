@@ -322,7 +322,10 @@ export default function LightPage() {
 
       {caps.phone && status && status.cooling === '1' && <p className="note-error" role="status">{t('live.head.cooling')}</p>}
       {caps.phone && status && status.license === 'limited' && status.sessionleft != null && (
-        <p className="hint" data-testid="session-left">{t('phone.sessionLeft', { m: Math.ceil(Number(status.sessionleft) / 60) })}</p>
+        <p className="hint" data-testid="session-left">
+          {t('phone.sessionLeft', { m: Math.ceil(Number(status.sessionleft) / 60) })}
+          {status.sessionpaused === '1' && <> {t('phone.sessionPaused')}</>}
+        </p>
       )}
 
       </div>

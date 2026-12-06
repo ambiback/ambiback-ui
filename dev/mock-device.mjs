@@ -112,7 +112,7 @@ function createPhone(profile, P) {
       devicename: P.devicename, deviceip: P.deviceip, videostatus: 'disconnected', modestatus: off ? 'Off' : 'Cam', wifinetwork: '', wifirssi: '-30',
       ledfps: fps, uptime: String(Math.round((Date.now() - started) / 1000)), camfps: fps,
       battery: String(Math.round(82 + wave(120, 3))), charging: '1', batterytemp: String(Math.round(31 + wave(90, 2))), tvon: '1', cooling: '0',
-      license: 'limited', sessionleft: String(Math.max(0, 1800 - Math.round((Date.now() - started) / 1000) % 1800)),
+      license: 'limited', sessionleft: String(Math.max(0, 1800 - Math.round((Date.now() - started) / 1000) % 1800)), sessionpaused: '0',
       receivers: String(receivers.length), receiverson: String(receivers.filter((r) => r.enabled === '1').length),
     }
     s.finished = '0'

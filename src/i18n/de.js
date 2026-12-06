@@ -670,6 +670,7 @@ export default {
   'phone.appVersion': 'App-Version',
   'phone.appHint': 'Dieses Gerät ist ein Handy mit der App AmbiBack Cam. Läuft das Licht in der App nicht, ist das Handy von hier aus nicht erreichbar.',
   'phone.sessionLeft': 'Kostenloser Modus: Das Licht läuft noch {m} Minuten.',
+  'phone.sessionPaused': 'Die Zeit steht, solange keine Lampe Licht bekommt (Fernseher aus, Pause, Abkühlen).',
   'param.phonesmoothing': 'Weiche Übergänge',
   'param.phonesmoothing.hint': 'Höher: Die Lampen folgen dem Bild sanfter. Niedriger: Sie reagieren schneller.',
   'param.phoneoffthreshold': 'Fernseher gilt als aus bis Helligkeit',
