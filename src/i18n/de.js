@@ -457,7 +457,7 @@ export default {
   'param.ambibackrelaywifidirect': 'Weitergabe über Wi-Fi Direct',
   'param.ambibackrelaymode': 'Protokoll',
   'param.wifino11b': '802.11b-Raten aus',
-  'param.wifino11b.hint': 'Nur zum Testen bei schwachem WLAN: Das Gerät nutzt die langsamen Raten von 1 bis 11 Mbit/s nicht mehr. Wirkt nach einem Neustart.',
+  'param.wifino11b.hint': 'Nur zum Testen: Das Gerät nutzt die langsamen Raten von 1 bis 11 Mbit/s nicht mehr. Bei schwachem WLAN kann die Verbindung dadurch deutlich schlechter werden, bis das Gerät kaum noch erreichbar ist. Wirkt nach einem Neustart.',
   'param.wifino11n': '802.11n aus',
   'param.wifino11n.hint': 'Nur zum Testen bei schwachem WLAN: Das Gerät verbindet sich nur mit 802.11g, ohne gebündelte Pakete. Wirkt nach einem Neustart.',
   'section.wifi': 'WLAN-Funk',

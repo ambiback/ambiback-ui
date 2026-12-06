@@ -457,7 +457,7 @@ export default {
   'param.ambibackrelaywifidirect': 'Relay via Wi-Fi Direct',
   'param.ambibackrelaymode': 'Protocol',
   'param.wifino11b': '802.11b rates off',
-  'param.wifino11b.hint': 'For tests on a weak WiFi only: the device stops using the slow rates of 1 to 11 Mbit/s. Takes effect after a restart.',
+  'param.wifino11b.hint': 'For tests only: the device stops using the slow rates of 1 to 11 Mbit/s. On a weak WiFi the connection can get much worse, up to the device hardly being reachable. Takes effect after a restart.',
   'param.wifino11n': '802.11n off',
   'param.wifino11n.hint': 'For tests on a weak WiFi only: the device connects with 802.11g only, without bundled packets. Takes effect after a restart.',
   'section.wifi': 'WiFi radio',
