@@ -31,8 +31,13 @@ function Group({ id, titleKey, children }) {
 
 function SectionParams({ section }) {
   const { caps, params } = useDevice()
+  const { t } = usePrefs()
   const defs = visibleParams({ page: 'device', section, advanced: true, caps, params })
-  return defs.map((d) => <ParamField key={d.key} def={d} />)
+  return defs.map((d) => {
+    const hintKey = `param.${d.key}.hint`
+    const hint = t(hintKey)
+    return <ParamField key={d.key} def={d} hint={hint === hintKey ? undefined : hint} />
+  })
 }
 
 function DreamscreenTools() {
@@ -201,6 +206,7 @@ export default function DevicePage() {
         <section className="card" aria-labelledby="adv-h">
           <h2 id="adv-h">{t('device.advanced')}</h2>
           {!caps.phone && <Group id="general" titleKey="section.general"><SectionParams section="general" /></Group>}
+          {has('wifino11b') && <Group id="wifi" titleKey="section.wifi"><SectionParams section="wifi" /></Group>}
           {has('deviceapenabled') && (
             <Group id="ap" titleKey="section.ap">
               <SectionParams section="ap" />
