@@ -32,6 +32,7 @@ test('a phone shows only what it can do', async ({ page }) => {
   await expect(page.getByText('Farbe und Szenen')).toHaveCount(0)
   await expect(page.getByText('Gerät einrichten')).toHaveCount(0)
   await expect(page.getByTestId('session-left')).toContainText('Kostenloser Modus')
+  await expect(page.getByTestId('session-left')).not.toContainText('Die Zeit steht')
   await modes.nth(0).click()
   await expect.poll(async () => (await params(page)).ledmode).toBe('0')
   await modes.nth(1).click()
@@ -175,4 +176,14 @@ test('a phone with a device key asks for it once and sends it with every request
   const seen = new Set(calls.map((u) => u.pathname))
   for (const p of ['/setreceiver', '/cam.jpg', '/camdetect', '/setparam', '/setcolormode']) expect([...seen], p).toContain(p)
   for (const u of calls.filter((x) => x.port === '8098')) expect(u.searchParams.get('claimkey'), u.href).toBe('test1234')
+})
+
+test('a phone says when its free time stands still', async ({ page }) => {
+  // The phone sends sessionpaused 1 while no lamp gets light (TV off, paused, cooling down)
+  await page.route('**/getstatusasjson*', async (route) => {
+    const json = await (await route.fetch()).json()
+    await route.fulfill({ json: { ...json, tvon: '0', sessionpaused: '1' } })
+  })
+  await page.goto(URL(8097))
+  await expect(page.getByTestId('session-left')).toContainText('Die Zeit steht, solange keine Lampe Licht bekommt')
 })
