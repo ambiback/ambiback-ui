@@ -240,6 +240,7 @@ const DEFAULTS = {
   camcoloractivationthreshold: '16', camminpixelamount: '5', camcolorblackthresholdsmoothing: '4', camcolorblackremovethreshold: '16',
   camwpc: '1', camlenc: '1', camrawgma: '1', camaec: '1', camdcw: '1', camquality: '12', camfreq: '10', camfbcount: '2', camperformance: '5',
   deviceid: 'AB12CD', devicemac: '24:6F:28:AB:12:CD', deviceip: '192.168.1.50', buttonmode: '0', wififailhandling: '0', ambibackrelayto: '', ambibackrelaymode: '1',
+  wifino11b: '0', wifino11n: '0', fadesmooth: '0', relaypace: '1', relaypacebadms: '120', relaypacegoodms: '50', relaymaxfps: '0',
 }
 
 // Firmware ranges for the Light page (ambiwebserver_api.cpp).
@@ -250,7 +251,7 @@ const RANGES = {
   ambientpreset: [0, 15], ambientspeed: [1, 10], ambientintensity: [1, 100], ambienthealthintensity: [1, 100],
   framesmoothing: [0, 8], framelength: [10, 100], framedelay: [10, 500],
 }
-const PROTECTED = new Set(['setwififail', 'setrelaymode', 'setrelaytarget', 'setrelaytodirect', 'setdebugserial', 'setdebugsyslog', 'setwifiapenable', 'setprovisioningenable', 'sethuebridgeip'])
+const PROTECTED = new Set(['setwififail', 'setrelaymode', 'setrelaytarget', 'setrelaytodirect', 'setdebugserial', 'setdebugsyslog', 'setwifiapenable', 'setprovisioningenable', 'sethuebridgeip', 'setrelaypace', 'setrelaypacebadms', 'setrelaypacegoodms', 'setrelaymaxfps', 'setwifino11b', 'setwifino11n'])
 const PRESETS = {
   colorpreset: { 1: { colorboost: 0, colorboostmin: 0, colorboostthreshold: 0 }, 2: { colorboost: 20, colorboostmin: 12, colorboostthreshold: 8 }, 3: { colorboost: 50, colorboostmin: 16, colorboostthreshold: 8 }, 4: { colorboost: 100, colorboostmin: 16, colorboostthreshold: 8 } },
   brightnesspreset: { 1: { brightness: 255, colorvaluegain: 50 }, 2: { brightness: 255, colorvaluegain: 75 }, 3: { brightness: 255, colorvaluegain: 100 }, 4: { brightness: 255, colorvaluegain: 150 }, 5: { brightness: 255, colorvaluegain: 200 }, 6: { brightness: 255, colorvaluegain: 500 } },
