@@ -139,7 +139,7 @@ test('a phone with a device key asks for it once and sends it with every request
   const calls = []
   page.on('request', (r) => {
     const u = new globalThis.URL(r.url())
-    if (/^\/(getreceivers|setreceiver|cam\.jpg|camdetect|setparam|setcolormode)/.test(u.pathname)) calls.push(u)
+    if (/^\/(getreceivers|setreceiver|cam\.jpg|cam\.mjpeg|camdetect|setparam|setcolormode)/.test(u.pathname)) calls.push(u)
   })
   await page.goto(URL(8098, 'lamps'))
   const dialog = page.getByRole('dialog', { name: 'Geräteschlüssel nötig' })
@@ -160,7 +160,7 @@ test('a phone with a device key asks for it once and sends it with every request
   await expect(page.locator('.lamp', { hasText: 'Fake WLED' })).toBeVisible()
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('ambiback.claimKeys')))).toEqual({ 'http://127.0.0.1:8098': 'test1234' })
 
-  // From now on every request carries the key: lamps, changes, the picture, the detection.
+  // From now on every request carries the key: lamps, changes, the video, the detection.
   calls.length = 0
   await page.getByRole('switch', { name: 'Fake WLED ein oder aus' }).uncheck()
   await expect.poll(async () => (await lamps(page, 'test1234')).receivers[0].enabled).toBe('0')
@@ -174,7 +174,7 @@ test('a phone with a device key asks for it once and sends it with every request
   await expect.poll(async () => (await params(page)).ledmode).toBe('0')
   await expect(dialog).toHaveCount(0)
   const seen = new Set(calls.map((u) => u.pathname))
-  for (const p of ['/setreceiver', '/cam.jpg', '/camdetect', '/setparam', '/setcolormode']) expect([...seen], p).toContain(p)
+  for (const p of ['/setreceiver', '/cam.mjpeg', '/camdetect', '/setparam', '/setcolormode']) expect([...seen], p).toContain(p)
   for (const u of calls.filter((x) => x.port === '8098')) expect(u.searchParams.get('claimkey'), u.href).toBe('test1234')
 })
 
@@ -186,4 +186,41 @@ test('a phone says when its free time stands still', async ({ page }) => {
   })
   await page.goto(URL(8097))
   await expect(page.getByTestId('session-left')).toContainText('Die Zeit steht, solange keine Lampe Licht bekommt')
+})
+
+test('a phone shows its camera live: on the TV of the light page and while the corners are set', async ({ page }) => {
+  await page.goto(URL(8097))
+  // The TV shows the picture between the corners, straightened; it changes five times a second.
+  const tv = page.getByRole('img', { name: 'Das Fernsehbild, wie die Kamera es sieht' })
+  await expect(tv).toBeVisible()
+  await expect(tv).toHaveAttribute('style', /matrix3d/)
+  const first = await tv.getAttribute('src')
+  await expect.poll(() => tv.getAttribute('src')).not.toBe(first)
+  // Light off: no video
+  await page.getByRole('group', { name: 'Modus' }).getByRole('button').nth(0).click()
+  await expect(tv).toHaveCount(0)
+  await page.getByRole('group', { name: 'Modus' }).getByRole('button').nth(1).click()
+
+  await page.goto(URL(8097, 'camera'))
+  const picture = page.getByRole('img', { name: 'Kamerabild mit den Ecken des Fernsehers' })
+  await expect(picture).toBeVisible()
+  await expect(page.getByText('Live-Bild der Kamera')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Neues Bild' })).toHaveCount(0)
+  const shown = await picture.getAttribute('src')
+  await expect.poll(() => picture.getAttribute('src')).not.toBe(shown)
+})
+
+test('a phone without video still shows single pictures', async ({ page }) => {
+  await page.route('**/getparamatersasjson*', async (route) => {
+    const json = await (await route.fetch()).json()
+    await route.fulfill({ json: { ...json, phonestream: '0' } })
+  })
+  const videos = []
+  page.on('request', (r) => { if (r.url().includes('/cam.mjpeg')) videos.push(r.url()) })
+  await page.goto(URL(8097, 'camera'))
+  await expect(page.getByRole('img', { name: 'Kamerabild mit den Ecken des Fernsehers' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Neues Bild' })).toBeVisible()
+  await page.goto(URL(8097))
+  await expect(page.getByRole('img', { name: 'Das Fernsehbild, wie die Kamera es sieht' })).toHaveCount(0)
+  expect(videos).toEqual([])
 })

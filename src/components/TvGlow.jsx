@@ -10,7 +10,8 @@ function sideBackground(colors, vertical) {
   return `linear-gradient(${vertical ? '180deg' : '90deg'}, ${colors.join(', ')})`
 }
 
-export default function TvGlow({ mode, sides, color, scene, caption, note }) {
+/** children: shown on the screen (the camera picture of a phone). */
+export default function TvGlow({ mode, sides, color, scene, caption, note, children }) {
   let colors = null
   let animated = false
   if (mode === 2) colors = scene && scene.length ? scene : [color || '#ffb46b']
@@ -34,7 +35,7 @@ export default function TvGlow({ mode, sides, color, scene, caption, note }) {
             aria-hidden="true"
           />
         ))}
-        <div className="tv-screen" aria-hidden="true" />
+        <div className="tv-screen" aria-hidden={children ? undefined : 'true'}>{children}</div>
       </div>
       <figcaption>
         <span className="tv-caption">{caption}</span>

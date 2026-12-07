@@ -44,7 +44,7 @@ const PROFILES = {
 const PHONE_PARAMS = {
   deviceversion: '0.1', deviceid: '0XFF00507BDF1E', devicemac: '0200507BDF1E', deviceip: '10.0.2.16',
   brightnesspreset: '999', brightness: '255', cammode: '2', camdetaillevel: '9', camresolution: '0', camautoonoff: '1',
-  phone: '1', claimed: '0', phonereceivers: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12',
+  phone: '1', claimed: '0', phonereceivers: '1', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12',
   phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
 }
 const PHONE_RANGES = {
@@ -52,7 +52,7 @@ const PHONE_RANGES = {
   phoneoffthreshold: [5, 80], phonefrontcamera: [0, 1], phoneautocorners: [0, 1], phoneautostart: [0, 1],
 }
 // Paths a phone with a device key answers only with the key.
-const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver'])
+const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver'])
 // Firmware paths the phone does not have.
 const PHONE_MISSING = /^\/(reboot|startwps|getfirmwareindex|autoupdate|updatestatus|getscannetworksasjson|refresh_|dreamscreenaddtonetwork|controllersettings_hue|setcolor$|firmware\/)/
 const PHONE_FOUND = [
@@ -364,6 +364,22 @@ export function createMock(profile, peers = []) {
           const l = hueLights[id] || { enabled: false, zones: {} }
           const z = Array.from({ length: 12 }, (_, i) => `hueVars['${id}'].zones[${i}] = ${Boolean(l.zones[i])};`).join('\n')
           return text(`hueVars['${id}'].enabled = ${l.enabled};\n${z}\nhueVars['${id}'].colbrightness = '${l.colbrightness || 255}';\nhueVars['${id}'].colcorred = '100';\nhueVars['${id}'].colcorgreen = '100';\nhueVars['${id}'].colcorblue = '100';`)
+        }
+        case '/cam.mjpeg': {
+          // The live video of a phone: the camera picture five times a second, with a frame counter
+          if (!profile.phone || profile.noCam) break
+          res.writeHead(200, { ...head('multipart/x-mixed-replace; boundary=frame') })
+          let n = 0
+          const send = () => {
+            const svg = Buffer.from(CAM_SVG.replace('</svg>', `<text x="8" y="232" font-size="14" fill="#fff">${n++}</text></svg>`))
+            res.write(`--frame\r\nContent-Type: image/svg+xml\r\nContent-Length: ${svg.length}\r\n\r\n`)
+            res.write(svg)
+            res.write('\r\n')
+          }
+          send()
+          const timer = setInterval(send, 200)
+          req.on('close', () => clearInterval(timer))
+          return undefined
         }
         case '/cam.jpg':
           if (profile.noCam) break

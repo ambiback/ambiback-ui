@@ -248,6 +248,8 @@ export default {
   'cam.corner': 'Corner {corner}: {x} %, {y} %. Move with the arrow keys.',
   'cam.takenAt': 'Picture from {time}',
   'cam.loading': 'Loading picture …',
+  'cam.live': 'Live camera picture',
+  'cam.tvAlt': 'The TV picture as the camera sees it',
   'cam.newPicture': 'New picture',
   'cam.cornerHelp': 'Drag the four points onto the corners of the TV picture. With a keyboard: pick a point, use the arrow keys (Shift = 5 %).',
   'detect.start': 'Find corners automatically',

@@ -248,6 +248,8 @@ export default {
   'cam.corner': 'Ecke {corner}: {x} %, {y} %. Mit den Pfeiltasten verschieben.',
   'cam.takenAt': 'Bild von {time}',
   'cam.loading': 'Bild wird geladen …',
+  'cam.live': 'Live-Bild der Kamera',
+  'cam.tvAlt': 'Das Fernsehbild, wie die Kamera es sieht',
   'cam.newPicture': 'Neues Bild',
   'cam.cornerHelp': 'Ziehe die vier Punkte auf die Ecken des Fernsehbilds. Mit der Tastatur: Punkt wählen, Pfeiltasten (Umschalt = 5 %).',
   'detect.start': 'Ecken automatisch finden',
