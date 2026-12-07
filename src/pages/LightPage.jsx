@@ -46,7 +46,9 @@ function SectionParams({ section }) {
       const min = Math.max(d.min, Number(value('framelength')) || d.min)
       return <ParamField key={d.key} def={{ ...d, min }} hint={t('param.framedelay.hint')} />
     }
-    return <ParamField key={d.key} def={d} />
+    const hintKey = `param.${d.key}.hint`
+    const hint = t(hintKey)
+    return <ParamField key={d.key} def={d} hint={hint === hintKey ? undefined : hint} />
   })
 }
 

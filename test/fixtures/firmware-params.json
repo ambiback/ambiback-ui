@@ -1,5 +1,5 @@
 {
- "source": "ambiback/ambiback-firmware@15f4ad8 ambiwebserver_api.cpp handleGetParametersAsJson",
+ "source": "ambiback/ambiback-firmware@bcff091 ambiwebserver_api.cpp handleGetParametersAsJson",
  "names": [
   "devicetype",
   "deviceversion",
@@ -59,6 +59,9 @@
   "brightness",
   "minimumluminosity",
   "restorelastledmode",
+  "wifino11b",
+  "wifino11n",
+  "fadesmooth",
   "ledmode",
   "ambientpreset",
   "ambientspeed",
@@ -136,7 +139,11 @@
   "ambibackrelayto",
   "ambibackrelaydirect",
   "ambibackrelaywifidirect",
-  "ambibackrelaymode"
+  "ambibackrelaymode",
+  "relaypace",
+  "relaypacebadms",
+  "relaypacegoodms",
+  "relaymaxfps"
  ],
  "writes": [
   "setambienthealthintensity",
@@ -237,6 +244,7 @@
   "setdreamscreenemulation",
   "setdreamscreengroup",
   "setdreamscreensupport",
+  "setfadesmooth",
   "setframedelay",
   "setframelength",
   "setframesmoothing",
@@ -259,7 +267,11 @@
   "setmotionpreset",
   "setprovisioningenable",
   "setprovisioningtimeout",
+  "setrelaymaxfps",
   "setrelaymode",
+  "setrelaypace",
+  "setrelaypacebadms",
+  "setrelaypacegoodms",
   "setrelaytarget",
   "setrelaytodirect",
   "setrelaywifidirect",
@@ -272,7 +284,9 @@
   "settopbrightness",
   "setvertical",
   "setwifiapenable",
-  "setwififail"
+  "setwififail",
+  "setwifino11b",
+  "setwifino11n"
  ],
  "status": [
   "camagcgain",

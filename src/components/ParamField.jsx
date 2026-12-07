@@ -91,6 +91,7 @@ export default function ParamField({ def: listed, hint }) {
     return (
       <div data-param={def.key}>
         <Choice label={label} value={v} options={options} onChange={send} saveKey={def.key} />
+        {hint && <p className="hint">{hint}</p>}
       </div>
     )
   }

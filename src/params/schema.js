@@ -64,6 +64,7 @@ export const PARAMS = [
   { key: 'framelength', write: 'setframelength', preset: 'motionpreset', type: 'range', min: 10, max: 100, step: 5, page: 'light', section: 'motion', level: 'advanced', when: fw, def: 10 },
   // The firmware also requires framedelay >= framelength.
   { key: 'framedelay', write: 'setframedelay', preset: 'motionpreset', type: 'range', min: 10, max: 500, step: 5, page: 'light', section: 'motion', level: 'advanced', when: fw, def: 40 },
+  { key: 'fadesmooth', write: 'setfadesmooth', type: 'bool', page: 'light', section: 'motion', level: 'advanced', when: fw, def: 0 },
 
   // Device
   { key: 'devicename', write: 'setdevicename', type: 'text', page: 'device', section: 'general', level: 'easy', def: 'AmbiBack' },
@@ -168,12 +169,20 @@ export const PARAMS = [
   { key: 'restorelastledmode', write: 'setrestorelastledmode', type: 'bool', page: 'device', section: 'general', level: 'advanced', when: fw, def: 0 },
   { key: 'buttonmode', write: 'setbuttonmode', type: 'select', options: [0, 1, 2, 3, 4, 5, 6], page: 'device', section: 'general', level: 'advanced', when: fw, def: 0 },
   { key: 'wififailhandling', write: 'setwififail', type: 'select', options: [0, 1, 2], page: 'device', section: 'general', level: 'advanced', protected: true, when: fw, def: 0 },
+  // WiFi radio options for weak links (firmware 0.5.243). Set at start: a change needs a restart.
+  { key: 'wifino11b', write: 'setwifino11b', type: 'bool', page: 'device', section: 'wifi', level: 'advanced', protected: true, when: fw, def: 0 },
+  { key: 'wifino11n', write: 'setwifino11n', type: 'bool', page: 'device', section: 'wifi', level: 'advanced', protected: true, when: fw, def: 0 },
   { key: 'deviceapenabled', write: 'setwifiapenable', type: 'bool', page: 'device', section: 'ap', level: 'advanced', protected: true, when: fw, def: 0 },
   { key: 'provisioningenabled', write: 'setprovisioningenable', type: 'bool', page: 'device', section: 'ap', level: 'advanced', protected: true, when: fw, def: 1 },
   { key: 'provisioningtimeoutminutes', write: 'setprovisioningtimeout', type: 'range', min: 1, max: 60, step: 1, page: 'device', section: 'ap', level: 'advanced', protected: true, when: fw, def: 5 },
   { key: 'ambibackrelaydirect', write: 'setrelaytodirect', type: 'bool', page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 0 },
   { key: 'ambibackrelaywifidirect', write: 'setrelaywifidirect', type: 'bool', page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 0 },
   { key: 'ambibackrelaymode', write: 'setrelaymode', type: 'select', options: [1, 2], labels: { 1: 'UDP', 2: 'TCP' }, page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 1 },
+  // Relay pacing (firmware 0.5.243): fewer frames while the ping to the receiver is slow
+  { key: 'relaypace', write: 'setrelaypace', type: 'bool', page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 1 },
+  { key: 'relaypacebadms', write: 'setrelaypacebadms', type: 'range', min: 60, max: 1000, step: 10, page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 120 },
+  { key: 'relaypacegoodms', write: 'setrelaypacegoodms', type: 'range', min: 10, max: 200, step: 5, page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 50 },
+  { key: 'relaymaxfps', write: 'setrelaymaxfps', type: 'select', options: [0, 10, 15, 20, 25, 30], page: 'device', section: 'relay', level: 'advanced', when: (c) => c.relay, protected: true, def: 0 },
   { key: 'debugsyslogserver', write: 'setdebugsyslogserver', type: 'text', page: 'device', section: 'debug', level: 'advanced', protected: true, when: fw, def: '' },
   { key: 'debugsyslogport', write: 'setdebugsyslogport', type: 'number', min: 1, max: 65535, page: 'device', section: 'debug', level: 'advanced', protected: true, when: fw, def: 514 },
   { key: 'debugserial', write: 'setdebugserial', type: 'bool', page: 'device', section: 'debug', level: 'advanced', protected: true, when: fw, def: 0 },
