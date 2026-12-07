@@ -289,6 +289,13 @@ input[type='range']:disabled { opacity: 0.5; }
   background: var(--tv-screen); border: 6px solid var(--tv-bezel);
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
 }
+.tv-picture {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 4px;
+}
+.tv-picture img {
+  position: absolute; left: 0; top: 0; width: 100px; height: 100px; max-width: none;
+  transform-origin: 0 0; user-select: none;
+}
 .tv-glow {
   position: absolute; border-radius: 999px; filter: blur(14px); opacity: 0.95;
   transition: opacity 0.3s, background 0.3s;

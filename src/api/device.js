@@ -219,6 +219,8 @@ export function createDeviceClient({
     setColor: (hex) => mergedWrite('color', (v) => `/setcolor?color=FF${enc(v.replace('#', '').toUpperCase())}`, hex),
     /** URL of a fresh camera picture. */
     camUrl: (stamp = Date.now()) => url(keyed(`/cam.jpg?ts=${stamp}`)),
+    /** URL of the live camera video (phones with caps.camVideo). */
+    camVideoUrl: () => url(keyed('/cam.mjpeg')),
     /** point 1-4 (TL, TR, BL, BR), left/top in % */
     setCameraPoint: (point, left, top) =>
       mergedWrite(`cp:${point}`, (v) => `/setcamerapoint?point=${point}&left=${enc(v[0])}&top=${enc(v[1])}`, [left, top]),

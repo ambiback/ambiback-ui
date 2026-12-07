@@ -8,10 +8,12 @@ import ResetButton from '../components/ResetButton.jsx'
 import SaveNote from '../components/SaveNote.jsx'
 import Slider from '../components/Slider.jsx'
 import TvGlow from '../components/TvGlow.jsx'
+import TvPicture from '../components/TvPicture.jsx'
 import {
-  BRIGHTNESS_PRESETS, COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PRESET_CUSTOM, SCENES, SWATCHES, visibleParams,
+  BRIGHTNESS_PRESETS, COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PRESET_CUSTOM, readCorners, SCENES, SWATCHES, visibleParams,
 } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
+import { useCamVideo } from '../state/useCamVideo.js'
 import { HUE_SOLID_COLOR_VERSION } from '../state/caps.js'
 import { getLastColor, getWizardState, KEYS, read, setLastColor, setWizardState, write } from '../state/storage.js'
 
@@ -77,7 +79,7 @@ function FoldCard({ id, title, hint, folded, head, children }) {
 }
 
 export default function LightPage() {
-  const { value, caps, params, api, base, status } = useDevice()
+  const { value, caps, params, api, base, status, askKey } = useDevice()
   const { t, advanced, lang } = usePrefs()
   const [lastColor, setLastColorState] = useState(() => getLastColor(base))
   const [askPulse, setAskPulse] = useState(null)
@@ -93,6 +95,11 @@ export default function LightPage() {
     left: value('sideleft') !== '0',
   }
   const has = (k) => params && Object.prototype.hasOwnProperty.call(params, k)
+
+  // A phone shows on the TV what its camera sees between the corners, live
+  const camClient = api.client()
+  const showVideo = caps.camVideo && mode === MODE.CAMERA && Boolean(camClient)
+  const video = useCamVideo(showVideo ? camClient.camVideoUrl() : '', caps.keyOnAll ? askKey : null)
 
   // TV preview content
   const allScenes = [...SCENES, ...HEALTH_SCENES]
@@ -279,7 +286,9 @@ export default function LightPage() {
         scene={mode === MODE.AMBIENT && preset > 0 && sceneObj ? sceneObj.preview : null}
         caption={caption}
         note={note}
-      />
+      >
+        {showVideo && video.picture && <TvPicture src={video.picture} corners={readCorners(params)} alt={t('cam.tvAlt')} />}
+      </TvGlow>
 
       <ModeTiles />
 

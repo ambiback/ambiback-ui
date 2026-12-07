@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CORNERS, readCorners } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
+import { useCamVideo } from '../state/useCamVideo.js'
 import SaveNote from './SaveNote.jsx'
 
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)))
@@ -15,7 +16,8 @@ function timeText(date, lang) {
 
 /**
  * Camera picture with the four TV corners. Drag a corner, or focus it and use
- * the arrow keys (1 %, with Shift 5 %). The picture only reloads on request.
+ * the arrow keys (1 %, with Shift 5 %). A phone with a live video shows it;
+ * otherwise the picture only reloads on request.
  */
 export default function CornerEditor({ reloadKey = 0 }) {
   const { params, api, caps, askKey } = useDevice()
@@ -41,7 +43,10 @@ export default function CornerEditor({ reloadKey = 0 }) {
   // The picture is fetched, not loaded by <img src>: an app that shows this UI
   // from an https page blocks http pictures, but lets fetch() through.
   const camClient = api.client()
-  const camSrc = camClient ? camClient.camUrl(stamp) : ''
+  const video = useCamVideo(caps.camVideo && camClient ? camClient.camVideoUrl() : '', caps.keyOnAll ? askKey : null)
+  // Single pictures where there is no video, or while the phone sends none
+  const live = caps.camVideo && !video.failed
+  const camSrc = camClient && !live ? camClient.camUrl(stamp) : ''
   useEffect(() => {
     if (!camSrc) return undefined
     let url = ''
@@ -113,7 +118,9 @@ export default function CornerEditor({ reloadKey = 0 }) {
   return (
     <div className="corners" data-param="camerapoint">
       <div className="corners-box" ref={boxRef}>
-        {!failed && picture && (
+        {live && video.picture && <img src={video.picture} alt={t('cam.alt')} draggable="false" />}
+        {live && !video.picture && <div className="corners-missing">{t('cam.loading')}</div>}
+        {!live && !failed && picture && (
           <img
             src={picture}
             alt={t('cam.alt')}
@@ -122,7 +129,7 @@ export default function CornerEditor({ reloadKey = 0 }) {
             draggable="false"
           />
         )}
-        {failed && <div className="corners-missing">{t('cam.noPicture')}</div>}
+        {!live && failed && <div className="corners-missing">{t('cam.noPicture')}</div>}
         <svg className="corners-area" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
           <polygon points={pts} />
         </svg>
@@ -159,12 +166,18 @@ export default function CornerEditor({ reloadKey = 0 }) {
           )
         })}
       </div>
-      <div className="corners-bar">
-        <span className="hint">
-          {loaded ? t('cam.takenAt', { time: timeText(loaded, lang) }) : t('cam.loading')}
-        </span>
-        <button type="button" className="btn" onClick={() => { setFailed(false); setStamp(Date.now()) }}>{t('cam.newPicture')}</button>
-      </div>
+      {live ? (
+        <div className="corners-bar">
+          <span className="hint live-hint">{t('cam.live')}</span>
+        </div>
+      ) : (
+        <div className="corners-bar">
+          <span className="hint">
+            {loaded ? t('cam.takenAt', { time: timeText(loaded, lang) }) : t('cam.loading')}
+          </span>
+          <button type="button" className="btn" onClick={() => { setFailed(false); setStamp(Date.now()) }}>{t('cam.newPicture')}</button>
+        </div>
+      )}
       <p className="hint">{t('cam.cornerHelp')}</p>
       {CORNERS.map((k, i) => <SaveNote key={k} k={`corner${i}`} />)}
     </div>
