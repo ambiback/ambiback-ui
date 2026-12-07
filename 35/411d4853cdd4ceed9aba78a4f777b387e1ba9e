@@ -1,0 +1,63 @@
+src/state/caps.js
+  s_039231c72aaed2::t_a31543bd595f91 27,72-73
+src/components/TvGlow.jsx
+  s_039231c72aaed2::t_e7c312ff82c45b 13-14,38
+src/lib/mjpeg.test.js
+  s_039231c72aaed2::t_4cd53becbcd1f8 1-30
+src/lib/perspective.js
+  s_039231c72aaed2::t_4cd53becbcd1f8 1-58
+src/state/useCamVideo.js
+  s_039231c72aaed2::t_a468ee76a3911d 1-81
+e2e/phone.spec.js
+  s_039231c72aaed2::t_77b326078d2851 142,163,177,190-226
+src/pages/LightPage.jsx
+  s_039231c72aaed2::t_447f432a9ca5ae 11,13,16,82,99-103,289-291
+src/i18n/en.js
+  s_039231c72aaed2::t_447f432a9ca5ae 252
+  s_039231c72aaed2::t_f6bb3b094696a8 251
+src/i18n/de.js
+  s_039231c72aaed2::t_f6bb3b094696a8 251
+  s_039231c72aaed2::t_447f432a9ca5ae 252
+src/lib/perspective.test.js
+  s_039231c72aaed2::t_4cd53becbcd1f8 1-30
+src/lib/mjpeg.js
+  s_039231c72aaed2::t_4cd53becbcd1f8 1-44
+src/components/TvPicture.jsx
+  s_039231c72aaed2::t_e7c312ff82c45b 1-43
+src/components/CornerEditor.jsx
+  s_039231c72aaed2::t_f6bb3b094696a8 4,19-20,46-49,121-123,132,169-180
+src/styles.css
+  s_039231c72aaed2::t_e7c312ff82c45b 292-298
+dev/mock-device.mjs
+  s_039231c72aaed2::t_a1fec0f11dc247 375,377
+  s_039231c72aaed2::t_cfb18dd9ecc884 47,55,368-374,376,378-382
+  s_a323151b5d6831::t_261e9dd803f563 383
+src/api/device.js
+  s_039231c72aaed2::t_a31543bd595f91 222-223
+src/components/CameraTuning.jsx
+  s_039231c72aaed2::t_f6bb3b094696a8 4,18,23-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "35411d4853cdd4ceed9aba78a4f777b387e1ba9e",
+  "prompts": {},
+  "sessions": {
+    "s_039231c72aaed2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15d126e1-583b-45a4-aa33-f08a7391081a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    },
+    "s_a323151b5d6831": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fe35e0c8-37d6-4ece-8018-b5a55d903a25",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
