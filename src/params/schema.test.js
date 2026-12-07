@@ -209,7 +209,7 @@ const phoneParams = {
   brightnesspreset: '999', brightness: '255', ledmode: '3',
   camerapoint: { 0: { x: '25', y: '25' }, 1: { x: '75', y: '25' }, 2: { x: '25', y: '75' }, 3: { x: '75', y: '75' } },
   cammode: '2', camdetaillevel: '9', camresolution: '0', camautoonoff: '1',
-  phone: '1', claimed: '0', phonereceivers: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12',
+  phone: '1', claimed: '0', phonereceivers: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
   phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0', finished: '0',
 }
 
@@ -247,7 +247,7 @@ describe('phone (app AmbiBack Cam)', () => {
   it('shows the phone settings and, of the firmware parameters, only what the app accepts', () => {
     const caps = deriveCaps(phoneParams)
     const keys = (advanced) => visibleParams({ advanced, caps, params: phoneParams }).map((p) => p.key).sort()
-    const phoneKeys = ['phoneautocorners', 'phoneautostart', 'phoneexposure', 'phonefrontcamera', 'phonelockexposure', 'phoneoffthreshold', 'phonesmoothing']
+    const phoneKeys = ['phoneautocorners', 'phoneautostart', 'phoneexposure', 'phonefrontcamera', 'phonelockexposure', 'phonemaxfps', 'phoneoffthreshold', 'phonesmoothing']
     expect(keys(false)).toEqual(['brightness', 'camautoonoff', 'devicename', ...phoneKeys].sort())
     expect(keys(true)).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'devicename', ...phoneKeys].sort())
     // Also without the reported values nothing of the firmware's tuning is offered.
@@ -264,7 +264,7 @@ describe('phone (app AmbiBack Cam)', () => {
 
   it('writes every phone setting with set<key> and hides it on firmware devices', () => {
     const phone = PARAMS.filter(isPhoneParam)
-    expect(phone.length).toBe(7)
+    expect(phone.length).toBe(8)
     for (const p of phone) {
       expect(p.write, p.key).toBe(`set${p.key}`)
       expect(p.via, p.key).toBeUndefined()

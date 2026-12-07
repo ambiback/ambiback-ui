@@ -454,7 +454,8 @@ input[type='range']:disabled { opacity: 0.5; }
 /* ---------- Advanced camera, search, reset ---------- */
 
 .tuning { display: grid; gap: 12px; }
-.tuning-preview img { display: block; width: 100%; max-width: 360px; aspect-ratio: 4 / 3; border-radius: 10px; background: var(--tv-screen); object-fit: fill; }
+/* In the shape the camera sends: an upright phone sends an upright picture. */
+.tuning-preview img { display: block; width: 100%; max-width: 360px; height: auto; max-height: 360px; object-fit: contain; border-radius: 10px; background: var(--tv-screen); }
 @media (min-width: 900px) {
   .tuning { grid-template-columns: minmax(0, 1fr) 280px; align-items: start; }
   .tuning-preview { grid-column: 2; grid-row: 1; position: sticky; top: 80px; }
@@ -690,7 +691,7 @@ input[type='range']:disabled { opacity: 0.5; }
   .tv-frame::before, .ledtv::before, .corners-box::before { content: ''; display: block; }
   .tv-frame::before { padding-top: 56.25%; }
   .ledtv::before { padding-top: 62.5%; }
-  .corners-box::before { padding-top: 75%; }
+  .corners-box::before { padding-top: var(--picture-pad, 75%); }
 }
 
 /* No color-mix (before Chrome 111): the border alone marks the chosen part. */

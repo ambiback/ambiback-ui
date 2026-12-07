@@ -44,7 +44,7 @@ const PROFILES = {
 const PHONE_PARAMS = {
   deviceversion: '0.1', deviceid: '0XFF00507BDF1E', devicemac: '0200507BDF1E', deviceip: '10.0.2.16',
   brightnesspreset: '999', brightness: '255', cammode: '2', camdetaillevel: '9', camresolution: '0', camautoonoff: '1',
-  phone: '1', claimed: '0', phonereceivers: '1', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12',
+  phone: '1', claimed: '0', phonereceivers: '1', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
   phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
 }
 const PHONE_RANGES = {
@@ -141,7 +141,7 @@ function createPhone(profile, P) {
           P.devicename = v
           return { text: `/setparam: Successfully set new value ${v}` }
         }
-        const r = key === 'phoneexposure' && key in P ? [Number(P.phoneexposuremin), Number(P.phoneexposuremax)] : PHONE_RANGES[key]
+        const r = (key === 'phoneexposure' || key === 'phonemaxfps') && key in P ? [Number(P[key + 'min']), Number(P[key + 'max'])] : PHONE_RANGES[key]
         if (!r) return { text: `/setparam: ERROR, unknown parameter ${q('param')}` }
         const n = Number(v)
         if (v === null || v === '' || !Number.isInteger(n) || n < r[0] || n > r[1]) return { text: '/setparam: ERROR, invalid value' }

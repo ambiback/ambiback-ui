@@ -702,6 +702,8 @@ export default {
   'param.phonelockexposure.hint': 'Dunkle Szenen bleiben dunkel und werden nicht aufgehellt.',
   'param.phoneexposure': 'Belichtung',
   'param.phoneexposure.hint': 'Höher macht das Kamerabild heller. 0 = automatisch.',
+  'param.phonemaxfps': 'Bilder pro Sekunde',
+  'param.phonemaxfps.hint': 'Höchstens so viele Bilder pro Sekunde nimmt die Kamera auf. Mehr lässt die Lampen flüssiger folgen, wärmt das Handy aber mehr. Die Obergrenze hängt von der Kamera ab.',
   'param.phonefrontcamera': 'Frontkamera benutzen',
   'param.phonefrontcamera.hint': 'Nimmt die Kamera auf der Seite des Displays.',
   'param.phoneautocorners': 'Ecken selbst neu suchen',
