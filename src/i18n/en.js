@@ -702,6 +702,8 @@ export default {
   'param.phonelockexposure.hint': 'Dark scenes stay dark and are not brightened.',
   'param.phoneexposure': 'Exposure',
   'param.phoneexposure.hint': 'Higher makes the camera picture brighter. 0 = automatic.',
+  'param.phonemaxfps': 'Frames per second',
+  'param.phonemaxfps.hint': 'The camera takes at most this many frames per second. More makes the lamps follow more smoothly but warms the phone more. The top depends on the camera.',
   'param.phonefrontcamera': 'Use the front camera',
   'param.phonefrontcamera.hint': 'Uses the camera on the display side.',
   'param.phoneautocorners': 'Find corners again by itself',

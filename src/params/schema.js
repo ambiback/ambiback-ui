@@ -214,6 +214,8 @@ export const PARAMS = [
   { key: 'phoneoffthreshold', write: 'setphoneoffthreshold', type: 'range', min: 5, max: 80, step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 34 },
   { key: 'phonelockexposure', write: 'setphonelockexposure', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 1 },
   { key: 'phoneexposure', write: 'setphoneexposure', type: 'range', min: -12, max: 12, minKey: 'phoneexposuremin', maxKey: 'phoneexposuremax', step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
+  // Frames per second the camera is asked for at most; the top is the fastest rate of its camera.
+  { key: 'phonemaxfps', write: 'setphonemaxfps', type: 'range', min: 10, max: 60, minKey: 'phonemaxfpsmin', maxKey: 'phonemaxfpsmax', step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 30 },
   { key: 'phonefrontcamera', write: 'setphonefrontcamera', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
   { key: 'phoneautocorners', write: 'setphoneautocorners', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
   { key: 'phoneautostart', write: 'setphoneautostart', type: 'bool', page: 'device', section: 'phone', level: 'easy', when: phone, def: 0 },

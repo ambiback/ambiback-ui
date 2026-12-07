@@ -29,6 +29,12 @@ export default function CornerEditor({ reloadKey = 0 }) {
   const [local, setLocal] = useState({})
   const boxRef = useRef(null)
   const [picture, setPicture] = useState('')
+  // Height / width of the picture. A phone standing upright sends it upright.
+  const [ratio, setRatio] = useState(0.75)
+  const measure = (e) => {
+    const { naturalWidth: w, naturalHeight: h } = e.currentTarget
+    if (w > 0 && h > 0) setRatio(Math.round((h / w) * 1000) / 1000)
+  }
 
   const device = readCorners(params)
 
@@ -113,24 +119,30 @@ export default function CornerEditor({ reloadKey = 0 }) {
     return { x: clamp(((e.clientX - r.left) / r.width) * 100), y: clamp(((e.clientY - r.top) / r.height) * 100) }
   }
 
-  const pts = ['tl', 'tr', 'br', 'bl'].map((k) => `${pos(k).x},${pos(k).y * 0.75}`).join(' ')
+  const pts = ['tl', 'tr', 'br', 'bl'].map((k) => `${pos(k).x},${pos(k).y * ratio}`).join(' ')
+  // The box takes the shape of the picture; an upright one is only as high as the box is wide.
+  const boxStyle = {
+    aspectRatio: `1000 / ${Math.round(ratio * 1000)}`,
+    '--picture-pad': `${ratio * 100}%`,
+    ...(ratio > 1 ? { maxWidth: `${100 / ratio}%`, margin: '0 auto' } : {}),
+  }
 
   return (
     <div className="corners" data-param="camerapoint">
-      <div className="corners-box" ref={boxRef}>
-        {live && video.picture && <img src={video.picture} alt={t('cam.alt')} draggable="false" />}
+      <div className="corners-box" ref={boxRef} style={boxStyle}>
+        {live && video.picture && <img src={video.picture} alt={t('cam.alt')} onLoad={measure} draggable="false" />}
         {live && !video.picture && <div className="corners-missing">{t('cam.loading')}</div>}
         {!live && !failed && picture && (
           <img
             src={picture}
             alt={t('cam.alt')}
-            onLoad={() => { setLoaded(new Date()); setFailed(false) }}
+            onLoad={(e) => { measure(e); setLoaded(new Date()); setFailed(false) }}
             onError={() => setFailed(true)}
             draggable="false"
           />
         )}
         {!live && failed && <div className="corners-missing">{t('cam.noPicture')}</div>}
-        <svg className="corners-area" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
+        <svg className="corners-area" viewBox={`0 0 100 ${ratio * 100}`} preserveAspectRatio="none" aria-hidden="true">
           <polygon points={pts} />
         </svg>
         {CORNERS.map((k) => {
