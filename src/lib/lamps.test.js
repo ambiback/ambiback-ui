@@ -53,13 +53,15 @@ describe('lamps of a phone', () => {
 
 describe('lamp settings of a Hue area', () => {
   it('reads the answer in a fixed shape', () => {
-    expect(readLampSettings(null)).toEqual({ state: 0, zones: 16, lampBrightness: 1, minBrightness: 0, minBrightnessMax: 50, delay: 0, delayMax: 1000, smoothing: null, smoothingMax: 100, lamps: [] })
+    expect(readLampSettings(null)).toEqual({ state: 0, zones: 16, panels: false, lampBrightness: 1, minBrightness: 0, minBrightnessMax: 50, delay: 0, delayMax: 1000, smoothing: null, smoothingMax: 100, lamps: [] })
     const d = readLampSettings({ state: '2', minbrightness: '10', delay: 300, lamps: [{ part: 1, name: 'Hue TV links', zones: 24576, red: 120 }, null] })
     expect(readLampSettings({ lampbrightness: 0 }).lampBrightness).toBe(0)
     expect(d.state).toBe(2)
     expect(d.minBrightness).toBe(10)
     expect(d.delay).toBe(300)
     expect(d.smoothing).toBe(null)
+    expect(d.panels).toBe(false)
+    expect(readLampSettings({ panels: 1 }).panels).toBe(true)
     expect(readLampSettings({ smoothing: -1 }).smoothing).toBe(-1)
     expect(readLampSettings({ smoothing: '40', smoothingmax: 100 })).toMatchObject({ smoothing: 40, smoothingMax: 100 })
     expect(d.lamps).toEqual([{ part: 1, name: 'Hue TV links', zones: 24576, brightness: 255, red: 120, green: 100, blue: 100 }])

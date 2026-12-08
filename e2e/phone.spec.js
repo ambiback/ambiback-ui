@@ -311,3 +311,25 @@ test('a phone without video still shows single pictures', async ({ page }) => {
   await expect(page.getByRole('img', { name: 'Das Fernsehbild, wie die Kamera es sieht' })).toHaveCount(0)
   expect(videos).toEqual([])
 })
+
+test('the panels of a Nanoleaf on a phone get zones, brightness and colours each', async ({ page }) => {
+  const read = () => page.evaluate(() => fetch(`/getlamps?id=${encodeURIComponent('nanoleaf:s19abc')}`).then((r) => r.json()))
+  await page.goto(URL(8097, 'lamps'))
+  const card = page.locator('details', { hasText: 'Helligkeit und Farben: Nanoleaf Shapes' })
+  await card.locator('summary').click()
+  // Read from the lamp: one card per panel, named and found by blinking
+  const panel = card.locator('.lampset-lamp[data-part="812"]')
+  await expect(panel.getByRole('heading', { name: 'Panel 2' })).toBeVisible()
+  await expect(card.locator('.lampset-lamp')).toHaveCount(3)
+  await expect(card).toContainText('im Uhrzeigersinn von oben links')
+  await expect(panel).toContainText('an seinem Platz in der Anordnung')
+  await panel.getByRole('button', { name: 'Bereich 1 (Oben)' }).click()
+  await expect.poll(async () => (await read()).lamps.find((l) => l.part === 812).zones).toBe(1)
+  await panel.getByRole('slider', { name: 'Helligkeit' }).focus()
+  await page.keyboard.press('Home')
+  await expect.poll(async () => (await read()).lamps.find((l) => l.part === 812).brightness).toBe(0)
+  // The other panels keep their settings
+  expect((await read()).lamps.find((l) => l.part === 4011)).toMatchObject({ zones: 0, brightness: 255 })
+  await panel.getByRole('button', { name: 'Panel 2 blinken lassen' }).click()
+  await expect(panel.getByText('Die Lampe hat kurz geblinkt.')).toBeVisible()
+})

@@ -69,6 +69,8 @@ export function readLampSettings(data) {
   return {
     state: int(d.state, 0),
     zones: int(d.zones, 16),
+    // The lamps are the panels of a Nanoleaf, read from it
+    panels: int(d.panels, 0) === 1,
     // 0: the lamp has no brightness of its own here (an AmbiBack device sets it itself)
     lampBrightness: int(d.lampbrightness, 1),
     minBrightness: int(d.minbrightness, 0),
