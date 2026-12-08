@@ -74,8 +74,10 @@ function createPhone(profile, P) {
     { id: 'hue:001788fffe000001/area-1', kind: 'hue', name: 'Hue: Wohnzimmer TV', ip: '10.0.2.6', enabled: '1', state: 'streaming' },
     { id: 'hue:001788fffe000001/area-2', kind: 'hue', name: 'Hue: Schlafzimmer', ip: '10.0.2.6', enabled: '0', state: 'off' },
     { id: 'lifx:d073d5000002', kind: 'lifx', name: 'Stehlampe', ip: '10.0.2.7', enabled: '1', state: 'streaming' },
+    { id: 'nanoleaf:s19abc', kind: 'nanoleaf', name: 'Nanoleaf Shapes', ip: '10.0.2.8', enabled: '1', state: 'streaming' },
   ]
-  // The lamps of each Hue area: read from the bridge on the first question (state 1, then 2).
+  // The lamps of each Hue area: read from the bridge on the first question (state 1, then 2),
+  // the panels of the Nanoleaf likewise from the lamp, by panel id.
   // Another lamp is one lamp, part 0; zones count only for a lamp with one colour.
   const SINGLE = new Set(['lifx:d073d5000002'])
   const areas = {}
@@ -83,18 +85,20 @@ function createPhone(profile, P) {
     if (!areas[id]) {
       const r = receivers.find((x) => x.id === id)
       const hue = r.kind === 'hue'
-      const names = hue ? ['Hue TV links', 'Hue TV rechts', 'Hue Lightstrip'] : [r.name]
+      const panels = r.kind === 'nanoleaf'
+      const names = hue ? ['Hue TV links', 'Hue TV rechts', 'Hue Lightstrip'] : panels ? ['Panel 1', 'Panel 2', 'Panel 3'] : [r.name]
+      const parts = panels ? [4011, 812, 2290] : names.map((n, i) => i)
       areas[id] = {
-        state: hue ? 1 : 2, kind: r.kind, minbrightness: 0, delay: 0, smoothing: -1,
-        lamps: names.map((name, part) => ({ part, name, zones: 0, brightness: 255, red: 100, green: 100, blue: 100 })),
+        state: hue || panels ? 1 : 2, kind: r.kind, panels: panels ? 1 : 0, minbrightness: 0, delay: 0, smoothing: -1,
+        lamps: names.map((name, i) => ({ part: parts[i], name, zones: 0, brightness: 255, red: 100, green: 100, blue: 100 })),
       }
     }
     return areas[id]
   }
   const lampsOf = (id) => {
     const a = area(id)
-    const zones = a.kind === 'hue' || SINGLE.has(id) ? 16 : 0
-    const json = { id, kind: a.kind, state: a.state, zones, lampbrightness: a.kind === 'ambiback' ? 0 : 1, minbrightness: a.minbrightness, minbrightnessmax: 50, delay: a.delay, delaymax: 1000, smoothing: a.smoothing, smoothingmax: 100, lamps: a.state === 2 ? a.lamps : [] }
+    const zones = a.kind === 'hue' || a.panels || SINGLE.has(id) ? 16 : 0
+    const json = { id, kind: a.kind, state: a.state, zones, panels: a.panels, lampbrightness: a.kind === 'ambiback' ? 0 : 1, minbrightness: a.minbrightness, minbrightnessmax: 50, delay: a.delay, delaymax: 1000, smoothing: a.smoothing, smoothingmax: 100, lamps: a.state === 2 ? a.lamps : [] }
     a.state = 2
     return { json }
   }

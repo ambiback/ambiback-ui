@@ -12,13 +12,14 @@ const BLINK_NOTE_MS = 4000
 /**
  * One lamp: picture zones, brightness, colour correction and a blink button.
  * `own`: the only lamp of a receiver, named in the card title already.
+ * `autoKey`: what the lamp shows while no zone is chosen.
  * `zonable`: zones choose its colour (a strip or panels follow their layout).
  */
-function LampCard({ lamp, own, zonable, dimmable, onSet, onBlink, blinkNote }) {
+function LampCard({ lamp, own, autoKey, zonable, dimmable, onSet, onBlink, blinkNote }) {
   const { t } = usePrefs()
   const name = lamp.name || t('lampset.lamp', { n: lamp.part + 1 })
   const chosen = lamp.zones !== 0
-  const auto = own ? t('lampset.zonesAutoLamp') : t('lampset.zonesAuto')
+  const auto = t(autoKey)
   return (
     <div className={own ? 'lampset-lamp lampset-own' : 'lampset-lamp'} data-part={lamp.part}>
       <div className="lampset-head">
@@ -65,8 +66,9 @@ function LampCard({ lamp, own, zonable, dimmable, onSet, onBlink, blinkNote }) {
  * The lamp settings of a receiver on a phone: lowest brightness, delay and own
  * smoothing for all, picture zones, brightness and colours for each lamp. A Hue area has a
  * lamp per channel, the phone reads their names from the bridge on the first
- * open; another lamp (WLED, Govee, LIFX, Nanoleaf) is one lamp. Folded until
- * opened.
+ * open; a Nanoleaf that shows the picture has a lamp per panel, read from it;
+ * another lamp (WLED, Govee, LIFX, a Nanoleaf with one colour) is one lamp.
+ * Folded until opened.
  */
 export default function PhoneLampSettings({ receiver }) {
   const { api, params } = useDevice()
@@ -185,16 +187,22 @@ export default function PhoneLampSettings({ receiver }) {
                 )}
               </>
             )}
-            {reading && <p className="hint" role="status">{t('lampset.reading')}</p>}
+            {reading && <p className="hint" role="status">{t(data.panels ? 'lampset.readingPanels' : 'lampset.reading')}</p>}
             {data.state === LAMP_LIST.FAILED && (
               <div className="notice notice-error" role="alert">
-                <p>{t('lampset.failed')}</p>
+                <p>{t(data.panels ? 'lampset.failedPanels' : 'lampset.failed')}</p>
                 <button type="button" className="btn" onClick={() => call((c) => c.getLamps(receiver.id, true))}>{t('lampset.retry')}</button>
               </div>
             )}
             {data.state === LAMP_LIST.READ && data.lamps.length === 0 && <p className="hint">{t('lampset.none')}</p>}
+            {data.panels && data.lamps.length > 0 && <p className="hint">{t('lampset.panelsHint')}</p>}
             {data.lamps.map((l) => (
-              <LampCard key={l.part} lamp={l} own={!hue} zonable={data.zones > 0} dimmable={data.lampBrightness !== 0} onSet={(v) => setLamp(l.part, v)} onBlink={() => doBlink(l.part)} blinkNote={blink[l.part]} />
+              <LampCard
+                key={l.part}
+                lamp={l}
+                own={!hue && !data.panels}
+                autoKey={hue ? 'lampset.zonesAuto' : data.panels ? 'lampset.zonesAutoPanel' : 'lampset.zonesAutoLamp'}
+                zonable={data.zones > 0} dimmable={data.lampBrightness !== 0} onSet={(v) => setLamp(l.part, v)} onBlink={() => doBlink(l.part)} blinkNote={blink[l.part]} />
             ))}
           </>
         )}
