@@ -3,6 +3,7 @@ import { brightnessPercent, brightnessValue, LAMP_LIST, PHONE_ZONES, readLampSet
 import { useDevice, usePrefs } from '../state/context.js'
 import { BlinkIcon, ZoneGrid } from './HueLights.jsx'
 import Slider from './Slider.jsx'
+import Toggle from './Toggle.jsx'
 
 /** Ask again every second while the phone reads the lamps from the bridge. */
 const READING_MS = 1000
@@ -61,14 +62,14 @@ function LampCard({ lamp, own, zonable, dimmable, onSet, onBlink, blinkNote }) {
 }
 
 /**
- * The lamp settings of a receiver on a phone: lowest brightness and delay for
- * all, picture zones, brightness and colours for each lamp. A Hue area has a
+ * The lamp settings of a receiver on a phone: lowest brightness, delay and own
+ * smoothing for all, picture zones, brightness and colours for each lamp. A Hue area has a
  * lamp per channel, the phone reads their names from the bridge on the first
  * open; another lamp (WLED, Govee, LIFX, Nanoleaf) is one lamp. Folded until
  * opened.
  */
 export default function PhoneLampSettings({ receiver }) {
-  const { api } = useDevice()
+  const { api, params } = useDevice()
   const { t } = usePrefs()
   const [open, setOpen] = useState(false)
   const [data, setData] = useState(null)
@@ -159,6 +160,31 @@ export default function PhoneLampSettings({ receiver }) {
               format={(v) => `${v} ms`}
               onSend={(v) => call((c) => c.setLampTiming(receiver.id, { delay: v }))}
             />
+            {data.smoothing !== null && (
+              <>
+                <Toggle
+                  label={t('lampset.ownSmoothing')}
+                  hint={t(data.smoothing >= 0 ? 'lampset.ownSmoothingHint' : 'lampset.followSmoothingHint')}
+                  checked={data.smoothing >= 0}
+                  onChange={(on) => {
+                    // Switched on, it starts at the smoothing of all lamps
+                    const v = on ? Math.min(data.smoothingMax, Math.max(0, Number(params?.phonesmoothing) || 0)) : -1
+                    setData((d) => d && { ...d, smoothing: v })
+                    call((c) => c.setLampTiming(receiver.id, { smoothing: v }))
+                  }}
+                  param={`lamps-${receiver.id}-smoothing`}
+                />
+                {data.smoothing >= 0 && (
+                  <Slider
+                    label={t('lampset.smoothing')}
+                    value={data.smoothing}
+                    min={0}
+                    max={data.smoothingMax}
+                    onSend={(v) => call((c) => c.setLampTiming(receiver.id, { smoothing: v }))}
+                  />
+                )}
+              </>
+            )}
             {reading && <p className="hint" role="status">{t('lampset.reading')}</p>}
             {data.state === LAMP_LIST.FAILED && (
               <div className="notice notice-error" role="alert">

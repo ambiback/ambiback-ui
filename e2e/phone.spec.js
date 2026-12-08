@@ -166,6 +166,23 @@ test('the lamps of a Hue area on a phone get zones, brightness and colours', asy
   await page.keyboard.press('ArrowRight')
   await expect.poll(async () => (await read()).delay).toBe(10)
 
+  // Own smoothing: switched on it starts at the one of all lamps (another test may
+  // change that one meanwhile), off is -1
+  const own = card.getByRole('switch', { name: /Eigene Glättung/ })
+  await expect(own).not.toBeChecked()
+  await own.check()
+  await expect.poll(async () => (await read()).smoothing).toBeGreaterThanOrEqual(0)
+  const start = (await read()).smoothing
+  await card.getByRole('slider', { name: 'Glättung' }).focus()
+  await page.keyboard.press('Home')
+  await expect.poll(async () => (await read()).smoothing).toBe(0)
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => (await read()).smoothing).toBe(1)
+  expect(start).toBeLessThanOrEqual(100)
+  await own.uncheck()
+  await expect.poll(async () => (await read()).smoothing).toBe(-1)
+  await expect(card.getByRole('slider', { name: 'Glättung' })).toHaveCount(0)
+
   await lamp.getByRole('button', { name: 'Hue TV links blinken lassen' }).click()
   await expect(lamp.getByText('Die Lampe hat kurz geblinkt.')).toBeVisible()
 })
