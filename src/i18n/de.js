@@ -751,6 +751,8 @@ export default {
   'lamps.hint.appHue': 'Wie eine Lampe am Fernseher sitzt (Anzahl der LEDs, Richtung), stellst du in der App auf dem Handy ein. Die Lampen eines Hue-Bereichs stellst du unten ein.',
   'lampset.title': 'Hue-Lampen: {name}',
   'lampset.hint': 'Bildbereich, Helligkeit und Farben je Lampe',
+  'lampset.titleDevice': 'Farben und Verzögerung: {name}',
+  'lampset.hintDevice': 'Farbkorrektur, Mindesthelligkeit und Verzögerung. Die Helligkeit stellst du am Gerät ein.',
   'lampset.titleLamp': 'Helligkeit und Farben: {name}',
   'lampset.hintLamp': 'Helligkeit, Farben und Verzögerung der Lampe',
   'lampset.zonesAutoLamp': 'Kein Feld gewählt: Die Lampe zeigt die Farbe des ganzen Bildes.',

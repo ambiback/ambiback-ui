@@ -234,6 +234,9 @@ describe('phone (app AmbiBack Cam)', () => {
     expect(deriveCaps({ ...phoneParams, phonelamps: '1' }).allLampSettings).toBe(false)
     expect(deriveCaps({ ...phoneParams, phonelamps: '2' }).lampSettings).toBe(true)
     expect(deriveCaps({ ...phoneParams, phonelamps: '2' }).allLampSettings).toBe(true)
+    expect(deriveCaps({ ...phoneParams, phonelamps: '2' }).ambibackSettings).toBe(false)
+    expect(deriveCaps({ ...phoneParams, phonelamps: '3' }).allLampSettings).toBe(true)
+    expect(deriveCaps({ ...phoneParams, phonelamps: '3' }).ambibackSettings).toBe(true)
     expect(deriveCaps({ ...phoneParams, claimed: '1' }).keyOnAll).toBe(true)
   })
 

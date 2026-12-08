@@ -44,7 +44,7 @@ const PROFILES = {
 const PHONE_PARAMS = {
   deviceversion: '0.1', deviceid: '0XFF00507BDF1E', devicemac: '0200507BDF1E', deviceip: '10.0.2.16',
   brightnesspreset: '999', brightness: '255', cammode: '2', camdetaillevel: '9', camresolution: '0', camautoonoff: '1',
-  phone: '1', claimed: '0', phonereceivers: '1', phonelamps: '2', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
+  phone: '1', claimed: '0', phonereceivers: '1', phonelamps: '3', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
   phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
 }
 const PHONE_RANGES = {
@@ -94,7 +94,7 @@ function createPhone(profile, P) {
   const lampsOf = (id) => {
     const a = area(id)
     const zones = a.kind === 'hue' || SINGLE.has(id) ? 16 : 0
-    const json = { id, kind: a.kind, state: a.state, zones, minbrightness: a.minbrightness, minbrightnessmax: 50, delay: a.delay, delaymax: 1000, lamps: a.state === 2 ? a.lamps : [] }
+    const json = { id, kind: a.kind, state: a.state, zones, lampbrightness: a.kind === 'ambiback' ? 0 : 1, minbrightness: a.minbrightness, minbrightnessmax: 50, delay: a.delay, delaymax: 1000, lamps: a.state === 2 ? a.lamps : [] }
     a.state = 2
     return { json }
   }
@@ -197,7 +197,7 @@ function createPhone(profile, P) {
       case '/blinklamp': {
         const id = q('id')
         const bad = { text: `${u.pathname}: ERROR, invalid values` }
-        if (!receivers.some((r) => r.id === id && r.kind !== 'ambiback')) return bad
+        if (!receivers.some((r) => r.id === id)) return bad
         const a = area(id)
         const lampAt = a.lamps.find((l) => String(l.part) === q('part'))
         const num = (k, [lo, hi]) => {
@@ -207,7 +207,8 @@ function createPhone(profile, P) {
         if (u.pathname === '/setlamp') {
           const keys = Object.keys(LAMP_RANGES).filter((k) => u.searchParams.has(k))
           if (!lampAt || a.state !== 2 || !keys.length || keys.some((k) => num(k, LAMP_RANGES[k]) === null)) return bad
-          for (const k of keys) lampAt[k] = num(k, LAMP_RANGES[k])
+          // An AmbiBack device has its own brightness.
+          for (const k of keys) if (k !== 'brightness' || a.kind !== 'ambiback') lampAt[k] = num(k, LAMP_RANGES[k])
         } else if (u.pathname === '/setlamps') {
           const given = [['minbrightness', [0, 50]], ['delay', [0, 1000]]].filter(([k]) => u.searchParams.has(k))
           if (!given.length || given.some(([k, r]) => num(k, r) === null)) return bad
