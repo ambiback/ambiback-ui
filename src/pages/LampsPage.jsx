@@ -84,9 +84,9 @@ export default function LampsPage() {
   const { receivers, search, add } = readLamps(data)
   const hasHue = receivers.some((r) => r.kind === 'hue')
   // Lamp settings here when the phone's app offers them: older apps only for Hue
-  // areas, newer ones for every lamp but AmbiBack devices (those have their own).
+  // areas, then for every lamp, the newest for AmbiBack devices too.
   const tunable = !caps || !caps.lampSettings ? [] : receivers.filter((r) =>
-    r.kind === 'hue' || (caps.allLampSettings && r.kind !== 'ambiback'))
+    r.kind === 'hue' || (r.kind === 'ambiback' ? caps.ambibackSettings : caps.allLampSettings))
   const otherTunable = tunable.some((r) => r.kind !== 'hue')
 
   const addManual = (e) => {

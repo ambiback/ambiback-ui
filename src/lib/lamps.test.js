@@ -53,8 +53,9 @@ describe('lamps of a phone', () => {
 
 describe('lamp settings of a Hue area', () => {
   it('reads the answer in a fixed shape', () => {
-    expect(readLampSettings(null)).toEqual({ state: 0, zones: 16, minBrightness: 0, minBrightnessMax: 50, delay: 0, delayMax: 1000, lamps: [] })
+    expect(readLampSettings(null)).toEqual({ state: 0, zones: 16, lampBrightness: 1, minBrightness: 0, minBrightnessMax: 50, delay: 0, delayMax: 1000, lamps: [] })
     const d = readLampSettings({ state: '2', minbrightness: '10', delay: 300, lamps: [{ part: 1, name: 'Hue TV links', zones: 24576, red: 120 }, null] })
+    expect(readLampSettings({ lampbrightness: 0 }).lampBrightness).toBe(0)
     expect(d.state).toBe(2)
     expect(d.minBrightness).toBe(10)
     expect(d.delay).toBe(300)

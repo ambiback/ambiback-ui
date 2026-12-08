@@ -170,11 +170,19 @@ test('the lamps of a Hue area on a phone get zones, brightness and colours', asy
   await expect(lamp.getByText('Die Lampe hat kurz geblinkt.')).toBeVisible()
 })
 
-test('the other lamps of a phone get brightness, colours and zones where they show one colour', async ({ page }) => {
+test('the other lamps of a phone get brightness, colours and zones where they show one colour, AmbiBack devices colours', async ({ page }) => {
   const read = (i) => page.evaluate((x) => fetch(`/getlamps?id=${encodeURIComponent(x)}`).then((r) => r.json()), i)
   await page.goto(URL(8097, 'lamps'))
-  // AmbiBack devices have their own settings.
-  await expect(page.locator('details', { hasText: 'Helligkeit und Farben: LED Leiste' })).toHaveCount(0)
+  // An AmbiBack device sets its brightness itself: colours, lowest brightness and delay only.
+  const device = page.locator('details', { hasText: 'Farben und Verzögerung: LED Leiste' })
+  await device.locator('summary').click()
+  const deviceLamp = device.locator('.lampset-lamp')
+  await expect(deviceLamp).toBeVisible()
+  await expect(deviceLamp.getByRole('slider', { name: 'Helligkeit' })).toHaveCount(0)
+  await expect(deviceLamp.getByRole('button', { name: 'Bereich 1 (Oben)' })).toHaveCount(0)
+  await device.getByRole('slider', { name: 'Mindesthelligkeit' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => (await read('ambiback:246f28000089')).minbrightness).toBe(1)
 
   // A strip follows its layout: no fields.
   const strip = page.locator('details', { hasText: 'Helligkeit und Farben: Fake WLED' })

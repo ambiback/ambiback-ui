@@ -69,6 +69,8 @@ export function readLampSettings(data) {
   return {
     state: int(d.state, 0),
     zones: int(d.zones, 16),
+    // 0: the lamp has no brightness of its own here (an AmbiBack device sets it itself)
+    lampBrightness: int(d.lampbrightness, 1),
     minBrightness: int(d.minbrightness, 0),
     minBrightnessMax: int(d.minbrightnessmax, 50),
     delay: int(d.delay, 0),

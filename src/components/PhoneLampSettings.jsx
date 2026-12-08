@@ -13,7 +13,7 @@ const BLINK_NOTE_MS = 4000
  * `own`: the only lamp of a receiver, named in the card title already.
  * `zonable`: zones choose its colour (a strip or panels follow their layout).
  */
-function LampCard({ lamp, own, zonable, onSet, onBlink, blinkNote }) {
+function LampCard({ lamp, own, zonable, dimmable, onSet, onBlink, blinkNote }) {
   const { t } = usePrefs()
   const name = lamp.name || t('lampset.lamp', { n: lamp.part + 1 })
   const chosen = lamp.zones !== 0
@@ -39,14 +39,16 @@ function LampCard({ lamp, own, zonable, onSet, onBlink, blinkNote }) {
           <p className="hint">{chosen ? t('lampset.zonesChosen') : auto}</p>
         </>
       )}
-      <Slider
-        label={t('lampset.brightness')}
-        value={brightnessPercent(lamp.brightness)}
-        min={0}
-        max={100}
-        format={(v) => `${v} %`}
-        onSend={(v) => onSet({ brightness: brightnessValue(v) })}
-      />
+      {dimmable && (
+        <Slider
+          label={t('lampset.brightness')}
+          value={brightnessPercent(lamp.brightness)}
+          min={0}
+          max={100}
+          format={(v) => `${v} %`}
+          onSend={(v) => onSet({ brightness: brightnessValue(v) })}
+        />
+      )}
       <details className="lampset-colours">
         <summary>{t('lampset.colours')}</summary>
         <p className="hint">{t('lampset.coloursHint')}</p>
@@ -121,6 +123,7 @@ export default function PhoneLampSettings({ receiver }) {
 
   const name = receiver.name || receiver.ip
   const hue = receiver.kind === 'hue'
+  const ambiback = receiver.kind === 'ambiback'
   return (
     <details className="card card-fold" data-fold={`lamps-${receiver.id}`} onToggle={(e) => {
       const now = e.currentTarget.open
@@ -129,8 +132,8 @@ export default function PhoneLampSettings({ receiver }) {
       if (now) call((c) => c.getLamps(receiver.id))
     }}>
       <summary>
-        <span className="fold-title">{t(hue ? 'lampset.title' : 'lampset.titleLamp', { name })}</span>
-        <span className="hint">{t(hue ? 'lampset.hint' : 'lampset.hintLamp')}</span>
+        <span className="fold-title">{t(hue ? 'lampset.title' : ambiback ? 'lampset.titleDevice' : 'lampset.titleLamp', { name })}</span>
+        <span className="hint">{t(hue ? 'lampset.hint' : ambiback ? 'lampset.hintDevice' : 'lampset.hintLamp')}</span>
       </summary>
       <div className="fold-body">
         {error && <p className="note-error" role="alert">{t('lamps.error', { message: error.message })}</p>}
@@ -165,7 +168,7 @@ export default function PhoneLampSettings({ receiver }) {
             )}
             {data.state === LAMP_LIST.READ && data.lamps.length === 0 && <p className="hint">{t('lampset.none')}</p>}
             {data.lamps.map((l) => (
-              <LampCard key={l.part} lamp={l} own={!hue} zonable={data.zones > 0} onSet={(v) => setLamp(l.part, v)} onBlink={() => doBlink(l.part)} blinkNote={blink[l.part]} />
+              <LampCard key={l.part} lamp={l} own={!hue} zonable={data.zones > 0} dimmable={data.lampBrightness !== 0} onSet={(v) => setLamp(l.part, v)} onBlink={() => doBlink(l.part)} blinkNote={blink[l.part]} />
             ))}
           </>
         )}

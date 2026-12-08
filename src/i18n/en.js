@@ -751,6 +751,8 @@ export default {
   'lamps.hint.appHue': 'How a lamp sits at the TV (number of LEDs, direction) is set in the app on the phone. The lamps of a Hue area are set below.',
   'lampset.title': 'Hue lamps: {name}',
   'lampset.hint': 'Picture area, brightness and colours of each lamp',
+  'lampset.titleDevice': 'Colours and delay: {name}',
+  'lampset.hintDevice': 'Colour correction, lowest brightness and delay. The brightness is set on the device.',
   'lampset.titleLamp': 'Brightness and colours: {name}',
   'lampset.hintLamp': 'Brightness, colours and delay of the lamp',
   'lampset.zonesAutoLamp': 'No field chosen: the lamp shows the colour of the whole picture.',
