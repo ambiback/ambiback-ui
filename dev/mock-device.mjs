@@ -44,7 +44,7 @@ const PROFILES = {
 const PHONE_PARAMS = {
   deviceversion: '0.1', deviceid: '0XFF00507BDF1E', devicemac: '0200507BDF1E', deviceip: '10.0.2.16',
   brightnesspreset: '999', brightness: '255', cammode: '2', camdetaillevel: '9', camresolution: '0', camautoonoff: '1',
-  phone: '1', claimed: '0', phonereceivers: '1', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
+  phone: '1', claimed: '0', phonereceivers: '1', phonelamps: '1', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
   phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
 }
 const PHONE_RANGES = {
@@ -52,7 +52,7 @@ const PHONE_RANGES = {
   phoneoffthreshold: [5, 80], phonefrontcamera: [0, 1], phoneautocorners: [0, 1], phoneautostart: [0, 1],
 }
 // Paths a phone with a device key answers only with the key.
-const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver'])
+const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver', '/getlamps', '/setlamp', '/setlamps', '/blinklamp'])
 // Firmware paths the phone does not have.
 const PHONE_MISSING = /^\/(reboot|startwps|getfirmwareindex|autoupdate|updatestatus|getscannetworksasjson|refresh_|dreamscreenaddtonetwork|controllersettings_hue|setcolor$|firmware\/)/
 const PHONE_FOUND = [
@@ -74,6 +74,25 @@ function createPhone(profile, P) {
     { id: 'hue:001788fffe000001/area-1', kind: 'hue', name: 'Hue: Wohnzimmer TV', ip: '10.0.2.6', enabled: '1', state: 'streaming' },
     { id: 'hue:001788fffe000001/area-2', kind: 'hue', name: 'Hue: Schlafzimmer', ip: '10.0.2.6', enabled: '0', state: 'off' },
   ]
+  // The lamps of each Hue area: read from the bridge on the first question (state 1, then 2).
+  const areas = {}
+  const area = (id) => {
+    if (!areas[id]) {
+      const names = ['Hue TV links', 'Hue TV rechts', 'Hue Lightstrip']
+      areas[id] = {
+        state: 1, minbrightness: 0, delay: 0,
+        lamps: names.map((name, part) => ({ part, name, zones: 0, brightness: 255, red: 100, green: 100, blue: 100 })),
+      }
+    }
+    return areas[id]
+  }
+  const lampsOf = (id) => {
+    const a = area(id)
+    const json = { id, state: a.state, zones: 16, minbrightness: a.minbrightness, minbrightnessmax: 50, delay: a.delay, delaymax: 1000, lamps: a.state === 2 ? a.lamps : [] }
+    a.state = 2
+    return { json }
+  }
+  const LAMP_RANGES = { zones: [0, 65535], brightness: [0, 255], red: [1, 200], green: [1, 200], blue: [1, 200] }
   let search = { state: 0, found: [], polls: 0 }
   let add = { state: 0, message: '', polls: 0, entry: null }
   const started = Date.now()
@@ -166,6 +185,30 @@ function createPhone(profile, P) {
       case '/searchreceivers':
         search = { state: 1, found: [], polls: 0 }
         return list()
+      case '/getlamps':
+      case '/setlamp':
+      case '/setlamps':
+      case '/blinklamp': {
+        const id = q('id')
+        const bad = { text: `${u.pathname}: ERROR, invalid values` }
+        if (!receivers.some((r) => r.id === id && r.kind === 'hue')) return bad
+        const a = area(id)
+        const lampAt = a.lamps.find((l) => String(l.part) === q('part'))
+        const num = (k, [lo, hi]) => {
+          const n = Number(q(k))
+          return Number.isInteger(n) && n >= lo && n <= hi ? n : null
+        }
+        if (u.pathname === '/setlamp') {
+          const keys = Object.keys(LAMP_RANGES).filter((k) => u.searchParams.has(k))
+          if (!lampAt || a.state !== 2 || !keys.length || keys.some((k) => num(k, LAMP_RANGES[k]) === null)) return bad
+          for (const k of keys) lampAt[k] = num(k, LAMP_RANGES[k])
+        } else if (u.pathname === '/setlamps') {
+          const given = [['minbrightness', [0, 50]], ['delay', [0, 1000]]].filter(([k]) => u.searchParams.has(k))
+          if (!given.length || given.some(([k, r]) => num(k, r) === null)) return bad
+          for (const [k, r] of given) a[k] = num(k, r)
+        } else if (u.pathname === '/blinklamp' && !lampAt) return bad
+        return lampsOf(id)
+      }
       case '/addreceiver': {
         if (u.searchParams.has('key')) {
           const e = search.found.find((f) => f.key === q('key'))

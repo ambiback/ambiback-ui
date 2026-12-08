@@ -269,6 +269,14 @@ export function createDeviceClient({
     /** A found entry by its `key`, or a lamp by `kind` and IPv4 address `ip`. */
     addReceiver: ({ key, kind, ip }) =>
       request(key != null ? `/addreceiver?key=${enc(key)}` : `/addreceiver?kind=${enc(kind)}&ip=${enc(ip)}`, 'jsonOrError'),
+    /** Lamps of a Hue area of the phone with their settings; `reload` reads them from the bridge again. */
+    getLamps: (id, reload = false) => request(`/getlamps?id=${enc(id)}${reload ? '&reload=1' : ''}`, 'jsonOrError'),
+    /** Sets some of zones (bit mask), brightness (0-255), red, green, blue (1-200) of lamp `part`. */
+    setLamp: (id, part, values) =>
+      request(`/setlamp?id=${enc(id)}&part=${enc(part)}${Object.entries(values).map(([k, v]) => `&${k}=${enc(v)}`).join('')}`, 'jsonOrError'),
+    /** Lowest brightness (minbrightness, percent) and delay (ms) of all lamps of the area. */
+    setLampTiming: (id, values) => request(`/setlamps?id=${enc(id)}${Object.entries(values).map(([k, v]) => `&${k}=${enc(v)}`).join('')}`, 'jsonOrError'),
+    blinkLamp: (id, part) => request(`/blinklamp?id=${enc(id)}&part=${enc(part)}`, 'jsonOrError'),
     // DreamScreen
     refreshDreamscreen: () => request('/refresh_dreamscreen_devices'),
     addDreamscreenToNetwork: (ssid) => request(`/dreamscreenaddtonetwork?value=${enc(ssid)}`),

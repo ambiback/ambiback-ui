@@ -227,6 +227,10 @@ describe('phone (app AmbiBack Cam)', () => {
 
   it('has lamps only when the app reports them, and wants the key everywhere only when it has one', () => {
     expect(deriveCaps({ ...phoneParams, phonereceivers: '0' }).lamps).toBe(false)
+    // Lamp settings only from an app that has them, and only with its lamps
+    expect(deriveCaps(phoneParams).lampSettings).toBe(false)
+    expect(deriveCaps({ ...phoneParams, phonelamps: '1' }).lampSettings).toBe(true)
+    expect(deriveCaps({ ...phoneParams, phonelamps: '1', phonereceivers: '0' }).lampSettings).toBe(false)
     expect(deriveCaps({ ...phoneParams, claimed: '1' }).keyOnAll).toBe(true)
   })
 

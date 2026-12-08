@@ -235,6 +235,25 @@ describe('lamps of a phone', () => {
     ])
   })
 
+  it('reads and sets the lamps of a Hue area', async () => {
+    const fetch = fakeFetch(() => ({ body: { id: 'a', state: 2, lamps: [] } }))
+    const c = createDeviceClient({ baseUrl: 'http://phone', fetch })
+    const id = 'hue:001788fffe000001/area-1'
+    await c.getLamps(id)
+    await c.getLamps(id, true)
+    await c.setLamp(id, 2, { zones: 24576, red: 120 })
+    await c.setLampTiming(id, { minbrightness: 10, delay: 300 })
+    await c.blinkLamp(id, 0)
+    const enc = 'hue%3A001788fffe000001%2Farea-1'
+    expect(fetch.calls).toEqual([
+      `http://phone/getlamps?id=${enc}`,
+      `http://phone/getlamps?id=${enc}&reload=1`,
+      `http://phone/setlamp?id=${enc}&part=2&zones=24576&red=120`,
+      `http://phone/setlamps?id=${enc}&minbrightness=10&delay=300`,
+      `http://phone/blinklamp?id=${enc}&part=0`,
+    ])
+  })
+
   it('turns a text with ERROR into an error and keeps a list that only mentions one', async () => {
     const bad = createDeviceClient({ baseUrl: 'http://phone', fetch: fakeFetch(() => '/addreceiver: ERROR, invalid value') })
     await expect(bad.addReceiver({ kind: 'wled', ip: 'x' })).rejects.toMatchObject({ kind: 'device', message: 'ERROR, invalid value' })
