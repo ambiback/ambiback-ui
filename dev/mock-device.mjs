@@ -85,7 +85,7 @@ function createPhone(profile, P) {
       const hue = r.kind === 'hue'
       const names = hue ? ['Hue TV links', 'Hue TV rechts', 'Hue Lightstrip'] : [r.name]
       areas[id] = {
-        state: hue ? 1 : 2, kind: r.kind, minbrightness: 0, delay: 0,
+        state: hue ? 1 : 2, kind: r.kind, minbrightness: 0, delay: 0, smoothing: -1,
         lamps: names.map((name, part) => ({ part, name, zones: 0, brightness: 255, red: 100, green: 100, blue: 100 })),
       }
     }
@@ -94,7 +94,7 @@ function createPhone(profile, P) {
   const lampsOf = (id) => {
     const a = area(id)
     const zones = a.kind === 'hue' || SINGLE.has(id) ? 16 : 0
-    const json = { id, kind: a.kind, state: a.state, zones, lampbrightness: a.kind === 'ambiback' ? 0 : 1, minbrightness: a.minbrightness, minbrightnessmax: 50, delay: a.delay, delaymax: 1000, lamps: a.state === 2 ? a.lamps : [] }
+    const json = { id, kind: a.kind, state: a.state, zones, lampbrightness: a.kind === 'ambiback' ? 0 : 1, minbrightness: a.minbrightness, minbrightnessmax: 50, delay: a.delay, delaymax: 1000, smoothing: a.smoothing, smoothingmax: 100, lamps: a.state === 2 ? a.lamps : [] }
     a.state = 2
     return { json }
   }
@@ -210,7 +210,7 @@ function createPhone(profile, P) {
           // An AmbiBack device has its own brightness.
           for (const k of keys) if (k !== 'brightness' || a.kind !== 'ambiback') lampAt[k] = num(k, LAMP_RANGES[k])
         } else if (u.pathname === '/setlamps') {
-          const given = [['minbrightness', [0, 50]], ['delay', [0, 1000]]].filter(([k]) => u.searchParams.has(k))
+          const given = [['minbrightness', [0, 50]], ['delay', [0, 1000]], ['smoothing', [-1, 100]]].filter(([k]) => u.searchParams.has(k))
           if (!given.length || given.some(([k, r]) => num(k, r) === null)) return bad
           for (const [k, r] of given) a[k] = num(k, r)
         } else if (u.pathname === '/blinklamp' && !lampAt) return bad

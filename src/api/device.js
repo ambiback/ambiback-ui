@@ -274,7 +274,7 @@ export function createDeviceClient({
     /** Sets some of zones (bit mask), brightness (0-255), red, green, blue (1-200) of lamp `part`. */
     setLamp: (id, part, values) =>
       request(`/setlamp?id=${enc(id)}&part=${enc(part)}${Object.entries(values).map(([k, v]) => `&${k}=${enc(v)}`).join('')}`, 'jsonOrError'),
-    /** Lowest brightness (minbrightness, percent) and delay (ms) of all lamps of the area. */
+    /** Lowest brightness (minbrightness, percent), delay (ms) and own smoothing (-1 = the one of all lamps) of all lamps of the area. */
     setLampTiming: (id, values) => request(`/setlamps?id=${enc(id)}${Object.entries(values).map(([k, v]) => `&${k}=${enc(v)}`).join('')}`, 'jsonOrError'),
     blinkLamp: (id, part) => request(`/blinklamp?id=${enc(id)}&part=${enc(part)}`, 'jsonOrError'),
     // DreamScreen

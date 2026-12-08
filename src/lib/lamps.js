@@ -75,6 +75,9 @@ export function readLampSettings(data) {
     minBrightnessMax: int(d.minbrightnessmax, 50),
     delay: int(d.delay, 0),
     delayMax: int(d.delaymax, 1000),
+    // Own smoothing 0..max, -1 = the one of all lamps; null: the phone cannot do it
+    smoothing: d.smoothing === undefined || d.smoothing === null ? null : int(d.smoothing, -1),
+    smoothingMax: int(d.smoothingmax, 100),
     lamps: lamps.map((l) => ({
       part: int(l.part, 0),
       name: String(l.name || ''),
