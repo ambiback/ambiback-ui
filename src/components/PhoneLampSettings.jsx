@@ -8,28 +8,37 @@ import Slider from './Slider.jsx'
 const READING_MS = 1000
 const BLINK_NOTE_MS = 4000
 
-/** One lamp: picture zones, brightness, colour correction and a blink button. */
-function LampCard({ lamp, onSet, onBlink, blinkNote }) {
+/**
+ * One lamp: picture zones, brightness, colour correction and a blink button.
+ * `own`: the only lamp of a receiver, named in the card title already.
+ * `zonable`: zones choose its colour (a strip or panels follow their layout).
+ */
+function LampCard({ lamp, own, zonable, onSet, onBlink, blinkNote }) {
   const { t } = usePrefs()
   const name = lamp.name || t('lampset.lamp', { n: lamp.part + 1 })
   const chosen = lamp.zones !== 0
+  const auto = own ? t('lampset.zonesAutoLamp') : t('lampset.zonesAuto')
   return (
-    <div className="lampset-lamp" data-part={lamp.part}>
+    <div className={own ? 'lampset-lamp lampset-own' : 'lampset-lamp'} data-part={lamp.part}>
       <div className="lampset-head">
-        <h3 className="sub-h">{name}</h3>
+        {!own && <h3 className="sub-h">{name}</h3>}
         <button type="button" className="btn" onClick={onBlink} aria-label={t('hue.blinkName', { name })}>
           <BlinkIcon /> {t('hue.blink')}
         </button>
       </div>
       {blinkNote && <p className={blinkNote.ok ? 'hint' : 'note-error'} role="status">{blinkNote.text}</p>}
-      <ZoneGrid
-        name={name}
-        layout={PHONE_ZONES}
-        className="hue-zones-sides3"
-        zones={zonesFromMask(lamp.zones)}
-        onToggle={(z) => onSet({ zones: toggleZone(lamp.zones, z) })}
-      />
-      <p className="hint">{chosen ? t('lampset.zonesChosen') : t('lampset.zonesAuto')}</p>
+      {zonable && (
+        <>
+          <ZoneGrid
+            name={name}
+            layout={PHONE_ZONES}
+            className="hue-zones-sides3"
+            zones={zonesFromMask(lamp.zones)}
+            onToggle={(z) => onSet({ zones: toggleZone(lamp.zones, z) })}
+          />
+          <p className="hint">{chosen ? t('lampset.zonesChosen') : auto}</p>
+        </>
+      )}
       <Slider
         label={t('lampset.brightness')}
         value={brightnessPercent(lamp.brightness)}
@@ -50,11 +59,13 @@ function LampCard({ lamp, onSet, onBlink, blinkNote }) {
 }
 
 /**
- * The lamps of a Hue entertainment area on a phone: lowest brightness and
- * delay for all, picture zones, brightness and colours for each. Folded until
- * opened; the phone reads the lamp names from the bridge on the first open.
+ * The lamp settings of a receiver on a phone: lowest brightness and delay for
+ * all, picture zones, brightness and colours for each lamp. A Hue area has a
+ * lamp per channel, the phone reads their names from the bridge on the first
+ * open; another lamp (WLED, Govee, LIFX, Nanoleaf) is one lamp. Folded until
+ * opened.
  */
-export default function PhoneHueLamps({ receiver }) {
+export default function PhoneLampSettings({ receiver }) {
   const { api } = useDevice()
   const { t } = usePrefs()
   const [open, setOpen] = useState(false)
@@ -109,6 +120,7 @@ export default function PhoneHueLamps({ receiver }) {
   }
 
   const name = receiver.name || receiver.ip
+  const hue = receiver.kind === 'hue'
   return (
     <details className="card card-fold" data-fold={`lamps-${receiver.id}`} onToggle={(e) => {
       const now = e.currentTarget.open
@@ -117,8 +129,8 @@ export default function PhoneHueLamps({ receiver }) {
       if (now) call((c) => c.getLamps(receiver.id))
     }}>
       <summary>
-        <span className="fold-title">{t('lampset.title', { name })}</span>
-        <span className="hint">{t('lampset.hint')}</span>
+        <span className="fold-title">{t(hue ? 'lampset.title' : 'lampset.titleLamp', { name })}</span>
+        <span className="hint">{t(hue ? 'lampset.hint' : 'lampset.hintLamp')}</span>
       </summary>
       <div className="fold-body">
         {error && <p className="note-error" role="alert">{t('lamps.error', { message: error.message })}</p>}
@@ -153,7 +165,7 @@ export default function PhoneHueLamps({ receiver }) {
             )}
             {data.state === LAMP_LIST.READ && data.lamps.length === 0 && <p className="hint">{t('lampset.none')}</p>}
             {data.lamps.map((l) => (
-              <LampCard key={l.part} lamp={l} onSet={(v) => setLamp(l.part, v)} onBlink={() => doBlink(l.part)} blinkNote={blink[l.part]} />
+              <LampCard key={l.part} lamp={l} own={!hue} zonable={data.zones > 0} onSet={(v) => setLamp(l.part, v)} onBlink={() => doBlink(l.part)} blinkNote={blink[l.part]} />
             ))}
           </>
         )}

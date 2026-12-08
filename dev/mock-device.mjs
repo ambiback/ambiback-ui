@@ -44,7 +44,7 @@ const PROFILES = {
 const PHONE_PARAMS = {
   deviceversion: '0.1', deviceid: '0XFF00507BDF1E', devicemac: '0200507BDF1E', deviceip: '10.0.2.16',
   brightnesspreset: '999', brightness: '255', cammode: '2', camdetaillevel: '9', camresolution: '0', camautoonoff: '1',
-  phone: '1', claimed: '0', phonereceivers: '1', phonelamps: '1', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
+  phone: '1', claimed: '0', phonereceivers: '1', phonelamps: '2', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
   phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
 }
 const PHONE_RANGES = {
@@ -73,14 +73,19 @@ function createPhone(profile, P) {
     { id: 'ambiback:246f28000089', kind: 'ambiback', name: 'LED Leiste', ip: '10.0.2.5', enabled: '1', state: 'sending' },
     { id: 'hue:001788fffe000001/area-1', kind: 'hue', name: 'Hue: Wohnzimmer TV', ip: '10.0.2.6', enabled: '1', state: 'streaming' },
     { id: 'hue:001788fffe000001/area-2', kind: 'hue', name: 'Hue: Schlafzimmer', ip: '10.0.2.6', enabled: '0', state: 'off' },
+    { id: 'lifx:d073d5000002', kind: 'lifx', name: 'Stehlampe', ip: '10.0.2.7', enabled: '1', state: 'streaming' },
   ]
   // The lamps of each Hue area: read from the bridge on the first question (state 1, then 2).
+  // Another lamp is one lamp, part 0; zones count only for a lamp with one colour.
+  const SINGLE = new Set(['lifx:d073d5000002'])
   const areas = {}
   const area = (id) => {
     if (!areas[id]) {
-      const names = ['Hue TV links', 'Hue TV rechts', 'Hue Lightstrip']
+      const r = receivers.find((x) => x.id === id)
+      const hue = r.kind === 'hue'
+      const names = hue ? ['Hue TV links', 'Hue TV rechts', 'Hue Lightstrip'] : [r.name]
       areas[id] = {
-        state: 1, minbrightness: 0, delay: 0,
+        state: hue ? 1 : 2, kind: r.kind, minbrightness: 0, delay: 0,
         lamps: names.map((name, part) => ({ part, name, zones: 0, brightness: 255, red: 100, green: 100, blue: 100 })),
       }
     }
@@ -88,7 +93,8 @@ function createPhone(profile, P) {
   }
   const lampsOf = (id) => {
     const a = area(id)
-    const json = { id, state: a.state, zones: 16, minbrightness: a.minbrightness, minbrightnessmax: 50, delay: a.delay, delaymax: 1000, lamps: a.state === 2 ? a.lamps : [] }
+    const zones = a.kind === 'hue' || SINGLE.has(id) ? 16 : 0
+    const json = { id, kind: a.kind, state: a.state, zones, minbrightness: a.minbrightness, minbrightnessmax: 50, delay: a.delay, delaymax: 1000, lamps: a.state === 2 ? a.lamps : [] }
     a.state = 2
     return { json }
   }
@@ -191,7 +197,7 @@ function createPhone(profile, P) {
       case '/blinklamp': {
         const id = q('id')
         const bad = { text: `${u.pathname}: ERROR, invalid values` }
-        if (!receivers.some((r) => r.id === id && r.kind === 'hue')) return bad
+        if (!receivers.some((r) => r.id === id && r.kind !== 'ambiback')) return bad
         const a = area(id)
         const lampAt = a.lamps.find((l) => String(l.part) === q('part'))
         const num = (k, [lo, hi]) => {

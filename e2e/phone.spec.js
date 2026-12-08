@@ -170,6 +170,33 @@ test('the lamps of a Hue area on a phone get zones, brightness and colours', asy
   await expect(lamp.getByText('Die Lampe hat kurz geblinkt.')).toBeVisible()
 })
 
+test('the other lamps of a phone get brightness, colours and zones where they show one colour', async ({ page }) => {
+  const read = (i) => page.evaluate((x) => fetch(`/getlamps?id=${encodeURIComponent(x)}`).then((r) => r.json()), i)
+  await page.goto(URL(8097, 'lamps'))
+  // AmbiBack devices have their own settings.
+  await expect(page.locator('details', { hasText: 'Helligkeit und Farben: LED Leiste' })).toHaveCount(0)
+
+  // A strip follows its layout: no fields.
+  const strip = page.locator('details', { hasText: 'Helligkeit und Farben: Fake WLED' })
+  await strip.locator('summary').click()
+  const stripLamp = strip.locator('.lampset-lamp')
+  await expect(stripLamp).toBeVisible()
+  await expect(stripLamp.getByRole('button', { name: 'Bereich 14 (Links)' })).toHaveCount(0)
+  await stripLamp.getByRole('slider', { name: 'Helligkeit' }).focus()
+  await page.keyboard.press('Home')
+  await expect.poll(async () => (await read('wled:aabbcc000001')).lamps[0].brightness).toBe(0)
+
+  // A lamp with one colour takes it from the chosen fields.
+  const bulb = page.locator('details', { hasText: 'Helligkeit und Farben: Stehlampe' })
+  await bulb.locator('summary').click()
+  const bulbLamp = bulb.locator('.lampset-lamp')
+  await expect(bulbLamp).toContainText('Die Lampe zeigt die Farbe des ganzen Bildes')
+  await bulbLamp.getByRole('button', { name: 'Bereich 1 (Oben)' }).click()
+  await expect.poll(async () => (await read('lifx:d073d5000002')).lamps[0].zones).toBe(1)
+  await bulbLamp.getByRole('button', { name: 'Stehlampe blinken lassen' }).click()
+  await expect(bulbLamp.getByText('Die Lampe hat kurz geblinkt.')).toBeVisible()
+})
+
 test('a phone with a device key asks for it once and sends it with every request', async ({ page }) => {
   const calls = []
   page.on('request', (r) => {
