@@ -1,0 +1,37 @@
+dev/mock-device.mjs
+  s_039231c72aaed2::t_8396c4ad8add99 47,97,200,210-211
+src/params/schema.test.js
+  s_039231c72aaed2::t_8396c4ad8add99 237-239
+src/pages/LampsPage.jsx
+  s_039231c72aaed2::t_f1adedf29a22c1 87,89
+src/components/PhoneLampSettings.jsx
+  s_039231c72aaed2::t_f1adedf29a22c1 16,42-51,126,135-136,171
+src/i18n/de.js
+  s_039231c72aaed2::t_f1adedf29a22c1 754-755
+src/lib/lamps.js
+  s_039231c72aaed2::t_f1adedf29a22c1 72-73
+src/state/caps.js
+  s_039231c72aaed2::t_f1adedf29a22c1 73-76
+e2e/phone.spec.js
+  s_039231c72aaed2::t_8396c4ad8add99 173,176-185
+src/lib/lamps.test.js
+  s_039231c72aaed2::t_82e6fafacf4e43 56,58
+src/i18n/en.js
+  s_039231c72aaed2::t_f1adedf29a22c1 754-755
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "580e11780f5457f564b06cf2376dd80f6097fece",
+  "prompts": {},
+  "sessions": {
+    "s_039231c72aaed2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15d126e1-583b-45a4-aa33-f08a7391081a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
