@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import de from '../i18n/de.js'
 import en from '../i18n/en.js'
 import { makeT } from '../i18n/index.js'
-import { ADD, isIPv4, known, LAMP_KINDS, lampsBusy, MANUAL_KINDS, readLamps, SEARCH } from './lamps.js'
+import { ADD, brightnessPercent, brightnessValue, isIPv4, known, LAMP_KINDS, lampsBusy, MANUAL_KINDS, PHONE_ZONES, readLamps, readLampSettings, SEARCH, toggleZone, zonesFromMask } from './lamps.js'
 
 const answer = (search, add, message = '') => ({ receivers: [], search: { state: search, found: [] }, add: { state: add, message } })
 
@@ -48,5 +48,39 @@ describe('lamps of a phone', () => {
     const t = makeT('de')
     expect(known(t, 'lamps.kind.wled', 'wled')).toBe('WLED')
     expect(known(t, 'lamps.kind.newthing', 'newthing')).toBe('newthing')
+  })
+})
+
+describe('lamp settings of a Hue area', () => {
+  it('reads the answer in a fixed shape', () => {
+    expect(readLampSettings(null)).toEqual({ state: 0, zones: 16, minBrightness: 0, minBrightnessMax: 50, delay: 0, delayMax: 1000, lamps: [] })
+    const d = readLampSettings({ state: '2', minbrightness: '10', delay: 300, lamps: [{ part: 1, name: 'Hue TV links', zones: 24576, red: 120 }, null] })
+    expect(d.state).toBe(2)
+    expect(d.minBrightness).toBe(10)
+    expect(d.delay).toBe(300)
+    expect(d.lamps).toEqual([{ part: 1, name: 'Hue TV links', zones: 24576, brightness: 255, red: 120, green: 100, blue: 100 }])
+  })
+
+  it('has 16 zones, each once, numbered round the TV', () => {
+    const all = Object.values(PHONE_ZONES).flat().sort((a, b) => a - b)
+    expect(all).toEqual([...Array(16).keys()])
+    expect(PHONE_ZONES.right).toEqual([5, 6, 7])
+    expect(PHONE_ZONES.left).toEqual([13, 14, 15])
+  })
+
+  it('switches zones in the bit mask', () => {
+    expect(toggleZone(0, 13)).toBe(8192)
+    expect(toggleZone(toggleZone(0, 15), 15)).toBe(0)
+    expect(toggleZone(0, 31)).toBe(2147483648)
+    const z = zonesFromMask(24576)
+    expect(z.length).toBe(16)
+    expect(z.flatMap((on, i) => (on ? [i] : []))).toEqual([13, 14])
+  })
+
+  it('shows the brightness in percent', () => {
+    expect(brightnessPercent(255)).toBe(100)
+    expect(brightnessPercent(128)).toBe(50)
+    expect(brightnessValue(100)).toBe(255)
+    expect(brightnessValue(50)).toBe(128)
   })
 })

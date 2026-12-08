@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { brightnessPercent, brightnessValue, LAMP_LIST, PHONE_ZONES, readLampSettings, toggleZone, zonesFromMask } from '../lib/lamps.js'
+import { useDevice, usePrefs } from '../state/context.js'
+import { BlinkIcon, ZoneGrid } from './HueLights.jsx'
+import Slider from './Slider.jsx'
+
+/** Ask again every second while the phone reads the lamps from the bridge. */
+const READING_MS = 1000
+const BLINK_NOTE_MS = 4000
+
+/** One lamp: picture zones, brightness, colour correction and a blink button. */
+function LampCard({ lamp, onSet, onBlink, blinkNote }) {
+  const { t } = usePrefs()
+  const name = lamp.name || t('lampset.lamp', { n: lamp.part + 1 })
+  const chosen = lamp.zones !== 0
+  return (
+    <div className="lampset-lamp" data-part={lamp.part}>
+      <div className="lampset-head">
+        <h3 className="sub-h">{name}</h3>
+        <button type="button" className="btn" onClick={onBlink} aria-label={t('hue.blinkName', { name })}>
+          <BlinkIcon /> {t('hue.blink')}
+        </button>
+      </div>
+      {blinkNote && <p className={blinkNote.ok ? 'hint' : 'note-error'} role="status">{blinkNote.text}</p>}
+      <ZoneGrid
+        name={name}
+        layout={PHONE_ZONES}
+        className="hue-zones-sides3"
+        zones={zonesFromMask(lamp.zones)}
+        onToggle={(z) => onSet({ zones: toggleZone(lamp.zones, z) })}
+      />
+      <p className="hint">{chosen ? t('lampset.zonesChosen') : t('lampset.zonesAuto')}</p>
+      <Slider
+        label={t('lampset.brightness')}
+        value={brightnessPercent(lamp.brightness)}
+        min={0}
+        max={100}
+        format={(v) => `${v} %`}
+        onSend={(v) => onSet({ brightness: brightnessValue(v) })}
+      />
+      <details className="lampset-colours">
+        <summary>{t('lampset.colours')}</summary>
+        <p className="hint">{t('lampset.coloursHint')}</p>
+        {['red', 'green', 'blue'].map((c) => (
+          <Slider key={c} label={t(`hue.cor.${c}`)} value={lamp[c]} min={1} max={200} format={(v) => `${v} %`} onSend={(v) => onSet({ [c]: v })} />
+        ))}
+      </details>
+    </div>
+  )
+}
+
+/**
+ * The lamps of a Hue entertainment area on a phone: lowest brightness and
+ * delay for all, picture zones, brightness and colours for each. Folded until
+ * opened; the phone reads the lamp names from the bridge on the first open.
+ */
+export default function PhoneHueLamps({ receiver }) {
+  const { api } = useDevice()
+  const { t } = usePrefs()
+  const [open, setOpen] = useState(false)
+  const [data, setData] = useState(null)
+  const [error, setError] = useState(null)
+  const [blink, setBlink] = useState({})
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
+
+  // Only the answer to the last call counts: an earlier one would undo a change made since.
+  const last = useRef(0)
+  const call = useCallback(async (fn) => {
+    const c = api.client()
+    if (!c) return
+    const n = ++last.current
+    try {
+      const answer = await fn(c)
+      if (!alive.current || n !== last.current) return
+      setData(readLampSettings(answer))
+      setError(null)
+    } catch (err) {
+      if (alive.current && n === last.current) setError(err)
+    }
+  }, [api])
+
+  const reading = data && data.state === LAMP_LIST.READING
+  useEffect(() => {
+    if (!open || !reading) return undefined
+    const id = setInterval(() => call((c) => c.getLamps(receiver.id)), READING_MS)
+    return () => clearInterval(id)
+  }, [open, reading, receiver.id, call])
+
+  /** The change shows at once; the phone's answer then decides. */
+  const setLamp = (part, values) => {
+    setData((d) => d && { ...d, lamps: d.lamps.map((l) => (l.part === part ? { ...l, ...values } : l)) })
+    call((c) => c.setLamp(receiver.id, part, values))
+  }
+
+  const doBlink = async (part) => {
+    const note = (n) => alive.current && setBlink((cur) => ({ ...cur, [part]: n }))
+    note({ ok: true, text: t('hue.blinking') })
+    try {
+      await api.client().blinkLamp(receiver.id, part)
+      note({ ok: true, text: t('hue.blinked') })
+    } catch (err) {
+      note({ ok: false, text: t('hue.blinkFailed', { msg: err.message }) })
+    }
+    setTimeout(() => note(null), BLINK_NOTE_MS)
+  }
+
+  const name = receiver.name || receiver.ip
+  return (
+    <details className="card card-fold" data-fold={`lamps-${receiver.id}`} onToggle={(e) => {
+      const now = e.currentTarget.open
+      setOpen(now)
+      // Read on every open: the app on the phone may have changed something.
+      if (now) call((c) => c.getLamps(receiver.id))
+    }}>
+      <summary>
+        <span className="fold-title">{t('lampset.title', { name })}</span>
+        <span className="hint">{t('lampset.hint')}</span>
+      </summary>
+      <div className="fold-body">
+        {error && <p className="note-error" role="alert">{t('lamps.error', { message: error.message })}</p>}
+        {!data && !error && <p className="hint" role="status">{t('lamps.loading')}</p>}
+        {data && (
+          <>
+            <Slider
+              label={t('lampset.minBrightness')}
+              hint={t('lampset.minBrightnessHint')}
+              value={data.minBrightness}
+              min={0}
+              max={data.minBrightnessMax}
+              format={(v) => `${v} %`}
+              onSend={(v) => call((c) => c.setLampTiming(receiver.id, { minbrightness: v }))}
+            />
+            <Slider
+              label={t('lampset.delay')}
+              hint={t('lampset.delayHint')}
+              value={data.delay}
+              min={0}
+              max={data.delayMax}
+              step={10}
+              format={(v) => `${v} ms`}
+              onSend={(v) => call((c) => c.setLampTiming(receiver.id, { delay: v }))}
+            />
+            {reading && <p className="hint" role="status">{t('lampset.reading')}</p>}
+            {data.state === LAMP_LIST.FAILED && (
+              <div className="notice notice-error" role="alert">
+                <p>{t('lampset.failed')}</p>
+                <button type="button" className="btn" onClick={() => call((c) => c.getLamps(receiver.id, true))}>{t('lampset.retry')}</button>
+              </div>
+            )}
+            {data.state === LAMP_LIST.READ && data.lamps.length === 0 && <p className="hint">{t('lampset.none')}</p>}
+            {data.lamps.map((l) => (
+              <LampCard key={l.part} lamp={l} onSet={(v) => setLamp(l.part, v)} onBlink={() => doBlink(l.part)} blinkNote={blink[l.part]} />
+            ))}
+          </>
+        )}
+      </div>
+    </details>
+  )
+}

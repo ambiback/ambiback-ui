@@ -135,6 +135,41 @@ test('the lamps of a phone can be switched, found, added and removed', async ({ 
   expect((await lamps(page)).receivers.map((r) => r.id)).not.toContain('lifx:d073d5000001')
 })
 
+test('the lamps of a Hue area on a phone get zones, brightness and colours', async ({ page }) => {
+  const id = 'hue:001788fffe000001/area-1'
+  const read = () => page.evaluate((i) => fetch(`/getlamps?id=${encodeURIComponent(i)}`).then((r) => r.json()), id)
+  await page.goto(URL(8097, 'lamps'))
+  const card = page.locator('details', { hasText: 'Hue-Lampen: Hue: Wohnzimmer TV' })
+  await card.locator('summary').click()
+  // The phone reads the names from the bridge first.
+  const lamp = card.locator('.lampset-lamp', { hasText: 'Hue TV links' })
+  await expect(lamp).toBeVisible({ timeout: 8000 })
+  await expect(card.locator('.lampset-lamp')).toHaveCount(3)
+  await expect(lamp).toContainText('Kein Feld gewählt')
+
+  // Three fields on each side; the upper two on the left
+  await lamp.getByRole('button', { name: 'Bereich 14 (Links)' }).click()
+  await lamp.getByRole('button', { name: 'Bereich 15 (Links)' }).click()
+  await expect(lamp.getByRole('button', { name: 'Bereich 14 (Links)' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(lamp).toContainText('mittlere Farbe der gewählten Felder')
+  await expect.poll(async () => (await read()).lamps[0].zones).toBe(8192 + 16384)
+
+  // Brightness in percent, sent as 0-255
+  const brightness = lamp.getByRole('slider', { name: 'Helligkeit' })
+  await brightness.focus()
+  await page.keyboard.press('End')
+  for (let i = 0; i < 50; i++) await page.keyboard.press('ArrowLeft')
+  await expect.poll(async () => (await read()).lamps[0].brightness).toBe(128)
+
+  // Delay of the whole area
+  await card.getByRole('slider', { name: 'Verzögerung' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => (await read()).delay).toBe(10)
+
+  await lamp.getByRole('button', { name: 'Hue TV links blinken lassen' }).click()
+  await expect(lamp.getByText('Die Lampe hat kurz geblinkt.')).toBeVisible()
+})
+
 test('a phone with a device key asks for it once and sends it with every request', async ({ page }) => {
   const calls = []
   page.on('request', (r) => {

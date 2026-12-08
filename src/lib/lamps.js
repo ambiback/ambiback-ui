@@ -44,3 +44,57 @@ export function known(t, key, fallback) {
   const s = t(key)
   return s === key ? fallback : s
 }
+
+// Settings of the lamps of one Hue area on a phone: /getlamps and the calls after it.
+
+/** Reading the lamps from the bridge: 1 still reading, 2 read, 3 failed. */
+export const LAMP_LIST = { READING: 1, READ: 2, FAILED: 3 }
+
+/**
+ * The 16 zones of the phone around the drawn TV. Numbered like its colour
+ * sectors: top 0-4 left to right, right 5-7 and left 13-15 top to bottom,
+ * bottom 8-12 left to right.
+ */
+export const PHONE_ZONES = { top: [0, 1, 2, 3, 4], left: [13, 14, 15], right: [5, 6, 7], bottom: [8, 9, 10, 11, 12] }
+
+const int = (v, fallback) => {
+  const n = Number(v)
+  return Number.isFinite(n) ? Math.round(n) : fallback
+}
+
+/** The answer of /getlamps in a fixed shape, whatever is missing in it. */
+export function readLampSettings(data) {
+  const d = data && typeof data === 'object' ? data : {}
+  const lamps = Array.isArray(d.lamps) ? d.lamps.filter((x) => x && typeof x === 'object') : []
+  return {
+    state: int(d.state, 0),
+    zones: int(d.zones, 16),
+    minBrightness: int(d.minbrightness, 0),
+    minBrightnessMax: int(d.minbrightnessmax, 50),
+    delay: int(d.delay, 0),
+    delayMax: int(d.delaymax, 1000),
+    lamps: lamps.map((l) => ({
+      part: int(l.part, 0),
+      name: String(l.name || ''),
+      zones: int(l.zones, 0),
+      brightness: int(l.brightness, 255),
+      red: int(l.red, 100),
+      green: int(l.green, 100),
+      blue: int(l.blue, 100),
+    })),
+  }
+}
+
+/** Bit mask -> one boolean per zone. */
+export function zonesFromMask(mask, count = 16) {
+  return Array.from({ length: count }, (_, z) => ((mask >>> z) & 1) === 1)
+}
+
+/** `mask` with zone `z` switched. */
+export function toggleZone(mask, z) {
+  return (mask ^ (1 << z)) >>> 0
+}
+
+/** 0-255 of the phone as percent, and back. */
+export const brightnessPercent = (v) => Math.round((v * 100) / 255)
+export const brightnessValue = (percent) => Math.round((percent * 255) / 100)

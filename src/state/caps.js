@@ -69,6 +69,8 @@ export function deriveCaps(params, relayTo) {
     phone,
     // The phone's lamps (/getreceivers), when its app has them.
     lamps: phone && String(params.phonereceivers) === '1',
+    // Zones, brightness and colours of the lamps of a Hue area (/getlamps).
+    lampSettings: phone && String(params.phonereceivers) === '1' && String(params.phonelamps) === '1',
     // A live video (/cam.mjpeg) instead of single pictures, when the phone's app has it.
     camVideo: phone && String(params.phonestream) === '1',
     // A phone with a device key wants the key on every request, the firmware

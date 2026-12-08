@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Dialog from '../components/Dialog.jsx'
+import PhoneHueLamps from '../components/PhoneHueLamps.jsx'
 import { ADD, isIPv4, known, LAMPS_FAST_MS, LAMPS_SLOW_MS, lampsBusy, MANUAL_KINDS, readLamps, SEARCH } from '../lib/lamps.js'
 import { useDevice, usePrefs } from '../state/context.js'
 
@@ -22,7 +23,7 @@ function LampText({ lamp }) {
  * layout of a lamp stays in the app on the phone.
  */
 export default function LampsPage() {
-  const { api, askKey, keyVersion } = useDevice()
+  const { api, askKey, keyVersion, caps } = useDevice()
   const { t } = usePrefs()
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
@@ -82,6 +83,8 @@ export default function LampsPage() {
 
   const { receivers, search, add } = readLamps(data)
   const hasHue = receivers.some((r) => r.kind === 'hue')
+  // Lamps of a Hue area can be set here when the phone's app offers it.
+  const tunable = caps && caps.lampSettings ? receivers.filter((r) => r.kind === 'hue') : []
 
   const addManual = (e) => {
     e.preventDefault()
@@ -138,9 +141,11 @@ export default function LampsPage() {
             )
           })}
         </ul>
-        <p className="hint">{t('lamps.hint.app')}</p>
+        <p className="hint">{tunable.length ? t('lamps.hint.appHue') : t('lamps.hint.app')}</p>
         {hasHue && <p className="hint">{t('lamps.hint.hue')}</p>}
       </section>
+
+      {tunable.map((r) => <PhoneHueLamps key={r.id} receiver={r} />)}
 
       <section className="card" aria-labelledby="lamps-add-h">
         <h2 id="lamps-add-h">{t('lamps.addTitle')}</h2>

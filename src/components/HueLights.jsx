@@ -22,7 +22,7 @@ function MiniTv({ zones }) {
   )
 }
 
-function BlinkIcon() {
+export function BlinkIcon() {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
       <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z" />
@@ -31,12 +31,12 @@ function BlinkIcon() {
   )
 }
 
-/** The 12 zones around the drawn TV, as toggle buttons. */
-function ZoneGrid({ name, zones, onToggle }) {
+/** The zones around the drawn TV, as toggle buttons: the 12 of the firmware, or another `layout`. */
+export function ZoneGrid({ name, zones, onToggle, layout = HUE_ZONES, className = '' }) {
   const { t } = usePrefs()
   return (
-    <div className="hue-zones" role="group" aria-label={t('hue.zones', { name })}>
-      {Object.entries(HUE_ZONES).map(([side, list]) => (
+    <div className={`hue-zones ${className}`} role="group" aria-label={t('hue.zones', { name })}>
+      {Object.entries(layout).map(([side, list]) => (
         <div key={side} className={`hue-zone-row hue-zone-${side}`}>
           {list.map((z) => (
             <button
