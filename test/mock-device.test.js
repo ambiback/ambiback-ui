@@ -137,7 +137,7 @@ describe('phone (app AmbiBack Cam)', () => {
   it('lists lamps, switches and removes them', async () => {
     const c = phone.client
     const first = await c.getReceivers()
-    expect(first.receivers.map((r) => r.kind)).toEqual(['wled', 'ambiback', 'hue', 'hue'])
+    expect(first.receivers.map((r) => r.kind)).toEqual(['wled', 'ambiback', 'hue', 'hue', 'lifx'])
     expect(first).toMatchObject({ search: { state: 0, found: [] }, add: { state: 0, message: '' } })
     const off = await c.setReceiver('wled:aabbcc000001', false)
     expect(off.receivers[0]).toMatchObject({ enabled: '0', state: 'off' })
@@ -198,7 +198,7 @@ describe('phone (app AmbiBack Cam)', () => {
   it('with the right key on every request works like the phone without one', async () => {
     const c = withKey('test1234')
     locked.mock.log.length = 0
-    expect((await c.getReceivers()).receivers.length).toBe(4)
+    expect((await c.getReceivers()).receivers.length).toBe(5)
     await c.setMode(0)
     await c.setParam('setphonesmoothing', 10)
     expect(await c.camDetect(false)).toMatchObject({ state: 0 })

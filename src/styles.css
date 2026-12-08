@@ -510,6 +510,7 @@ input[type='range']:disabled { opacity: 0.5; }
 .lampset-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .lampset-head .sub-h { margin: 0; color: var(--text); font-size: 1.0625rem; }
 .lampset-head .btn { display: inline-flex; align-items: center; gap: 6px; }
+.lampset-own { border-top: 0; margin-top: 8px; padding-top: 0; }
 .lampset-colours > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .hue-zone.is-on { border: 2px solid var(--ok); background: color-mix(in srgb, var(--ok) 22%, var(--card)); color: var(--text); }
 
