@@ -715,6 +715,8 @@ export default {
   'param.phonefrontcamera.hint': 'Nimmt die Kamera auf der Seite des Displays.',
   'param.phoneautocorners': 'Ecken selbst neu suchen',
   'param.phoneautocorners.hint': 'Wurde das Handy oder der Fernseher bewegt, übernimmt die App die neuen Ecken von selbst.',
+  'param.phonestartonopen': 'Beim Öffnen der App starten',
+  'param.phonestartonopen.hint': 'Das Licht startet von selbst, wenn die App auf dem Handy geöffnet wird. Läuft es schon, ändert sich nichts.',
   'param.phoneautostart': 'Licht nach dem Einschalten starten',
   'param.phoneautostart.hint': 'Startet das Licht von selbst, wenn das Handy eingeschaltet wurde.',
   'phone.colors': 'Farben',
