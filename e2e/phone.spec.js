@@ -333,3 +333,44 @@ test('the panels of a Nanoleaf on a phone get zones, brightness and colours each
   await panel.getByRole('button', { name: 'Panel 2 blinken lassen' }).click()
   await expect(panel.getByText('Die Lampe hat kurz geblinkt.')).toBeVisible()
 })
+
+test('a phone 0.2 gets colours, black level, film search and its own Hue area', async ({ page }) => {
+  await page.goto(URL(8097))
+  // Light: the colours card with the black level measured from a black picture
+  const colours = page.locator('[data-param="phonecolors"]')
+  await expect(colours.getByRole('heading', { name: 'Farben' })).toBeVisible()
+  const warmth = colours.getByRole('slider', { name: 'Farbtemperatur' })
+  await warmth.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(async () => (await params(page)).phonewarmth).toBe('-5')
+  await colours.getByRole('button', { name: 'Schwarzwert jetzt messen' }).click()
+  await expect(colours.getByText('Gemessen: Schwarzwert 14.')).toBeVisible()
+  await expect.poll(async () => (await params(page)).phoneblacklevel).toBe('14')
+
+  // Camera: the question before the search; "off" explains instead of searching
+  await page.goto(URL(8097, 'camera'))
+  await expect(page.getByText('Was zeigt dein Fernseher gerade?')).toBeVisible()
+  await page.getByText('Nichts, er ist aus').click()
+  await expect(page.getByRole('button', { name: 'Ecken automatisch finden' })).toHaveCount(0)
+  await page.getByText('Einen Film oder etwas, das sich bewegt').click()
+  const started = page.waitForRequest((r) => r.url().includes('/camdetect?start=1'))
+  await page.getByRole('button', { name: 'Ecken automatisch finden' }).click()
+  expect((await started).url()).toContain('content=moving')
+  await expect(page.getByText('Ecken gefunden.')).toBeVisible()
+
+  // Lamps: the own area of the bridge, one lamp more, the last one stays
+  await page.goto(URL(8097, 'lamps'))
+  const own = page.locator('[data-hue-own]')
+  await expect(own.getByRole('heading', { name: 'Eigener Hue-Bereich: AmbiBack 0XFF00507BDF1E' })).toBeVisible()
+  // The switch follows the answer of the bridge, not the click
+  const lamp = (name) => own.getByRole('switch', { name })
+  await lamp(/Lightstrip/).click()
+  await expect(lamp(/Lightstrip/)).toBeChecked()
+  await lamp(/Hue Play links/).click()
+  await expect(lamp(/Hue Play links/)).not.toBeChecked()
+  await lamp(/Hue Play rechts/).click()
+  await expect(lamp(/Hue Play rechts/)).not.toBeChecked()
+  await lamp(/Lightstrip/).click()
+  await expect(own.getByText('Ein Bereich braucht mindestens eine Lampe.')).toBeVisible()
+  await expect(own.getByRole('switch', { name: /Lightstrip/ })).toBeChecked()
+})
