@@ -1,0 +1,47 @@
+src/i18n/de.js
+  s_44fa3ee64388b6::t_6f41a239c644f7 264-270,720-745
+dev/mock-device.mjs
+  s_44fa3ee64388b6::t_6f41a239c644f7 49,54,57,73-79,192-210
+src/api/device.js
+  s_44fa3ee64388b6::t_e1b78e38b9eeae 227-231,234,283-295
+src/components/BlackMeasure.jsx
+  s_44fa3ee64388b6::t_ff1cd719204bf2 1-83
+src/components/HueOwnArea.jsx
+  s_44fa3ee64388b6::t_ff1cd719204bf2 3-7,10-15,27,32-45,47-82
+  s_44fa3ee64388b6::t_1feee499f8485f 1,16-18,20-26,28-30
+  s_44fa3ee64388b6::t_0f41d969d92b46 2,8-9,19,31,46
+src/params/schema.js
+  s_44fa3ee64388b6::t_e1b78e38b9eeae 221-226
+src/i18n/en.js
+  s_44fa3ee64388b6::t_6f41a239c644f7 264-270,720-745
+src/pages/LampsPage.jsx
+  s_44fa3ee64388b6::t_0f41d969d92b46 3,87-88,154
+  s_44fa3ee64388b6::t_9178e9094843d9 155
+src/params/schema.test.js
+  s_44fa3ee64388b6::t_1feee499f8485f 264,266-270,282
+src/components/CamDetect.jsx
+  s_44fa3ee64388b6::t_0f41d969d92b46 15,18-19,53,82,91-92,96,98
+  s_44fa3ee64388b6::t_6f41a239c644f7 3,83-90
+src/pages/LightPage.jsx
+  s_44fa3ee64388b6::t_0f41d969d92b46 2,354-358
+  s_44fa3ee64388b6::t_60ea6d0b4f99b8 359-360
+e2e/phone.spec.js
+  s_44fa3ee64388b6::t_6451f97270520b 365-373
+  s_44fa3ee64388b6::t_02b6772525f270 336-364,374-376
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dff219e57efccca90c9535484c14962def11f036",
+  "prompts": {},
+  "sessions": {
+    "s_44fa3ee64388b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6d7eda0-26bb-48ad-b045-d0c1ab916ce0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
