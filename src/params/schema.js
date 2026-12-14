@@ -224,6 +224,7 @@ export const PARAMS = [
   { key: 'phonewarmth', write: 'setphonewarmth', type: 'range', min: -50, max: 50, step: 5, page: 'light', section: 'phonecolors', level: 'easy', when: phone, def: 0 },
   { key: 'phoneautoblack', write: 'setphoneautoblack', type: 'bool', page: 'light', section: 'phonecolors', level: 'easy', when: phone, def: 0 },
   { key: 'phoneblacklevel', write: 'setphoneblacklevel', type: 'range', min: 0, max: 64, step: 1, page: 'light', section: 'phonecolors', level: 'easy', when: phone, def: 0 },
+  { key: 'phonestartonopen', write: 'setphonestartonopen', type: 'bool', page: 'device', section: 'phone', level: 'easy', when: phone, def: 0 },
   { key: 'phoneautostart', write: 'setphoneautostart', type: 'bool', page: 'device', section: 'phone', level: 'easy', when: phone, def: 0 },
 ]
 

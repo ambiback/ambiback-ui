@@ -64,6 +64,8 @@ test('a phone shows only what it can do', async ({ page }) => {
   await page.goto(URL(8097, 'device'))
   await page.getByRole('switch', { name: /^Licht nach dem Einschalten starten/ }).check()
   await expect.poll(async () => (await params(page)).phoneautostart).toBe('1')
+  await page.getByRole('switch', { name: /^Beim Öffnen der App starten/ }).check()
+  await expect.poll(async () => (await params(page)).phonestartonopen).toBe('1')
   await expect(page.getByRole('heading', { name: 'Handy-App' })).toBeVisible()
   await expect(page.getByText('App-Version')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Firmware' })).toHaveCount(0)

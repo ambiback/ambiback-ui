@@ -715,6 +715,8 @@ export default {
   'param.phonefrontcamera.hint': 'Uses the camera on the display side.',
   'param.phoneautocorners': 'Find corners again by itself',
   'param.phoneautocorners.hint': 'When the phone or the TV was moved, the app takes over the new corners by itself.',
+  'param.phonestartonopen': 'Start when the app is opened',
+  'param.phonestartonopen.hint': 'The light starts by itself when the app is opened on the phone. If it is already running, nothing changes.',
   'param.phoneautostart': 'Start the light after switching on',
   'param.phoneautostart.hint': 'Starts the light by itself after the phone was switched on.',
   'phone.colors': 'Colours',
