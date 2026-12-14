@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import BlackMeasure from '../components/BlackMeasure.jsx'
 import Choice from '../components/Choice.jsx'
 import Dialog from '../components/Dialog.jsx'
 import ModeTiles from '../components/ModeTiles.jsx'
@@ -348,6 +349,13 @@ export default function LightPage() {
             <h2 id="phone-light-h">{t('phone.motion')}</h2>
             <ListedParams page="light" section="phone" />
             {caps.lamps && <p className="card-foot"><a className="btn" href="#/lamps">{t('lamps.link')}</a></p>}
+          </section>
+        )}
+        {caps.phone && has('phonesaturation') && (
+          <section className="card" aria-labelledby="phone-colors-h" data-param="phonecolors">
+            <h2 id="phone-colors-h">{t('phone.colors')}</h2>
+            <ListedParams page="light" section="phonecolors" />
+            {has('phoneblacklevel') && <BlackMeasure />}
           </section>
         )}
       </div>

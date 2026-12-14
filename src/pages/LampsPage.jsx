@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Dialog from '../components/Dialog.jsx'
+import HueOwnArea from '../components/HueOwnArea.jsx'
 import PhoneLampSettings from '../components/PhoneLampSettings.jsx'
 import { ADD, isIPv4, known, LAMPS_FAST_MS, LAMPS_SLOW_MS, lampsBusy, MANUAL_KINDS, readLamps, SEARCH } from '../lib/lamps.js'
 import { useDevice, usePrefs } from '../state/context.js'
@@ -83,6 +84,8 @@ export default function LampsPage() {
 
   const { receivers, search, add } = readLamps(data)
   const hasHue = receivers.some((r) => r.kind === 'hue')
+  // A Hue area is "<bridge id>/<area id>"; each bridge gets the card of the phone's own area
+  const bridges = [...new Set(receivers.filter((r) => r.kind === 'hue' && r.id.includes('/')).map((r) => r.id.slice(0, r.id.indexOf('/'))))]
   // Lamp settings here when the phone's app offers them: older apps only for Hue
   // areas, then for every lamp, the newest for AmbiBack devices too.
   const tunable = !caps || !caps.lampSettings ? [] : receivers.filter((r) =>
@@ -147,6 +150,8 @@ export default function LampsPage() {
         <p className="hint">{t(otherTunable ? 'lamps.hint.appLamps' : tunable.length ? 'lamps.hint.appHue' : 'lamps.hint.app')}</p>
         {hasHue && <p className="hint">{t('lamps.hint.hue')}</p>}
       </section>
+
+      {bridges.map((b) => <HueOwnArea key={b} bridge={b} />)}
 
       {tunable.map((r) => <PhoneLampSettings key={r.id} receiver={r} />)}
 

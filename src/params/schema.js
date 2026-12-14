@@ -218,6 +218,12 @@ export const PARAMS = [
   { key: 'phonemaxfps', write: 'setphonemaxfps', type: 'range', min: 10, max: 60, minKey: 'phonemaxfpsmin', maxKey: 'phonemaxfpsmax', step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 30 },
   { key: 'phonefrontcamera', write: 'setphonefrontcamera', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
   { key: 'phoneautocorners', write: 'setphoneautocorners', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
+  // Colours of the phone (app 0.2): saturation and warmth like on the Light page of the app,
+  // the black level is used while phoneautoblack is off.
+  { key: 'phonesaturation', write: 'setphonesaturation', type: 'range', min: 0, max: 200, step: 5, page: 'light', section: 'phonecolors', level: 'easy', when: phone, def: 100 },
+  { key: 'phonewarmth', write: 'setphonewarmth', type: 'range', min: -50, max: 50, step: 5, page: 'light', section: 'phonecolors', level: 'easy', when: phone, def: 0 },
+  { key: 'phoneautoblack', write: 'setphoneautoblack', type: 'bool', page: 'light', section: 'phonecolors', level: 'easy', when: phone, def: 0 },
+  { key: 'phoneblacklevel', write: 'setphoneblacklevel', type: 'range', min: 0, max: 64, step: 1, page: 'light', section: 'phonecolors', level: 'easy', when: phone, def: 0 },
   { key: 'phoneautostart', write: 'setphoneautostart', type: 'bool', page: 'device', section: 'phone', level: 'easy', when: phone, def: 0 },
 ]
 

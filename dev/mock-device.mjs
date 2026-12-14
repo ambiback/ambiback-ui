@@ -46,13 +46,15 @@ const PHONE_PARAMS = {
   brightnesspreset: '999', brightness: '255', cammode: '2', camdetaillevel: '9', camresolution: '0', camautoonoff: '1',
   phone: '1', claimed: '0', phonereceivers: '1', phonelamps: '3', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
   phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
+  phonesaturation: '100', phonewarmth: '0', phoneblacklevel: '0', phoneautoblack: '0',
 }
 const PHONE_RANGES = {
   brightness: [0, 255], camdetaillevel: [3, 15], camautoonoff: [0, 1], phonesmoothing: [0, 100], phonelockexposure: [0, 1],
   phoneoffthreshold: [5, 80], phonefrontcamera: [0, 1], phoneautocorners: [0, 1], phoneautostart: [0, 1],
+  phonesaturation: [0, 200], phonewarmth: [-50, 50], phoneblacklevel: [0, 64], phoneautoblack: [0, 1],
 }
 // Paths a phone with a device key answers only with the key.
-const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver', '/getlamps', '/setlamp', '/setlamps', '/blinklamp'])
+const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver', '/getlamps', '/setlamp', '/setlamps', '/blinklamp', '/blackmeasure', '/gethuelights', '/sethuelights'])
 // Firmware paths the phone does not have.
 const PHONE_MISSING = /^\/(reboot|startwps|getfirmwareindex|autoupdate|updatestatus|getscannetworksasjson|refresh_|dreamscreenaddtonetwork|controllersettings_hue|setcolor$|firmware\/)/
 const PHONE_FOUND = [
@@ -68,6 +70,13 @@ const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
  * shared answers (parameters, picture, corners, detection) and the files follow.
  */
 function createPhone(profile, P) {
+  let black = { state: 0, polls: 0 }
+  const HUE_BRIDGE = 'hue:001788fffe000001'
+  const hueLights = [
+    { id: 'svc-1', name: 'Hue Play links', on: '1' },
+    { id: 'svc-2', name: 'Hue Play rechts', on: '1' },
+    { id: 'svc-3', name: 'Lightstrip', on: '0' },
+  ]
   const receivers = [
     { id: 'wled:aabbcc000001', kind: 'wled', name: 'Fake WLED', ip: '10.0.2.2', enabled: '1', state: 'streaming' },
     { id: 'ambiback:246f28000089', kind: 'ambiback', name: 'LED Leiste', ip: '10.0.2.5', enabled: '1', state: 'sending' },
@@ -180,6 +189,25 @@ function createPhone(profile, P) {
       case '/getreceivers':
         step()
         return list()
+      case '/blackmeasure':
+        // Two answers "running", then the black level of a black picture
+        if (q('start') !== null) black = { state: 1, polls: 0 }
+        else if (black.state === 1 && ++black.polls >= 2) {
+          black = { state: 2, polls: 0 }
+          P.phoneblacklevel = '14'
+          P.phoneautoblack = '0'
+        }
+        return { json: { state: black.state, level: Number(P.phoneblacklevel) } }
+      case '/gethuelights':
+      case '/sethuelights': {
+        if (q('bridge') !== HUE_BRIDGE) return { text: `${u.pathname}: ERROR, bridge not paired` }
+        if (u.pathname === '/sethuelights') {
+          const want = (q('lights') || '').split(',').filter(Boolean)
+          if (want.length === 0) return { text: '/sethuelights: ERROR, invalid values' }
+          for (const l of hueLights) l.on = want.includes(l.id) ? '1' : '0'
+        }
+        return { json: { bridge: HUE_BRIDGE, area: 'AmbiBack 0XFF00507BDF1E', lights: hueLights } }
+      }
       case '/setreceiver': {
         const r = receivers.find((x) => x.id === q('id'))
         if (!r || !['0', '1'].includes(q('enabled'))) return { text: '/setreceiver: ERROR, invalid value' }

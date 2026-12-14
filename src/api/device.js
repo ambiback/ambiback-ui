@@ -224,11 +224,14 @@ export function createDeviceClient({
     /** point 1-4 (TL, TR, BL, BR), left/top in % */
     setCameraPoint: (point, left, top) =>
       mergedWrite(`cp:${point}`, (v) => `/setcamerapoint?point=${point}&left=${enc(v[0])}&top=${enc(v[1])}`, [left, top]),
-    /** TV corner detection. Resolves { state, message }, or null when the firmware has no /camdetect. */
-    camDetect: (start = false) =>
+    /**
+     * TV corner detection. Resolves { state, message }, or null when the firmware has no /camdetect.
+     * `content` 'moving' asks a phone to find the TV by the film it shows.
+     */
+    camDetect: (start = false, content = '') =>
       schedule(async () => {
         try {
-          return await rawRequest(start ? '/camdetect?start=1' : '/camdetect', 'json')
+          return await rawRequest(start ? `/camdetect?start=1${content ? `&content=${enc(content)}` : ''}` : '/camdetect', 'json')
         } catch (err) {
           if (err.kind === 'http' && /404/.test(err.message)) return null
           throw err
@@ -277,6 +280,19 @@ export function createDeviceClient({
     /** Lowest brightness (minbrightness, percent), delay (ms) and own smoothing (-1 = the one of all lamps) of all lamps of the area. */
     setLampTiming: (id, values) => request(`/setlamps?id=${enc(id)}${Object.entries(values).map(([k, v]) => `&${k}=${enc(v)}`).join('')}`, 'jsonOrError'),
     blinkLamp: (id, part) => request(`/blinklamp?id=${enc(id)}&part=${enc(part)}`, 'jsonOrError'),
+    /** Phone: black level from a black picture. Resolves { state 0..4, level }, or null when the app has no such call. */
+    blackMeasure: (start = false) =>
+      schedule(async () => {
+        try {
+          return await rawRequest(start ? '/blackmeasure?start=1' : '/blackmeasure', 'json')
+        } catch (err) {
+          if (err.kind === 'http' && /404/.test(err.message)) return null
+          throw err
+        }
+      }),
+    /** Phone: the lamps of its own Hue area on a bridge, { bridge, area, lights: [{ id, name, on }] }. */
+    getHueLights: (bridge) => request(`/gethuelights?bridge=${enc(bridge)}`, 'jsonOrError'),
+    setHueLights: (bridge, lights) => request(`/sethuelights?bridge=${enc(bridge)}&lights=${lights.map(enc).join(',')}`, 'jsonOrError'),
     // DreamScreen
     refreshDreamscreen: () => request('/refresh_dreamscreen_devices'),
     addDreamscreenToNetwork: (ssid) => request(`/dreamscreenaddtonetwork?value=${enc(ssid)}`),

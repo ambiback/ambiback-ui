@@ -261,8 +261,13 @@ describe('phone (app AmbiBack Cam)', () => {
     expect(keys(false)).toEqual(['brightness', 'camautoonoff', 'devicename', ...phoneKeys].sort())
     expect(keys(true)).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'devicename', ...phoneKeys].sort())
     // Also without the reported values nothing of the firmware's tuning is offered.
+    const colourKeys = ['phoneautoblack', 'phoneblacklevel', 'phonesaturation', 'phonewarmth']
     const all = visibleParams({ advanced: true, caps, params: null }).map((p) => p.key).sort()
-    expect(all).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'devicename', ...phoneKeys].sort())
+    expect(all).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'devicename', ...phoneKeys, ...colourKeys].sort())
+    // The colours of app 0.2 appear only when the phone reports them (0.1 does not)
+    const v02 = { ...phoneParams, deviceversion: '0.2', phonesaturation: '100', phonewarmth: '0', phoneblacklevel: '0', phoneautoblack: '1' }
+    expect(visibleParams({ page: 'light', section: 'phonecolors', advanced: false, caps, params: v02 }).map((p) => p.key))
+      .toEqual(['phonesaturation', 'phonewarmth', 'phoneautoblack', 'phoneblacklevel'])
   })
 
   it('places the phone settings: smoothing on Light, start on Device, the rest on Camera', () => {
@@ -274,7 +279,7 @@ describe('phone (app AmbiBack Cam)', () => {
 
   it('writes every phone setting with set<key> and hides it on firmware devices', () => {
     const phone = PARAMS.filter(isPhoneParam)
-    expect(phone.length).toBe(8)
+    expect(phone.length).toBe(12)
     for (const p of phone) {
       expect(p.write, p.key).toBe(`set${p.key}`)
       expect(p.via, p.key).toBeUndefined()

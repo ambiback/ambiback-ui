@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDevice, usePrefs } from '../state/context.js'
+import Choice from './Choice.jsx'
 
 // /camdetect states (firmware camdetect.h)
 const DETECT = { IDLE: 0, RUNNING: 1, OK: 2, FAILED: 3 }
@@ -11,9 +12,11 @@ const LIMIT_MS = 90000
  * /camdetect (404). Calls onDone(ok) when the run ends.
  */
 export default function CamDetect({ onDone }) {
-  const { api, refresh } = useDevice()
+  const { api, refresh, caps } = useDevice()
   const { t } = usePrefs()
   const [supported, setSupported] = useState(null)
+  // A phone finds the TV by its brightness or by the film it shows; it needs to know which
+  const [content, setContent] = useState('moving')
   const [run, setRun] = useState(null) // { state, message }
   const timer = useRef(null)
   const doneRef = useRef(onDone)
@@ -47,7 +50,7 @@ export default function CamDetect({ onDone }) {
     setRun({ state: DETECT.RUNNING, message: '' })
     const began = Date.now()
     try {
-      const r = await c.camDetect(true)
+      const r = await c.camDetect(true, caps && caps.phone ? content : '')
       if (r === null) {
         setSupported(false)
         setRun(null)
@@ -76,11 +79,23 @@ export default function CamDetect({ onDone }) {
 
   return (
     <div className="detect" data-param="camdetect">
+      {caps && caps.phone && (
+        <Choice
+          label={t('detect.ask')}
+          value={content}
+          options={['moving', 'still', 'off'].map((v) => ({ value: v, label: t(`detect.ask.${v}`) }))}
+          onChange={(v) => { if (!busy) setContent(v) }}
+          param="detectcontent"
+          list
+        />
+      )}
+      {caps && caps.phone && content === 'off' ? <p className="hint">{t('detect.ask.offHint')}</p> : (
       <button type="button" className="btn btn-primary" onClick={start} disabled={busy || supported === null}>
         {busy ? t('detect.running') : t('detect.start')}
       </button>
+      )}
       <div role="status" aria-live="polite">
-        {busy && <p className="hint">{t('detect.runningHint')}</p>}
+        {busy && <p className="hint">{t(caps && caps.phone ? (content === 'moving' ? 'detect.runningHintFilm' : 'detect.runningHintPhone') : 'detect.runningHint')}</p>}
         {run && run.state === DETECT.OK && <p className="note-ok">{t('detect.ok')}{run.message && /estimated/i.test(run.message) ? ` ${t('detect.estimated')}` : ''}</p>}
         {run && run.state === DETECT.FAILED && (
           <p className="note-error">{t('detect.failed')}{run.message ? ` (${run.message})` : ''} {t('detect.manual')}</p>
