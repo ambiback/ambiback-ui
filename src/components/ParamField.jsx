@@ -104,7 +104,9 @@ export default function ParamField({ def: listed, hint }) {
         min={def.min}
         max={def.max}
         step={def.step}
-        showNumber
+        format={def.format}
+        // A value written in its own way (zoom "1.5x") is shown as text, not as a number field
+        showNumber={!def.format}
         hint={hint}
         saveKey={def.key}
         onSend={(n) => send(clampParam(def, n))}

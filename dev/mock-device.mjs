@@ -47,11 +47,12 @@ const PHONE_PARAMS = {
   phone: '1', claimed: '0', phonereceivers: '1', phonelamps: '3', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
   phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
   phonesaturation: '100', phonewarmth: '0', phoneblacklevel: '0', phoneautoblack: '0', phonestartonopen: '0',
+  phonewidelens: '0', phonezoom: '10', phonezoommin: '10', phonezoommax: '80',
 }
 const PHONE_RANGES = {
   brightness: [0, 255], camdetaillevel: [3, 15], camautoonoff: [0, 1], phonesmoothing: [0, 100], phonelockexposure: [0, 1],
   phoneoffthreshold: [5, 80], phonefrontcamera: [0, 1], phoneautocorners: [0, 1], phoneautostart: [0, 1],
-  phonesaturation: [0, 200], phonewarmth: [-50, 50], phoneblacklevel: [0, 64], phoneautoblack: [0, 1], phonestartonopen: [0, 1],
+  phonesaturation: [0, 200], phonewarmth: [-50, 50], phoneblacklevel: [0, 64], phoneautoblack: [0, 1], phonestartonopen: [0, 1], phonewidelens: [0, 1],
 }
 // Paths a phone with a device key answers only with the key.
 const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver', '/getlamps', '/setlamp', '/setlamps', '/blinklamp', '/blackmeasure', '/gethuelights', '/sethuelights'])
@@ -179,7 +180,7 @@ function createPhone(profile, P) {
           P.devicename = v
           return { text: `/setparam: Successfully set new value ${v}` }
         }
-        const r = (key === 'phoneexposure' || key === 'phonemaxfps') && key in P ? [Number(P[key + 'min']), Number(P[key + 'max'])] : PHONE_RANGES[key]
+        const r = (key === 'phoneexposure' || key === 'phonemaxfps' || key === 'phonezoom') && key in P ? [Number(P[key + 'min']), Number(P[key + 'max'])] : PHONE_RANGES[key]
         if (!r) return { text: `/setparam: ERROR, unknown parameter ${q('param')}` }
         const n = Number(v)
         if (v === null || v === '' || !Number.isInteger(n) || n < r[0] || n > r[1]) return { text: '/setparam: ERROR, invalid value' }
