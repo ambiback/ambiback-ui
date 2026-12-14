@@ -53,6 +53,10 @@ test('a phone shows only what it can do', async ({ page }) => {
   await expect(exposure).toHaveAttribute('max', '12')
   await page.getByRole('switch', { name: /^Frontkamera benutzen/ }).check()
   await expect.poll(async () => (await params(page)).phonefrontcamera).toBe('1')
+  // Zoom in tenths, shown as a factor; the mock phone has a wide-angle lens
+  await expect(page.locator('.field[data-param="phonezoom"]').first()).toContainText('1,0×')
+  await page.getByRole('switch', { name: /^Weitwinkel-Objektiv/ }).check()
+  await expect.poll(async () => (await params(page)).phonewidelens).toBe('1')
   await expect(page.getByText('Weißabgleich', { exact: true })).toHaveCount(0)
   await page.evaluate(() => localStorage.setItem('ambiback.next.advanced', '1'))
   await page.reload()

@@ -217,6 +217,11 @@ export const PARAMS = [
   // Frames per second the camera is asked for at most; the top is the fastest rate of its camera.
   { key: 'phonemaxfps', write: 'setphonemaxfps', type: 'range', min: 10, max: 60, minKey: 'phonemaxfpsmin', maxKey: 'phonemaxfpsmax', step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 30 },
   { key: 'phonefrontcamera', write: 'setphonefrontcamera', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
+  // Lens and zoom (app 0.3): the phone sends phonewidelens only when its back has a wide-angle
+  // camera of its own, phonezoom (tenths, 10 = 1.0x) with the range of the camera in use. The
+  // phone converts the TV corners along with the picture.
+  { key: 'phonewidelens', write: 'setphonewidelens', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
+  { key: 'phonezoom', write: 'setphonezoom', type: 'range', min: 10, max: 80, minKey: 'phonezoommin', maxKey: 'phonezoommax', step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 10, format: (v) => `${(v / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×` },
   { key: 'phoneautocorners', write: 'setphoneautocorners', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
   // Colours of the phone (app 0.2): saturation and warmth like on the Light page of the app,
   // the black level is used while phoneautoblack is off.
