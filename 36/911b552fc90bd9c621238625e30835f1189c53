@@ -1,0 +1,45 @@
+src/api/device.test.js
+  s_44fa3ee64388b6::t_9ba0083263f760 267-284
+test/mock-device.test.js
+  s_44fa3ee64388b6::t_7666a8e990268f 99
+e2e/phone.spec.js
+  s_44fa3ee64388b6::t_07380a757bd8b7 383-430
+src/styles.css
+  s_44fa3ee64388b6::t_2692ee1bdfd42b 377-379
+src/state/DeviceProvider.jsx
+  s_44fa3ee64388b6::t_471dbe5a7ce5ae 328-330,334-338,340,343
+  s_44fa3ee64388b6::t_b92344c15397ee 331-333
+dev/mock-device.mjs
+  s_44fa3ee64388b6::t_c85fe1936dc3ed 51,59,76-82,162,201-219
+src/state/caps.js
+  s_44fa3ee64388b6::t_9967bdb82c151a 27,82-84
+src/i18n/en.js
+  s_44fa3ee64388b6::t_a3b4978af33941 701,856-885
+src/components/PhoneLicense.jsx
+  s_44fa3ee64388b6::t_a2f0c961b79c60 1-127
+src/i18n/de.js
+  s_44fa3ee64388b6::t_9967bdb82c151a 701,856-885
+src/components/DeviceTools.jsx
+  s_44fa3ee64388b6::t_2692ee1bdfd42b 68-139
+src/pages/DevicePage.jsx
+  s_44fa3ee64388b6::t_2692ee1bdfd42b 3,5,147-148,153
+  s_44fa3ee64388b6::t_b6d863c9cb9264 154
+src/api/device.js
+  s_44fa3ee64388b6::t_9967bdb82c151a 267-272
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "36911b552fc90bd9c621238625e30835f1189c53",
+  "prompts": {},
+  "sessions": {
+    "s_44fa3ee64388b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6d7eda0-26bb-48ad-b045-d0c1ab916ce0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
