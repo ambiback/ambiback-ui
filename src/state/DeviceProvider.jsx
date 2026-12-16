@@ -325,11 +325,22 @@ export default function DeviceProvider({ children }) {
     setKeyPrompt({ retry })
   }, [])
 
+  /** The phone's device key was changed from here: remember the new one ('' forgets it) and read again. */
+  const deviceKeyChanged = useCallback((key) => {
+    setClaimKey(keyId(base), key)
+    // At once, not only after the next read of the parameters: requests already
+    // on their way would be refused and open the key dialog
+    keyOnAllRef.current = Boolean(key)
+    keyDismissed.current = false
+    setKeyVersion((n) => n + 1)
+    poll()
+  }, [base, poll])
+
   const ctx = useMemo(() => ({
-    target, base, conn, error, params, status, caps, value, saveState, api, connect, refresh: poll, keyPrompt, submitKey, askKey, keyVersion,
+    target, base, conn, error, params, status, caps, value, saveState, api, connect, refresh: poll, keyPrompt, submitKey, askKey, keyVersion, deviceKeyChanged,
     /** Runs any device call with save feedback under key, e.g. reboot. */
     action: (key, send) => run(key, '1', send),
-  }), [target, base, conn, error, params, status, caps, value, saveState, api, connect, poll, keyPrompt, submitKey, askKey, keyVersion, run])
+  }), [target, base, conn, error, params, status, caps, value, saveState, api, connect, poll, keyPrompt, submitKey, askKey, keyVersion, deviceKeyChanged, run])
 
   return <DeviceCtx.Provider value={ctx}>{children}</DeviceCtx.Provider>
 }

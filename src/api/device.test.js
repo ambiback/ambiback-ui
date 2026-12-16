@@ -264,3 +264,21 @@ describe('lamps of a phone', () => {
     await expect(junk.getReceivers()).rejects.toMatchObject({ kind: 'device' })
   })
 })
+
+describe('licence and device key of a phone', () => {
+  it('encodes the licence key and the new device key, and sends the current key along', async () => {
+    const fetch = fakeFetch((url) =>
+      /setdevicekey/.test(url) ? { body: { success: '1', claimed: '1' } } : { body: { result: 'notakey', license: 'trial' } })
+    const c = createDeviceClient({ baseUrl: 'http://phone', fetch, getClaimKey: () => 'old1', keyOnAll: () => true })
+    expect((await c.setLicenseKey('AB CD\n+EF')).result).toBe('notakey')
+    expect(fetch.calls[0]).toBe('http://phone/setlicensekey?key=AB%20CD%0A%2BEF&claimkey=old1')
+    await c.setDeviceKey('New123')
+    expect(fetch.calls[1]).toBe('http://phone/setdevicekey?newkey=New123&claimkey=old1')
+  })
+
+  it('treats a refused key as an error', async () => {
+    const fetch = fakeFetch(() => '/setdevicekey: ERROR, invalid key')
+    const c = createDeviceClient({ baseUrl: 'http://phone', fetch })
+    await expect(c.setDeviceKey('a b')).rejects.toThrow(/invalid key/)
+  })
+})

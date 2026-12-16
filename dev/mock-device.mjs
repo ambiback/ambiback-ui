@@ -48,6 +48,7 @@ const PHONE_PARAMS = {
   phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
   phonesaturation: '100', phonewarmth: '0', phoneblacklevel: '0', phoneautoblack: '0', phonestartonopen: '0',
   phonewidelens: '0', phonezoom: '10', phonezoommin: '10', phonezoommax: '80',
+  phonelicense: '1', phonesetkey: '1',
 }
 const PHONE_RANGES = {
   brightness: [0, 255], camdetaillevel: [3, 15], camautoonoff: [0, 1], phonesmoothing: [0, 100], phonelockexposure: [0, 1],
@@ -55,7 +56,7 @@ const PHONE_RANGES = {
   phonesaturation: [0, 200], phonewarmth: [-50, 50], phoneblacklevel: [0, 64], phoneautoblack: [0, 1], phonestartonopen: [0, 1], phonewidelens: [0, 1],
 }
 // Paths a phone with a device key answers only with the key.
-const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver', '/getlamps', '/setlamp', '/setlamps', '/blinklamp', '/blackmeasure', '/gethuelights', '/sethuelights'])
+const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver', '/getlamps', '/setlamp', '/setlamps', '/blinklamp', '/blackmeasure', '/gethuelights', '/sethuelights', '/getlicense', '/setlicensekey', '/setdevicekey'])
 // Firmware paths the phone does not have.
 const PHONE_MISSING = /^\/(reboot|startwps|getfirmwareindex|autoupdate|updatestatus|getscannetworksasjson|refresh_|dreamscreenaddtonetwork|controllersettings_hue|setcolor$|firmware\/)/
 const PHONE_FOUND = [
@@ -72,6 +73,13 @@ const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
  */
 function createPhone(profile, P) {
   let black = { state: 0, polls: 0 }
+  // Licence: a key with "VALID" unlocks, one with "OTHER" belongs to another phone
+  const lic = { license: 'limited', keynumber: '' }
+  const CODE = 'K7QM-2XRA-9TCE-WB4N'
+  const licJson = () => ({
+    license: lic.license, ...(lic.keynumber ? { keynumber: lic.keynumber } : {}), devicecode: CODE,
+    ...(lic.license !== 'purchased' ? { shop: `https://www.checkout-ds24.com/product/785855?custom=${CODE}` } : {}),
+  })
   const HUE_BRIDGE = 'hue:001788fffe000001'
   const hueLights = [
     { id: 'svc-1', name: 'Hue Play links', on: '1' },
@@ -151,7 +159,7 @@ function createPhone(profile, P) {
       devicename: P.devicename, deviceip: P.deviceip, videostatus: 'disconnected', modestatus: off ? 'Off' : 'Cam', wifinetwork: '', wifirssi: '-30',
       ledfps: fps, uptime: String(Math.round((Date.now() - started) / 1000)), camfps: fps,
       battery: String(Math.round(82 + wave(120, 3))), charging: '1', batterytemp: String(Math.round(31 + wave(90, 2))), tvon: '1', cooling: '0',
-      license: 'limited', sessionleft: String(Math.max(0, 1800 - Math.round((Date.now() - started) / 1000) % 1800)), sessionpaused: '0',
+      license: lic.license, sessionleft: String(Math.max(0, 1800 - Math.round((Date.now() - started) / 1000) % 1800)), sessionpaused: '0',
       receivers: String(receivers.length), receiverson: String(receivers.filter((r) => r.enabled === '1').length),
     }
     s.finished = '0'
@@ -190,6 +198,25 @@ function createPhone(profile, P) {
       case '/getreceivers':
         step()
         return list()
+      case '/getlicense': return { json: licJson() }
+      case '/setlicensekey': {
+        const k = q('key') || ''
+        if (!k.trim()) return { text: '/setlicensekey: ERROR, invalid values' }
+        if (/VALID/i.test(k)) {
+          lic.license = 'purchased'
+          lic.keynumber = '17'
+          return { json: { result: 'valid', ...licJson() } }
+        }
+        if (/OTHER/i.test(k)) return { json: { result: 'otherdevice', keydevice: 'ZZ9P-4LKW-QE2M-7HDA', ...licJson() } }
+        return { json: { result: 'notakey', ...licJson() } }
+      }
+      case '/setdevicekey': {
+        const k = (q('newkey') || '').trim()
+        if (q('newkey') === null || (k && !/^[A-Za-z0-9]{4,32}$/.test(k))) return { text: '/setdevicekey: ERROR, invalid key' }
+        profile.claimKey = k
+        P.claimed = k ? '1' : '0'
+        return { json: { success: '1', claimed: P.claimed, message: 'Device key set' } }
+      }
       case '/blackmeasure':
         // Two answers "running", then the black level of a black picture
         if (q('start') !== null) black = { state: 1, polls: 0 }

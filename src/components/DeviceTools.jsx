@@ -65,6 +65,78 @@ export function DeviceKey() {
   )
 }
 
+/**
+ * Phone: sets, changes or removes the device key on the phone itself
+ * (/setdevicekey) and remembers it in this browser. The phone never tells its
+ * key, so the field starts empty.
+ */
+export function PhoneDeviceKey() {
+  const { api, params, deviceKeyChanged } = useDevice()
+  const { t } = usePrefs()
+  const id = useId()
+  const [edit, setEdit] = useState(false)
+  const [val, setVal] = useState('')
+  const [ask, setAsk] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState(null) // { ok, message }
+  const claimed = params && String(params.claimed) === '1'
+
+  const send = async (key) => {
+    setBusy(true)
+    setNote(null)
+    try {
+      await api.client().setDeviceKey(key)
+      deviceKeyChanged(key)
+      setNote({ ok: true, message: t(key ? 'phoneKey.saved' : 'phoneKey.removed') })
+      setVal('')
+      setEdit(false)
+    } catch (err) {
+      setNote({ ok: false, message: err.message })
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="field" data-param="phonekey">
+      <div className="switch-row">
+        <span>
+          {t('phoneKey.label')}
+          <span className="hint">{t(claimed ? 'phoneKey.set' : 'phoneKey.open')}</span>
+        </span>
+        {!edit && <button type="button" className="btn" onClick={() => { setEdit(true); setNote(null) }}>{t(claimed ? 'phoneKey.change' : 'phoneKey.add')}</button>}
+      </div>
+      {edit && (
+        <form
+          className="connect-row"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const key = val.trim()
+            if (!/^[A-Za-z0-9]{4,32}$/.test(key)) {
+              setNote({ ok: false, message: t('phoneKey.bad') })
+              return
+            }
+            send(key)
+          }}
+        >
+          <label className="visually-hidden" htmlFor={id}>{t('phoneKey.new')}</label>
+          <input id={id} type="text" autoComplete="off" spellCheck={false} maxLength={32} placeholder={t('phoneKey.new')} value={val} onChange={(e) => setVal(e.target.value)} />
+          <button type="submit" className="btn btn-primary" disabled={busy}>{t('key.save')}</button>
+          {claimed && <button type="button" className="btn" disabled={busy} onClick={() => setAsk(true)}>{t('phoneKey.remove')}</button>}
+        </form>
+      )}
+      {edit && <p className="hint">{t('phoneKey.rules')}</p>}
+      <div role="status" aria-live="polite">
+        {note && <p className={note.ok ? 'note-ok' : 'note-error'}>{note.message}</p>}
+      </div>
+      {ask && (
+        <Dialog title={t('phoneKey.remove')} confirmLabel={t('phoneKey.remove')} cancelLabel={t('pulse.cancel')} onCancel={() => setAsk(false)} onConfirm={() => { setAsk(false); send('') }}>
+          <p>{t('phoneKey.removeAsk')}</p>
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
 /** Free parameter setter (Advanced). Names come from the parameter list; any other name can be typed. */
 export function ParamSetter() {
   const { api } = useDevice()

@@ -264,6 +264,12 @@ export function createDeviceClient({
           throw err
         }
       }),
+    /** Phone: { license: purchased|trial|limited, trialdays, keynumber, devicecode, shop }. */
+    getLicense: () => request('/getlicense', 'json'),
+    /** Phone: checks a licence key; the answer of getLicense plus result (valid|otherdevice|notakey) and keydevice. */
+    setLicenseKey: (key) => request(`/setlicensekey?key=${enc(key)}`, 'jsonOrError'),
+    /** Phone: sets its device key ('' removes it); needs the current one, which a phone with a key gets anyway. */
+    setDeviceKey: (key) => request(`/setdevicekey?newkey=${enc(key)}`, 'jsonOrError'),
     /** { receivers: [...], search: { state, found }, add: { state, message } }; the calls below answer the same. */
     getReceivers: () => request('/getreceivers', 'jsonOrError'),
     setReceiver: (id, enabled) => request(`/setreceiver?id=${enc(id)}&enabled=${enabled ? 1 : 0}`, 'jsonOrError'),

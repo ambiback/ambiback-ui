@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
 import ConnectForm from '../components/ConnectForm.jsx'
-import { ConfirmAction, DeviceKey, ParamSetter, RawView } from '../components/DeviceTools.jsx'
+import { ConfirmAction, DeviceKey, ParamSetter, PhoneDeviceKey, RawView } from '../components/DeviceTools.jsx'
 import FirmwareCard from '../components/FirmwareCard.jsx'
+import PhoneLicense from '../components/PhoneLicense.jsx'
 import ParamField from '../components/ParamField.jsx'
 import { ListedParams } from '../components/ParamControls.jsx'
 import TargetPicker from '../components/TargetPicker.jsx'
@@ -143,10 +144,13 @@ export default function DevicePage() {
         <section className="card" aria-labelledby="phone-h">
           <h2 id="phone-h">{t('section.phone')}</h2>
           <ListedParams page="device" section="phone" />
-          {(advanced || hasKey || caps.keyOnAll) && <DeviceKey />}
+          {caps.phoneSetKey && <PhoneDeviceKey />}
+          {!caps.phoneSetKey && (advanced || hasKey || caps.keyOnAll) && <DeviceKey />}
           <p className="hint">{t('phone.appHint')}</p>
         </section>
       )}
+
+      {params && caps.phoneLicense && <PhoneLicense />}
 
       {params && !caps.phone && (
         <section className="card" aria-labelledby="act-h">
