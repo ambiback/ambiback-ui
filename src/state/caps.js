@@ -24,7 +24,7 @@ const has = (params, key) => Object.prototype.hasOwnProperty.call(params, key)
  */
 export function deriveCaps(params, relayTo) {
   if (!params) {
-    return { known: false, camera: false, ambient: false, scenes: false, solidColor: false, bridge: false, relay: false, relayTarget: false, hue: false, dreamscreen: false, led: false, ownLeds: false, tvPage: true, cameraPage: false, phone: false, lamps: false, camVideo: false, keyOnAll: false }
+    return { known: false, camera: false, ambient: false, scenes: false, solidColor: false, bridge: false, relay: false, relayTarget: false, hue: false, dreamscreen: false, led: false, ownLeds: false, tvPage: true, cameraPage: false, phone: false, lamps: false, camVideo: false, keyOnAll: false, phoneLicense: false, phoneSetKey: false }
   }
   // A phone running the app "AmbiBack Cam" answers the same API with fewer
   // features: camera mode and off only, no LEDs of its own, no Ambient, no
@@ -79,5 +79,8 @@ export function deriveCaps(params, relayTo) {
     // A phone with a device key wants the key on every request, the firmware
     // only on protected parameters and actions.
     keyOnAll: phone && String(params.claimed) === '1',
+    // Licence (code of the phone, licence key) and device key can be set from here (app 0.3).
+    phoneLicense: phone && String(params.phonelicense) === '1',
+    phoneSetKey: phone && String(params.phonesetkey) === '1',
   }
 }

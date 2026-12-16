@@ -374,6 +374,9 @@ input[type='range']:disabled { opacity: 0.5; }
 .card-invite { border-color: var(--accent); }
 .note-ok { color: var(--ok); margin: 8px 0 0; }
 .note-error { color: var(--error); margin: 8px 0 0; }
+.license-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
+.license-code code { font-size: 1.25rem; letter-spacing: 0.02em; user-select: all; overflow-wrap: anywhere; }
+.license-key { display: block; width: 100%; margin: 6px 0 8px; font: 0.875rem/1.4 ui-monospace, Consolas, monospace; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm, 10px); background: var(--bg); color: var(--text); resize: vertical; }
 
 /* LED layout: the TV as an input */
 .ledtv { position: relative; width: 100%; max-width: 340px; aspect-ratio: 16 / 10; margin: 28px auto 12px; }

@@ -96,7 +96,7 @@ describe('phone (app AmbiBack Cam)', () => {
   it('is a phone with lamps and without the firmware features', async () => {
     const p = await phone.client.getParams()
     expect(p.phone).toBe('1')
-    expect(deriveCaps(p)).toMatchObject({ phone: true, lamps: true, keyOnAll: false, camera: true, ambient: false, hue: false, relay: false, tvPage: false })
+    expect(deriveCaps(p)).toMatchObject({ phone: true, lamps: true, keyOnAll: false, phoneLicense: true, phoneSetKey: true, camera: true, ambient: false, hue: false, relay: false, tvPage: false })
     const s = await phone.client.getStatus()
     expect(s).toMatchObject({ modestatus: 'Cam', license: 'limited', cooling: '0', tvon: '1' })
     expect(Number(s.battery)).toBeGreaterThan(0)
