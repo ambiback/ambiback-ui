@@ -167,7 +167,7 @@ test('changing the picture edge switches its preset to custom and keeps the othe
   const p = await params(page)
   expect(p.caminnerpreset).toBe('999')
   expect(p.caminnervert).toBe('0.15')
-  await page.getByRole('button', { name: 'Auf Standard zurücksetzen' }).click()
+  await page.getByRole('button', { name: 'Auf Standard zurücksetzen', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Zurücksetzen' }).click()
   await expect.poll(async () => (await params(page)).caminnerpreset).toBe('3')
   expect((await params(page)).caminnerhori).toBe('0.15')
@@ -201,13 +201,20 @@ test('intensity levels and gain sit next to the brightness', async ({ page }) =>
   await expect.poll(async () => String((await params(page)).colorvaluegain)).toBe('150')
   expect(String((await params(page)).brightnesspreset)).toBe('4')
   const gain = page.getByRole('slider', { name: 'Verstärkung' })
-  await expect(page.getByText('×1,5', { exact: true })).toBeVisible()
+  // Above ×1 the gain amplifies: the value says so and the slider takes the warn colour
+  await expect(page.getByText('×1,5 · verstärkt', { exact: true })).toBeVisible()
+  await expect(gain).toHaveClass(/is-boost(?!-)/)
   // Moving the gain makes the level "Eigene Werte" and keeps the new gain.
   await gain.focus()
   await page.keyboard.press('ArrowRight')
   await expect.poll(async () => String((await params(page)).colorvaluegain)).toBe('155')
   expect(String((await params(page)).brightnesspreset)).toBe('999')
   await expect(page.getByRole('radio', { name: 'Eigene Werte' })).toBeChecked()
+  // Its reset goes back to ×1 (the firmware default), as custom value
+  await page.getByRole('button', { name: 'Verstärkung auf Standard zurücksetzen (×1,0)' }).click()
+  await expect.poll(async () => String((await params(page)).colorvaluegain)).toBe('100')
+  await expect(page.getByText('×1,0', { exact: true })).toBeVisible()
+  await expect(gain).not.toHaveClass(/is-boost/)
   // The raw brightness is gone from the details.
   await expect(page.getByText('Helligkeit (Rohwert)')).toHaveCount(0)
 })

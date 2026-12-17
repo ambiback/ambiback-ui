@@ -113,6 +113,16 @@ describe('phone (app AmbiBack Cam)', () => {
     expect((await phone.client.getParams()).ledmode).toBe('3')
   })
 
+  it('takes the analysed picture edge as preset 1..5 like the firmware', async () => {
+    expect((await phone.client.getParams()).caminnerpreset).toBe('3')
+    await phone.client.setPreset('setcaminnerpreset', 5)
+    expect((await phone.client.getParams()).caminnerpreset).toBe('5')
+    await expect(phone.client.setPreset('setcaminnerpreset', 6)).rejects.toMatchObject({ kind: 'device' })
+    await expect(phone.client.setPreset('setcaminnerpreset', 999)).rejects.toMatchObject({ kind: 'device' })
+    await phone.client.setPreset('setcaminnerpreset', 3)
+    expect((await phone.client.getParams()).caminnerpreset).toBe('3')
+  })
+
   it('takes its own settings in their ranges and refuses the firmware ones', async () => {
     await phone.client.setParam('setphonesmoothing', 55)
     await phone.client.setParam('setphoneexposure', -12)

@@ -918,4 +918,9 @@ export default {
   'phoneKey.bad': 'A key needs 4 to 32 letters or digits.',
   'phoneKey.saved': 'Saved.',
   'phoneKey.removed': 'Key removed.',
+  'slider.reset': 'Reset {label} to default ({value})',
+  'slider.boosted': 'boosted',
+  'phone.area.hint': 'How far from the picture edge inwards the colours are measured. Narrow follows the edge more closely, wide looks calmer. On the TV above the used edge is light, the middle dimmed.',
+  'phone.area.depth': '{n} %',
+  'tv.area': 'Used picture edge',
 }

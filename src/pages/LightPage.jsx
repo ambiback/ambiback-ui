@@ -5,14 +5,14 @@ import ModeTiles from '../components/ModeTiles.jsx'
 import ParamField from '../components/ParamField.jsx'
 import PhoneColors from '../components/PhoneColors.jsx'
 import PhoneLicense from '../components/PhoneLicense.jsx'
-import { ListedParams } from '../components/ParamControls.jsx'
+import { ListedParams, PresetChoice } from '../components/ParamControls.jsx'
 import ResetButton from '../components/ResetButton.jsx'
 import SaveNote from '../components/SaveNote.jsx'
 import Slider from '../components/Slider.jsx'
 import TvGlow from '../components/TvGlow.jsx'
 import TvPicture from '../components/TvPicture.jsx'
 import {
-  BRIGHTNESS_PRESETS, COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PRESET_CUSTOM, readCorners, SCENES, SWATCHES, visibleParams,
+  analysedArea, BRIGHTNESS_PRESETS, CAM_INNER_PRESETS, COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PHONE_INNER_DEPTH, PRESET_CUSTOM, readCorners, SCENES, SWATCHES, visibleParams,
 } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import { useCamVideo } from '../state/useCamVideo.js'
@@ -156,6 +156,7 @@ export default function LightPage() {
       step={1}
       format={(v) => t('brightness.value', { value: v })}
       onSend={(pct) => api.setParam(brightnessDef, fromPercent(pct))}
+      def={toPercent(brightnessDef.def)}
       saveKey="brightness"
     />
   )
@@ -167,6 +168,16 @@ export default function LightPage() {
       {/* A phone that boosts above 100 % lists phonebrightness instead */}
       {has('brightness') && !has('phonebrightness') && brightnessSlider}
       <ListedParams page="light" section="phone" />
+      {/* The analysed band at the screen edge, like the firmware's "used picture edge" (app 0.9 and later) */}
+      {has('caminnerpreset') && (
+        <PresetChoice
+          k="caminnerpreset"
+          presets={CAM_INNER_PRESETS}
+          labelKey="param.caminnerpreset"
+          hintKey="phone.area.hint"
+          subFor={(o) => (PHONE_INNER_DEPTH[o] ? t('phone.area.depth', { n: Math.round(PHONE_INNER_DEPTH[o] * 100) }) : undefined)}
+        />
+      )}
       {caps.lamps && <p className="card-foot"><a className="btn" href="#/lamps">{t('lamps.link')}</a></p>}
     </section>
   )
@@ -248,6 +259,7 @@ export default function LightPage() {
                   step={1}
                   showNumber={advanced}
                   onSend={(v) => api.setParam(speedDef, v)}
+                  def={speedDef.def}
                   saveKey="ambientspeed"
                 />
               )}
@@ -260,6 +272,7 @@ export default function LightPage() {
                   step={1}
                   showNumber={advanced}
                   onSend={(v) => api.setParam(intensityDef, v)}
+                  def={intensityDef.def}
                   saveKey={intensityDef.key}
                 />
               )}
@@ -315,6 +328,7 @@ export default function LightPage() {
         scene={mode === MODE.AMBIENT && preset > 0 && sceneObj ? sceneObj.preview : null}
         caption={caption}
         note={note}
+        area={mode === MODE.CAMERA ? analysedArea(params, caps.phone) : null}
       >
         {showVideo && video.picture && <TvPicture src={video.picture} corners={readCorners(params)} alt={t('cam.tvAlt')} />}
       </TvGlow>
@@ -344,6 +358,8 @@ export default function LightPage() {
               format={formatGain}
               hint={t('brightness.gainHint')}
               onSend={(v) => api.setParam(gainDef, v)}
+              def={gainDef.def}
+              boost={gainDef.boost}
               saveKey="colorvaluegain"
             />
           )}

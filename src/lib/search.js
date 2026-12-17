@@ -52,7 +52,8 @@ export function buildIndex({ t, tOther, caps, params }) {
     const sectionKey = SECTION_LABEL[p.section] || `section.${p.section}`
     items.push({
       key: p.key,
-      page: pageFor(p.page, p.section, caps),
+      // A phone may show a setting on another page (the picture area on Light)
+      page: caps.phone && p.phonePage ? p.phonePage : pageFor(p.page, p.section, caps),
       level: p.level,
       label: t(`param.${p.key}`),
       section: t(sectionKey),

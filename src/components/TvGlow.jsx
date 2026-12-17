@@ -10,8 +10,12 @@ function sideBackground(colors, vertical) {
   return `linear-gradient(${vertical ? '180deg' : '90deg'}, ${colors.join(', ')})`
 }
 
-/** children: shown on the screen (the camera picture of a phone). */
-export default function TvGlow({ mode, sides, color, scene, caption, note, children }) {
+/**
+ * children: shown on the screen (the camera picture of a phone).
+ * area: { x, y } depth of the analysed band from the screen edge (fractions);
+ * the inner part the camera does not use is dimmed.
+ */
+export default function TvGlow({ mode, sides, color, scene, caption, note, area, children }) {
   let colors = null
   let animated = false
   if (mode === 2) colors = scene && scene.length ? scene : [color || '#ffb46b']
@@ -35,7 +39,14 @@ export default function TvGlow({ mode, sides, color, scene, caption, note, child
             aria-hidden="true"
           />
         ))}
-        <div className="tv-screen" aria-hidden={children ? undefined : 'true'}>{children}</div>
+        <div className="tv-screen" aria-hidden={children ? undefined : 'true'}>
+          {children}
+          {area && (
+            <div className="tv-area" data-testid="tv-area" data-depth={`${Math.round(area.x * 100)},${Math.round(area.y * 100)}`} aria-hidden="true">
+              <span className="tv-area-inner" style={{ top: `${area.y * 100}%`, bottom: `${area.y * 100}%`, left: `${area.x * 100}%`, right: `${area.x * 100}%` }} />
+            </div>
+          )}
+        </div>
       </div>
       <figcaption>
         <span className="tv-caption">{caption}</span>

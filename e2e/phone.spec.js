@@ -153,6 +153,95 @@ test('a phone boosts its brightness up to 400 %', async ({ page }) => {
   await page.keyboard.press('ArrowRight')
 })
 
+test('a phone shows the boost above 100 % and every slider goes back to its default', async ({ page }) => {
+  await page.goto(URL(8097))
+  const bright = page.getByRole('slider', { name: 'Helligkeit', exact: true })
+  const card = page.locator('[data-card="adjust"]')
+  const shown = card.locator('[data-param="phonebrightness"] [data-testid="slider-value"]')
+  const reset = page.getByRole('button', { name: 'Helligkeit auf Standard zurücksetzen (100 %)' })
+  await bright.fill('100')
+  await expect.poll(async () => (await params(page)).phonebrightness).toBe('100')
+  await bright.blur()
+  // At the default: no reset, no boost, a tick marks 100 %
+  await expect(reset).toHaveCount(0)
+  await expect(shown).toHaveText('100 %')
+  await expect(bright).not.toHaveClass(/is-boost/)
+  await expect(card.locator('[data-param="phonebrightness"] .range-tick')).toHaveCount(1)
+  // Above 100 % the slider turns the warn colour and says "boosted", from 300 % the error colour
+  await bright.fill('250')
+  await expect.poll(async () => (await params(page)).phonebrightness).toBe('250')
+  await bright.blur()
+  await expect(shown).toHaveText('250 % · verstärkt')
+  await expect(bright).toHaveClass(/is-boost(?!-)/)
+  await expect(bright).not.toHaveClass(/is-boost-strong/)
+  await expect(bright).toHaveAttribute('aria-valuetext', '250 % · verstärkt')
+  await bright.fill('350')
+  await expect.poll(async () => (await params(page)).phonebrightness).toBe('350')
+  await bright.blur()
+  await expect(bright).toHaveClass(/is-boost-strong/)
+  await expect(shown).toHaveClass(/is-boost-strong/)
+  // The reset sends the default like a normal change and then hides itself
+  await expect(reset).toBeVisible()
+  const box = await reset.boundingBox()
+  expect(box.width).toBeGreaterThanOrEqual(44)
+  expect(box.height).toBeGreaterThanOrEqual(44)
+  await reset.click()
+  await expect.poll(async () => (await params(page)).phonebrightness).toBe('100')
+  await expect(reset).toHaveCount(0)
+  await expect(shown).toHaveText('100 %')
+
+  // Soft transitions (a list slider) get it from the parameter list: default 30
+  const soft = page.getByRole('slider', { name: 'Weiche Übergänge' })
+  const softReset = page.getByRole('button', { name: /^Weiche Übergänge auf Standard zurücksetzen/ })
+  await soft.fill('60')
+  await expect.poll(async () => (await params(page)).phonesmoothing).toBe('60')
+  await soft.blur()
+  await softReset.click()
+  await expect.poll(async () => (await params(page)).phonesmoothing).toBe('30')
+  await expect(softReset).toHaveCount(0)
+})
+
+test('a phone that reports it chooses the analysed picture edge, the TV shows it', async ({ page }) => {
+  const presets = []
+  page.on('request', (r) => {
+    if (r.url().includes('/setpreset')) presets.push(new globalThis.URL(r.url()).search)
+  })
+  await page.goto(URL(8097))
+  const card = page.locator('[data-card="adjust"]')
+  const group = card.getByRole('radiogroup', { name: 'Genutzter Bildrand' })
+  await expect(group.getByRole('radio')).toHaveCount(5)
+  await expect(group.getByRole('radio', { name: /^Normal/ })).toBeChecked()
+  await expect(card.getByText('Wie tief vom Bildrand nach innen')).toBeVisible()
+  // The TV dims the middle the camera does not use
+  const area = page.getByTestId('tv-area')
+  await expect(area).toHaveAttribute('data-depth', '16,16')
+  await group.locator('label', { hasText: 'Sehr breit' }).click()
+  await expect.poll(async () => (await params(page)).caminnerpreset).toBe('5')
+  await expect(area).toHaveAttribute('data-depth', '30,30')
+  expect(presets).toContain('?param=setcaminnerpreset&value=5')
+  await group.locator('label', { hasText: /^Schmal/ }).click()
+  await expect.poll(async () => (await params(page)).caminnerpreset).toBe('2')
+  await expect(area).toHaveAttribute('data-depth', '12,12')
+  await group.locator('label', { hasText: /^Normal/ }).click()
+  await expect.poll(async () => (await params(page)).caminnerpreset).toBe('3')
+  // Not on the camera page of a phone: it belongs to the light
+  await page.goto(URL(8097, 'camera'))
+  await expect(page.getByRole('radiogroup', { name: 'Genutzter Bildrand' })).toHaveCount(0)
+})
+
+test('a phone without the picture edge shows neither the choice nor the band', async ({ page }) => {
+  await page.route('**/getparamatersasjson*', async (route) => {
+    const res = await route.fetch()
+    const json = await res.json()
+    delete json.caminnerpreset
+    await route.fulfill({ response: res, json })
+  })
+  await page.goto(URL(8097))
+  await expect(page.getByRole('slider', { name: 'Helligkeit', exact: true })).toBeVisible()
+  await expect(page.getByRole('radiogroup', { name: 'Genutzter Bildrand' })).toHaveCount(0)
+  await expect(page.getByTestId('tv-area')).toHaveCount(0)
+})
+
 test('the lamps of a phone can be switched, found, added and removed', async ({ page }) => {
   await page.goto(URL(8097, 'lamps'))
   await expect(page.getByRole('heading', { name: 'Lampen', level: 1 })).toBeVisible()

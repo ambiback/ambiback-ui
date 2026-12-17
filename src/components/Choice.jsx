@@ -17,7 +17,7 @@ export default function Choice({ label, value, options, onChange, saveKey, param
               checked={String(value) === String(o.value)}
               onChange={() => onChange(o.value)}
             />
-            <span>{o.label}{o.sub && <span className="chip-sub">{o.sub}</span>}</span>
+            <span>{o.label}{o.sub && <>{' '}<span className="chip-sub">{o.sub}</span></>}</span>
           </label>
         ))}
       </div>

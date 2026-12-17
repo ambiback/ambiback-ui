@@ -600,6 +600,7 @@ input[type='range']:disabled { opacity: 0.5; }
 .chips-list .chip > span { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 8px 14px; border-radius: 12px; }
 .chip-sub { font-size: 0.8125rem; font-weight: 400; color: var(--text-2); }
 .chip.is-on .chip-sub { color: var(--on-accent); }
+.chips:not(.chips-list) .chip-sub { margin-left: 0.3em; }
 
 /* Two columns from 1100 px, and on any landscape screen from 600 px (a phone or tablet turned
    sideways, like wideScreen() of the app AmbiBack Cam). */
@@ -790,3 +791,37 @@ input[type='range']:disabled { opacity: 0.5; }
 .lamp-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .lamp-main .lamp-text { flex: none; align-self: stretch; }
 .lamp-web { display: inline-flex; align-items: center; min-height: 32px; font-size: 0.875rem; font-weight: 600; color: var(--accent); }
+
+/* Reset of one slider to its default: a small ↺ beside the value, 44 px to touch */
+.reset-btn { width: 44px; height: 44px; margin: -6px -10px -6px -4px; font-size: 1.25rem; line-height: 1; }
+.no-flexgap .field-head > .reset-btn { margin-left: 4px; }
+
+/* A slider that amplifies above a point (brightness of a phone, colour gain):
+   warn colour above it, error colour far above, a tick at the point. */
+.range-wrap { position: relative; }
+.range-wrap input[type='range'] { position: relative; display: block; }
+.range-steps .range-wrap { flex: 1 1 auto; min-width: 0; }
+input[type='range'].range-boost { --range-c: var(--accent); accent-color: var(--range-c); }
+input[type='range'].range-boost.is-boost { --range-c: var(--warn); }
+input[type='range'].range-boost.is-boost-strong { --range-c: var(--error); }
+input[type='range'].range-boost::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--range-c) var(--range-pct), var(--fill) var(--range-pct));
+}
+input[type='range'].range-boost::-moz-range-progress { background: var(--range-c); }
+input[type='range'].range-boost::-webkit-slider-thumb { border-color: var(--range-c); }
+input[type='range'].range-boost::-moz-range-thumb { border-color: var(--range-c); }
+.range-tick {
+  position: absolute; top: 50%; width: 2px; height: 16px; margin: -8px 0 0 -1px; border-radius: 1px;
+  /* where the thumb's centre is at that value (28 px thumb) */
+  left: calc(14px + (100% - 28px) * var(--tick-pct)); background: var(--text-2); pointer-events: none;
+}
+.field-value.is-boost, .boost-tag { color: var(--warn); font-weight: 600; }
+.field-value.is-boost-strong, .boost-tag.is-boost-strong { color: var(--error); }
+.boost-tag { font-size: 0.8125rem; }
+
+/* The analysed band at the screen edge on the TV (camera picture area) */
+.tv-area { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 4px; background: rgb(255 255 255 / 0.14); pointer-events: none; }
+.tv-area-inner {
+  position: absolute; border-radius: 2px; background: rgb(0 0 0 / 0.55);
+  outline: 1px dashed rgb(255 255 255 / 0.55); transition: top 0.2s, right 0.2s, bottom 0.2s, left 0.2s;
+}

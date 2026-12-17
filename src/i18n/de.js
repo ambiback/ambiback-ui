@@ -918,4 +918,9 @@ export default {
   'phoneKey.bad': 'Ein Schlüssel braucht 4 bis 32 Buchstaben oder Ziffern.',
   'phoneKey.saved': 'Gespeichert.',
   'phoneKey.removed': 'Schlüssel entfernt.',
+  'slider.reset': '{label} auf Standard zurücksetzen ({value})',
+  'slider.boosted': 'verstärkt',
+  'phone.area.hint': 'Wie tief vom Bildrand nach innen die Farben gemessen werden. Schmal folgt dem Rand genauer, breit wirkt ruhiger. Im Fernseher oben ist der genutzte Rand hell, die Mitte abgedunkelt.',
+  'phone.area.depth': '{n} %',
+  'tv.area': 'Genutzter Bildrand',
 }

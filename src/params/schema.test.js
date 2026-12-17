@@ -3,7 +3,7 @@ import firmware from '../../test/fixtures/firmware-params.json'
 import de from '../i18n/de.js'
 import en from '../i18n/en.js'
 import { deriveCaps } from '../state/caps.js'
-import { availableModes, clampParam, decodeDirection, encodeDirection, MODE, paramDef, PARAMS, PRESET_GROUPS, readCorners, resolveParam, visibleParams } from './schema.js'
+import { analysedArea, availableModes, clampParam, decodeDirection, encodeDirection, MODE, paramDef, PARAMS, PRESET_GROUPS, readCorners, resolveParam, visibleParams } from './schema.js'
 
 // The snapshot test/fixtures/firmware-params.json is the firmware's parameter
 // list. The settings of a phone running the app "AmbiBack Cam" (phone*) are
@@ -263,7 +263,8 @@ describe('phone (app AmbiBack Cam)', () => {
     // Also without the reported values nothing of the firmware's tuning is offered.
     const colourKeys = ['phoneautoblack', 'phoneblacklevel', 'phonebrightness', 'phonesaturation', 'phonestartonopen', 'phonewarmth', 'phonewidelens', 'phonezoom']
     const all = visibleParams({ advanced: true, caps, params: null }).map((p) => p.key).sort()
-    expect(all).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'devicename', ...phoneKeys, ...colourKeys].sort())
+    // The analysed picture edge (caminnerpreset) is the firmware's key, which the phone reports from app 0.9 on
+    expect(all).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'caminnerpreset', 'devicename', ...phoneKeys, ...colourKeys].sort())
     // The colours of app 0.2 appear only when the phone reports them (0.1 does not)
     const v02 = { ...phoneParams, deviceversion: '0.2', phonesaturation: '100', phonewarmth: '0', phoneblacklevel: '0', phoneautoblack: '1' }
     expect(visibleParams({ page: 'light', section: 'phonecolors', advanced: false, caps, params: v02 }).map((p) => p.key))
@@ -275,6 +276,25 @@ describe('phone (app AmbiBack Cam)', () => {
     expect(cam).not.toContain('phonewidelens')
     expect(resolveParam(paramDef('phonezoom'), (k) => v03[k])).toMatchObject({ min: 10, max: 40 })
     expect(paramDef('phonezoom').format(15)).toMatch(/^1[.,]5×$/)
+  })
+
+  it('offers the picture edge only to a phone that reports it, with the depth of its level', () => {
+    const caps = deriveCaps(phoneParams)
+    expect(visibleParams({ advanced: false, caps, params: phoneParams }).map((p) => p.key)).not.toContain('caminnerpreset')
+    expect(visibleParams({ advanced: false, caps, params: { ...phoneParams, caminnerpreset: '3' } }).map((p) => p.key)).toContain('caminnerpreset')
+    expect(paramDef('caminnerpreset')).toMatchObject({ via: 'preset', write: 'setcaminnerpreset', phonePage: 'light' })
+    expect(analysedArea(phoneParams, true)).toBeNull()
+    expect(analysedArea({ ...phoneParams, caminnerpreset: '1' }, true)).toEqual({ x: 0.08, y: 0.08 })
+    expect(analysedArea({ ...phoneParams, caminnerpreset: '5' }, true)).toEqual({ x: 0.3, y: 0.3 })
+    expect(analysedArea({ ...phoneParams, caminnerpreset: '999' }, true)).toBeNull()
+    // The firmware reports the depths: caminnervert is the width of the side sectors
+    expect(analysedArea({ caminnerhori: '0.150000', caminnervert: '0.200000' }, false)).toEqual({ x: 0.2, y: 0.15 })
+    expect(analysedArea({ caminnerpreset: '3' }, false)).toBeNull()
+  })
+
+  it('marks the sliders that boost above 100 %', () => {
+    expect(paramDef('phonebrightness').boost).toEqual({ from: 100, strong: 300 })
+    expect(paramDef('colorvaluegain').boost).toEqual({ from: 100, strong: 300 })
   })
 
   it('places the phone settings: smoothing on Light, start on Device, the rest on Camera', () => {
