@@ -13,7 +13,7 @@ function sideBackground(colors, vertical) {
 /**
  * children: shown on the screen (the camera picture of a phone).
  * area: { x, y } depth of the analysed band from the screen edge (fractions);
- * the inner part the camera does not use is dimmed.
+ * that band, used for the colours, is tinted on all four sides.
  */
 export default function TvGlow({ mode, sides, color, scene, caption, note, area, children }) {
   let colors = null

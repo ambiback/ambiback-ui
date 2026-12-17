@@ -3,7 +3,7 @@ import firmware from '../../test/fixtures/firmware-params.json'
 import de from '../i18n/de.js'
 import en from '../i18n/en.js'
 import { deriveCaps } from '../state/caps.js'
-import { analysedArea, availableModes, clampParam, decodeDirection, encodeDirection, MODE, paramDef, PARAMS, PRESET_GROUPS, readCorners, resolveParam, visibleParams } from './schema.js'
+import { analysedArea, availableModes, PHONE_INNER_DEPTH, clampParam, decodeDirection, encodeDirection, MODE, paramDef, PARAMS, PRESET_GROUPS, readCorners, resolveParam, visibleParams } from './schema.js'
 
 // The snapshot test/fixtures/firmware-params.json is the firmware's parameter
 // list. The settings of a phone running the app "AmbiBack Cam" (phone*) are
@@ -284,8 +284,11 @@ describe('phone (app AmbiBack Cam)', () => {
     expect(visibleParams({ advanced: false, caps, params: { ...phoneParams, caminnerpreset: '3' } }).map((p) => p.key)).toContain('caminnerpreset')
     expect(paramDef('caminnerpreset')).toMatchObject({ via: 'preset', write: 'setcaminnerpreset', phonePage: 'light' })
     expect(analysedArea(phoneParams, true)).toBeNull()
-    expect(analysedArea({ ...phoneParams, caminnerpreset: '1' }, true)).toEqual({ x: 0.08, y: 0.08 })
-    expect(analysedArea({ ...phoneParams, caminnerpreset: '5' }, true)).toEqual({ x: 0.3, y: 0.3 })
+    // A share of the picture height; left and right as thick in pixels, so 9/16 of it in width
+    expect(analysedArea({ ...phoneParams, caminnerpreset: '1' }, true)).toEqual({ x: 0.08 * 9 / 16, y: 0.08 })
+    expect(analysedArea({ ...phoneParams, caminnerpreset: '3' }, true)).toEqual({ x: 0.2 * 9 / 16, y: 0.2 })
+    expect(analysedArea({ ...phoneParams, caminnerpreset: '5' }, true)).toEqual({ x: 0.33 * 9 / 16, y: 0.33 })
+    expect(Object.values(PHONE_INNER_DEPTH)).toEqual([0.08, 0.12, 0.2, 0.26, 0.33])
     expect(analysedArea({ ...phoneParams, caminnerpreset: '999' }, true)).toBeNull()
     // The firmware reports the depths: caminnervert is the width of the side sectors
     expect(analysedArea({ caminnerhori: '0.150000', caminnervert: '0.200000' }, false)).toEqual({ x: 0.2, y: 0.15 })

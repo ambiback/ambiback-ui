@@ -819,9 +819,10 @@ input[type='range'].range-boost::-moz-range-thumb { border-color: var(--range-c)
 .field-value.is-boost-strong, .boost-tag.is-boost-strong { color: var(--error); }
 .boost-tag { font-size: 0.8125rem; }
 
-/* The analysed band at the screen edge on the TV (camera picture area) */
-.tv-area { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 4px; background: rgb(255 255 255 / 0.14); pointer-events: none; }
+/* The analysed band at the screen edge on the TV (camera picture area): the
+   used band is tinted (the shadow of the inner box), the middle stays as it is */
+.tv-area { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 4px; overflow: hidden; pointer-events: none; }
 .tv-area-inner {
-  position: absolute; border-radius: 2px; background: rgb(0 0 0 / 0.55);
-  outline: 1px dashed rgb(255 255 255 / 0.55); transition: top 0.2s, right 0.2s, bottom 0.2s, left 0.2s;
+  position: absolute; box-shadow: 0 0 0 999px rgb(242 193 78 / 0.38);
+  border: 1px solid rgb(242 193 78 / 0.95); transition: top 0.2s, right 0.2s, bottom 0.2s, left 0.2s;
 }

@@ -396,8 +396,11 @@ export const CAMERA_SECTIONS = [
 ]
 
 // Depth of the analysed band from the screen edge per caminnerpreset level of a
-// phone (app AmbiBack Cam), as a fraction of the picture.
-export const PHONE_INNER_DEPTH = { 1: 0.08, 2: 0.12, 3: 0.16, 4: 0.2, 5: 0.3 }
+// phone (app AmbiBack Cam), as a share of the TV picture height. The left and
+// right bands are as thick in pixels, so on a 16:9 picture their share of the
+// width is depth * 9/16.
+export const PHONE_INNER_DEPTH = { 1: 0.08, 2: 0.12, 3: 0.2, 4: 0.26, 5: 0.33 }
+const PHONE_ASPECT = 9 / 16
 
 /**
  * The analysed band at the screen edge as { x, y } fractions (depth of the
@@ -410,7 +413,7 @@ export function analysedArea(params, phoneDevice) {
   if (!params) return null
   if (phoneDevice) {
     const d = PHONE_INNER_DEPTH[String(params.caminnerpreset)]
-    return d ? { x: d, y: d } : null
+    return d ? { x: d * PHONE_ASPECT, y: d } : null
   }
   const x = Number(params.caminnervert)
   const y = Number(params.caminnerhori)

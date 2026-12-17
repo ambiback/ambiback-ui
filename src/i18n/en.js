@@ -920,7 +920,7 @@ export default {
   'phoneKey.removed': 'Key removed.',
   'slider.reset': 'Reset {label} to default ({value})',
   'slider.boosted': 'boosted',
-  'phone.area.hint': 'How far from the picture edge inwards the colours are measured. Narrow follows the edge more closely, wide looks calmer. On the TV above the used edge is light, the middle dimmed.',
+  'phone.area.hint': 'How far from the picture edge inwards the colours are measured. Narrow follows the edge more closely, wide looks calmer. On the TV above the used edge is tinted; the percentages are its share of the picture height, left and right it is just as thick.',
   'phone.area.depth': '{n} %',
   'tv.area': 'Used picture edge',
 }
