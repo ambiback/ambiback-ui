@@ -1,0 +1,37 @@
+dev/mock-device.mjs
+  s_44fa3ee64388b6::t_dc61af73e2b81c 53,60,189-190,211-214
+e2e/phone.spec.js
+  s_44fa3ee64388b6::t_429152e2c5cd05 228-252,263-264
+src/i18n/de.js
+  s_44fa3ee64388b6::t_7e8ea7d6e096e7 925-929
+src/i18n/en.js
+  s_44fa3ee64388b6::t_90da3d961f743c 925-929
+src/lib/search.js
+  s_44fa3ee64388b6::t_30d390a997b493 18
+src/pages/LightPage.jsx
+  s_44fa3ee64388b6::t_7211f734199cf8 8,164-170,180-209,361
+src/params/schema.js
+  s_44fa3ee64388b6::t_db024ff8d5348f 218-221,412-413,420-423
+src/params/schema.test.js
+  s_44fa3ee64388b6::t_3f8b9616d49655 264,292-297,319
+src/styles.css
+  s_44fa3ee64388b6::t_db87c4f8d20508 826-827
+test/mock-device.test.js
+  s_44fa3ee64388b6::t_2aa02104055978 126-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f2ab2244adb7561372ae0ebbf260b390420ea8cd",
+  "prompts": {},
+  "sessions": {
+    "s_44fa3ee64388b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6d7eda0-26bb-48ad-b045-d0c1ab916ce0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
