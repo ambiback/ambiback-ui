@@ -235,6 +235,25 @@ describe('lamps of a phone', () => {
     ])
   })
 
+  it('writes the setup of a lamp, merging writes of the same fields', async () => {
+    const fetch = fakeFetch(() => ({ body: list }))
+    const c = createDeviceClient({ baseUrl: 'http://phone', fetch })
+    const block = c.getReceivers()
+    const busy = c.getReceivers()
+    // Waiting: the newest horizontal wins, other fields go on their own
+    const a = c.setReceiverValues('wled:aabbcc000001', { horizontal: 30 })
+    const b = c.setReceiverValues('wled:aabbcc000001', { horizontal: 34 })
+    const d = c.setReceiverValues('wled:aabbcc000001', { direction: 6 })
+    await Promise.all([block, busy, a, b, d])
+    expect(await a).toEqual(list)
+    expect(fetch.calls.slice(2)).toEqual([
+      'http://phone/setreceiver?id=wled%3Aaabbcc000001&horizontal=34',
+      'http://phone/setreceiver?id=wled%3Aaabbcc000001&direction=6',
+    ])
+    const bad = createDeviceClient({ baseUrl: 'http://phone', fetch: fakeFetch(() => ({ body: '/setreceiver: ERROR, invalid value for horizontal' })) })
+    await expect(bad.setReceiverValues('x', { horizontal: 999 })).rejects.toMatchObject({ kind: 'device' })
+  })
+
   it('reads and sets the lamps of a Hue area', async () => {
     const fetch = fakeFetch(() => ({ body: { id: 'a', state: 2, lamps: [] } }))
     const c = createDeviceClient({ baseUrl: 'http://phone', fetch })

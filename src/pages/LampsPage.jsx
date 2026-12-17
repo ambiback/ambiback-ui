@@ -2,7 +2,8 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Dialog from '../components/Dialog.jsx'
 import HueOwnArea from '../components/HueOwnArea.jsx'
 import PhoneLampSettings from '../components/PhoneLampSettings.jsx'
-import { ADD, isIPv4, known, LAMPS_FAST_MS, LAMPS_SLOW_MS, lampsBusy, MANUAL_KINDS, readLamps, SEARCH } from '../lib/lamps.js'
+import ReceiverSetup from '../components/ReceiverSetup.jsx'
+import { ADD, isIPv4, known, LAMPS_FAST_MS, LAMPS_SLOW_MS, lampsBusy, MANUAL_KINDS, readLamps, readSetup, SEARCH } from '../lib/lamps.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import Notice from '../components/Notice.jsx'
 
@@ -105,8 +106,9 @@ function AddCard({ card, data, busy, search, add, from, onSearch, onAdd }) {
 
 /**
  * The lamps a phone (app "AmbiBack Cam") sends its colours to: switch them on
- * and off, remove them, search for new ones or add one by its address. The
- * layout of a lamp stays in the app on the phone.
+ * and off, remove them, search for new ones or add one by its address.
+ * Newer apps also let each lamp be set up here (layout, one colour,
+ * brightness); with an older app that stays in the app on the phone.
  */
 export default function LampsPage() {
   const { api, askKey, keyVersion, caps } = useDevice()
@@ -170,8 +172,10 @@ export default function LampsPage() {
   const bridges = [...new Set(receivers.filter((r) => r.kind === 'hue' && r.id.includes('/')).map((r) => r.id.slice(0, r.id.indexOf('/'))))]
   // Lamp settings here when the phone's app offers them: older apps only for Hue
   // areas, then for every lamp, the newest for AmbiBack devices too.
-  const tunable = !caps || !caps.lampSettings ? [] : receivers.filter((r) =>
-    r.kind === 'hue' || (r.kind === 'ambiback' ? caps.ambibackSettings : caps.allLampSettings))
+  // A phone that says per lamp (`tunes`) decides itself.
+  const tunable = !caps || !caps.lampSettings ? [] : receivers.filter((r) => ('tunes' in r ? String(r.tunes) === '1'
+    : r.kind === 'hue' || (r.kind === 'ambiback' ? caps.ambibackSettings : caps.allLampSettings)))
+  const setups = receivers.filter((r) => readSetup(r).any)
   const otherTunable = tunable.some((r) => r.kind !== 'hue')
 
   const startSearch = (card) => {
@@ -239,11 +243,13 @@ export default function LampsPage() {
             )
           })}
         </ul>
-        <p className="hint">{t(otherTunable ? 'lamps.hint.appLamps' : tunable.length ? 'lamps.hint.appHue' : 'lamps.hint.app')}</p>
+        <p className="hint">{t(setups.length ? 'lamps.hint.setup' : otherTunable ? 'lamps.hint.appLamps' : tunable.length ? 'lamps.hint.appHue' : 'lamps.hint.app')}</p>
         {hasHue && <p className="hint">{t('lamps.hint.hue')}</p>}
       </section>
 
       {bridges.map((b) => <HueOwnArea key={b} bridge={b} />)}
+
+      {setups.map((r) => <ReceiverSetup key={r.id} receiver={r} write={(values) => call((c) => c.setReceiverValues(r.id, values))} />)}
 
       {tunable.map((r) => <PhoneLampSettings key={r.id} receiver={r} />)}
 

@@ -98,6 +98,59 @@ function createPhone(profile, P) {
     { id: 'lifx:d073d5000002', kind: 'lifx', name: 'Stehlampe', ip: '10.0.2.7', enabled: '1', state: 'streaming' },
     { id: 'nanoleaf:s19abc', kind: 'nanoleaf', name: 'Nanoleaf Shapes', ip: '10.0.2.8', enabled: '1', state: 'streaming' },
   ]
+  // How each lamp sits at the TV (newer apps; the phone with a key plays an older app without):
+  // `layout` for lamps with parts that follow it, absent while `single` is "1".
+  const L = (h, v, d, min) => ({ horizontal: h, vertical: v, direction: d, minhorizontal: min, maxhorizontal: '120', minvertical: min, maxvertical: '60' })
+  const setup = {
+    'wled:aabbcc000001': { tunes: '1', count: '100', layout: L('32', '18', '1', '1') },
+    'ambiback:246f28000089': { tunes: '1', brightness: '180', layout: L('30', '17', '8', '8') },
+    'hue:001788fffe000001/area-1': { tunes: '1' },
+    'hue:001788fffe000001/area-2': { tunes: '1' },
+    'lifx:d073d5000002': { tunes: '1', count: '16', single: '1', saved: L('6', '3', '1', '1') },
+    'nanoleaf:s19abc': { tunes: '1', count: '3', single: '0' },
+  }
+  if (!profile.claimKey) for (const r of receivers) Object.assign(r, structuredClone(setup[r.id] || {}))
+  for (const r of receivers) {
+    // The layout a lamp keeps while it shows one colour
+    Object.defineProperty(r, 'saved', { value: r.saved, writable: true, enumerable: false })
+  }
+  /**
+   * /setreceiver beyond `enabled`, like the app: `single` first, then the
+   * layout within the lamp's own limits. A setting the lamp does not have or a
+   * bad value changes nothing and answers an ERROR text; else null.
+   */
+  const setSetup = (r, q) => {
+    const asked = ['horizontal', 'vertical', 'direction', 'brightness'].filter((k) => q(k) !== null)
+    const next = { single: r.single, layout: r.layout, saved: r.saved, brightness: r.brightness }
+    const bad = '/setreceiver: ERROR, invalid values'
+    const num = (k) => (/^\d+$/.test(q(k)) ? Number(q(k)) : NaN)
+    if (q('single') !== null) {
+      if (!('single' in r) || !['0', '1'].includes(q('single'))) return bad
+      next.single = q('single')
+      if (next.single === '1' && next.layout) { next.saved = next.layout; next.layout = undefined }
+      if (next.single === '0' && !next.layout && next.saved) next.layout = next.saved
+    }
+    for (const k of asked) {
+      const v = num(k)
+      if (k === 'brightness') {
+        if (!('brightness' in r) || !(v >= 5 && v <= 255)) return bad
+        next.brightness = String(v)
+        continue
+      }
+      const l = next.layout
+      if (!l) return bad
+      const [lo, hi] = k === 'direction' ? [1, 8] : [Number(l[`min${k}`]), Number(l[`max${k}`])]
+      if (!(v >= lo && v <= hi)) return bad
+      next.layout = { ...l, [k]: String(v) }
+    }
+    if ('single' in r) r.single = next.single
+    if ('brightness' in r) r.brightness = next.brightness
+    r.saved = next.saved
+    if (next.layout) r.layout = next.layout; else delete r.layout
+    if (r.single === '1') SINGLE.add(r.id); else if ('single' in r) SINGLE.delete(r.id)
+    delete areas[r.id]
+    return null
+  }
   // The lamps of each Hue area: read from the bridge on the first question (state 1, then 2),
   // the panels of the Nanoleaf likewise from the lamp, by panel id.
   // Another lamp is one lamp, part 0; zones count only for a lamp with one colour.
@@ -303,8 +356,10 @@ function createPhone(profile, P) {
       }
       case '/setreceiver': {
         const r = receivers.find((x) => x.id === q('id'))
-        if (!r || !['0', '1'].includes(q('enabled'))) return { text: '/setreceiver: ERROR, invalid value' }
-        setEnabled(r, q('enabled') === '1')
+        if (!r || (q('enabled') !== null && !['0', '1'].includes(q('enabled')))) return { text: '/setreceiver: ERROR, invalid value' }
+        const bad = setSetup(r, q)
+        if (bad) return { text: bad }
+        if (q('enabled') !== null) setEnabled(r, q('enabled') === '1')
         return list()
       }
       case '/deletereceiver': {

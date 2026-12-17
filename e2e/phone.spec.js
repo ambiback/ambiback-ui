@@ -487,6 +487,83 @@ test('the other lamps of a phone get brightness, colours and zones where they sh
   await expect(bulbLamp.getByText('Die Lampe hat kurz geblinkt.')).toBeVisible()
 })
 
+test('each lamp of a phone gets its layout, one colour and brightness through /setreceiver', async ({ page }) => {
+  const writes = []
+  page.on('request', (r) => {
+    const u = new globalThis.URL(r.url())
+    if (u.pathname === '/setreceiver') writes.push(Object.fromEntries(u.searchParams))
+  })
+  const lamp = async (id) => (await lamps(page)).receivers.find((r) => r.id === id)
+  await page.goto(URL(8097, 'lamps'))
+  await expect(page.getByText('Wie eine Lampe am Fernseher sitzt, stellst du unten je Lampe ein.', { exact: false })).toBeVisible()
+
+  // WLED: LEDs per side, start corner and direction like the device's own LEDs
+  const wled = page.locator('[data-setup="wled:aabbcc000001"]')
+  await expect(wled.locator('summary')).toContainText('Anordnung: Fake WLED')
+  await wled.locator('summary').click()
+  await expect(wled.getByRole('switch', { name: 'Eine Farbe für die ganze Lampe' })).toHaveCount(0)
+  const top = wled.getByRole('slider', { name: 'LEDs oben und unten (je)' })
+  await expect(top).toHaveValue('32')
+  await top.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => (await lamp('wled:aabbcc000001')).layout.horizontal).toBe('33')
+  expect(writes.at(-1)).toEqual({ id: 'wled:aabbcc000001', horizontal: '33' })
+  // 2 × (33 + 18) = 102 set, the strip reports 100
+  await expect(wled.getByTestId('lamp-count-differs')).toHaveText('Eingestellt: 102, die Lampe meldet 100.')
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(async () => (await lamp('wled:aabbcc000001')).layout.horizontal).toBe('32')
+  await expect(wled.getByTestId('lamp-count-differs')).toHaveCount(0)
+  // Start corner top left, then clockwise: direction 3, then 6
+  await wled.getByRole('button', { name: 'Start in der Ecke oben links' }).click()
+  await expect.poll(async () => (await lamp('wled:aabbcc000001')).layout.direction).toBe('3')
+  await expect(wled.getByRole('button', { name: 'Start in der Ecke oben links' })).toHaveAttribute('aria-pressed', 'true')
+  await wled.getByRole('radio', { name: 'im Uhrzeigersinn', exact: true }).check({ force: true })
+  await expect.poll(async () => (await lamp('wled:aabbcc000001')).layout.direction).toBe('6')
+  expect(writes.at(-1)).toEqual({ id: 'wled:aabbcc000001', direction: '6' })
+  await wled.getByRole('button', { name: 'Start in der Ecke unten rechts' }).click()
+  await wled.getByRole('radio', { name: 'gegen den Uhrzeigersinn', exact: true }).check({ force: true })
+  await expect.poll(async () => (await lamp('wled:aabbcc000001')).layout.direction).toBe('1')
+
+  // LIFX strip: one colour hides the layout, sections instead of LEDs
+  const lifx = page.locator('[data-setup="lifx:d073d5000002"]')
+  await lifx.locator('summary').click()
+  const single = lifx.getByRole('switch', { name: 'Eine Farbe für die ganze Lampe' })
+  await expect(single).toBeChecked()
+  await expect(lifx.getByTestId('lamp-layout')).toHaveCount(0)
+  await single.click()
+  await expect(lifx.getByRole('slider', { name: 'Abschnitte oben und unten (je)' })).toHaveValue('6')
+  await expect(lifx.getByTestId('lamp-count-differs')).toHaveText('Eingestellt: 18, die Lampe meldet 16.')
+  expect((await lamp('lifx:d073d5000002')).single).toBe('0')
+  await single.click()
+  await expect(lifx.getByTestId('lamp-layout')).toHaveCount(0)
+  await expect.poll(async () => (await lamp('lifx:d073d5000002')).single).toBe('1')
+
+  // AmbiBack strip: LEDs and the device's brightness
+  const device = page.locator('[data-setup="ambiback:246f28000089"]')
+  await expect(device.locator('summary')).toContainText('Anordnung und Helligkeit: LED Leiste')
+  await device.locator('summary').click()
+  const bright = device.getByRole('slider', { name: 'Helligkeit' })
+  await expect(bright).toHaveValue('180')
+  await bright.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => (await lamp('ambiback:246f28000089')).brightness).toBe('181')
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(async () => (await lamp('ambiback:246f28000089')).brightness).toBe('180')
+
+  // A Hue area has nothing of this
+  await expect(page.locator('[data-setup^="hue:"]')).toHaveCount(0)
+})
+
+test('a phone of an older app keeps the lamps without the setup', async ({ page }) => {
+  await page.goto(URL(8098, 'lamps'))
+  const dialog = page.getByRole('dialog', { name: 'Geräteschlüssel nötig' })
+  await page.getByLabel('Geräteschlüssel', { exact: true }).fill('test1234')
+  await dialog.getByRole('button', { name: 'Speichern und wiederholen' }).click()
+  await expect(page.locator('.lamp', { hasText: 'Fake WLED' })).toBeVisible()
+  await expect(page.locator('[data-setup]')).toHaveCount(0)
+  await expect(page.getByText(/Anzahl der LEDs, Richtung/)).toBeVisible()
+})
+
 test('a phone with a device key asks for it once and sends it with every request', async ({ page }) => {
   const calls = []
   page.on('request', (r) => {

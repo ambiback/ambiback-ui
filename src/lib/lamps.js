@@ -105,3 +105,40 @@ export function toggleZone(mask, z) {
 /** 0-255 of the phone as percent, and back. */
 export const brightnessPercent = (v) => Math.round((v * 100) / 255)
 export const brightnessValue = (percent) => Math.round((percent * 255) / 100)
+
+/**
+ * What the phone lets you set up for one lamp (newer app versions): its
+ * layout around the TV, one colour for the whole lamp, the brightness of an
+ * AmbiBack device. Keys the phone does not send stay null; `any` is false for
+ * an older app, which then shows nothing new.
+ */
+export function readSetup(r) {
+  const has = (k) => r && Object.prototype.hasOwnProperty.call(r, k)
+  const l = has('layout') && r.layout && typeof r.layout === 'object' ? r.layout : null
+  const layout = l && {
+    horizontal: int(l.horizontal, 1),
+    vertical: int(l.vertical, 1),
+    direction: int(l.direction, 1),
+    minHorizontal: Math.max(1, int(l.minhorizontal, 1)),
+    maxHorizontal: Math.max(1, int(l.maxhorizontal, 120)),
+    minVertical: Math.max(1, int(l.minvertical, 1)),
+    maxVertical: Math.max(1, int(l.maxvertical, 60)),
+  }
+  const single = has('single') ? String(r.single) === '1' : null
+  const brightness = has('brightness') ? int(r.brightness, null) : null
+  const count = has('count') ? Math.max(0, int(r.count, 0)) : 0
+  const tunes = has('tunes') ? String(r.tunes) === '1' : null
+  // The LEDs (WLED, AmbiBack) or sections (Govee, LIFX) the layout gives the lamp
+  const set = layout ? 2 * (layout.horizontal + layout.vertical) : 0
+  return {
+    layout,
+    single,
+    brightness,
+    count,
+    tunes,
+    leds: r && (r.kind === 'wled' || r.kind === 'ambiback'),
+    // Hint like the app: what is set differs from what the lamp reported
+    differs: layout && single !== true && count > 0 && set !== count ? { set, count } : null,
+    any: Boolean(layout) || single !== null || brightness !== null,
+  }
+}
