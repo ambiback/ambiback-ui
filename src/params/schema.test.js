@@ -284,14 +284,14 @@ describe('phone (app AmbiBack Cam)', () => {
     expect(visibleParams({ advanced: false, caps, params: { ...phoneParams, caminnerpreset: '3' } }).map((p) => p.key)).toContain('caminnerpreset')
     expect(paramDef('caminnerpreset')).toMatchObject({ via: 'preset', write: 'setcaminnerpreset', phonePage: 'light' })
     expect(analysedArea(phoneParams, true)).toBeNull()
-    // A share of the picture height; left and right as thick in pixels, so 9/16 of it in width
-    expect(analysedArea({ ...phoneParams, caminnerpreset: '1' }, true)).toEqual({ x: 0.08 * 9 / 16, y: 0.08 })
-    expect(analysedArea({ ...phoneParams, caminnerpreset: '3' }, true)).toEqual({ x: 0.2 * 9 / 16, y: 0.2 })
-    expect(analysedArea({ ...phoneParams, caminnerpreset: '5' }, true)).toEqual({ x: 0.33 * 9 / 16, y: 0.33 })
+    // Top/bottom a share of the height, left/right the same share of the width
+    expect(analysedArea({ ...phoneParams, caminnerpreset: '1' }, true)).toEqual({ x: 0.08, y: 0.08 })
+    expect(analysedArea({ ...phoneParams, caminnerpreset: '3' }, true)).toEqual({ x: 0.2, y: 0.2 })
+    expect(analysedArea({ ...phoneParams, caminnerpreset: '5' }, true)).toEqual({ x: 0.33, y: 0.33 })
     expect(Object.values(PHONE_INNER_DEPTH)).toEqual([0.08, 0.12, 0.2, 0.26, 0.33])
     // Separate levels (app 0.9): top/bottom and left/right, also when the shared one says custom
-    expect(analysedArea({ caminnerpreset: '999', phoneareahori: '1', phoneareavert: '5' }, true)).toEqual({ x: 0.33 * 9 / 16, y: 0.08 })
-    expect(analysedArea({ caminnerpreset: '3', phoneareahori: '4', phoneareavert: '4' }, true)).toEqual({ x: 0.26 * 9 / 16, y: 0.26 })
+    expect(analysedArea({ caminnerpreset: '999', phoneareahori: '1', phoneareavert: '5' }, true)).toEqual({ x: 0.33, y: 0.08 })
+    expect(analysedArea({ caminnerpreset: '3', phoneareahori: '4', phoneareavert: '4' }, true)).toEqual({ x: 0.26, y: 0.26 })
     expect(analysedArea({ caminnerpreset: '999' }, true)).toBeNull()
     expect(visibleParams({ page: 'light', section: 'phonearea', advanced: false, caps, params: { ...phoneParams, phoneareahori: '3', phoneareavert: '3' } }).map((p) => p.key))
       .toEqual(['phoneareahori', 'phoneareavert'])

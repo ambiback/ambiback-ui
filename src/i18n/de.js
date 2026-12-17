@@ -920,7 +920,7 @@ export default {
   'phoneKey.removed': 'Schlüssel entfernt.',
   'slider.reset': '{label} auf Standard zurücksetzen ({value})',
   'slider.boosted': 'verstärkt',
-  'phone.area.hint': 'Wie tief vom Bildrand nach innen die Farben gemessen werden. Schmal folgt dem Rand genauer, breit wirkt ruhiger. Im Fernseher oben ist der genutzte Rand blau markiert; die Prozente sind sein Anteil an der Bildhöhe, links und rechts ist er gleich dick.',
+  'phone.area.hint': 'Wie weit ins Bild hinein die Farben genommen werden: schmal folgt dem Rand, breit wirkt ruhiger. Der genutzte Rand ist im Fernseher oben blau.',
   'phone.area.depth': '{n} %',
   'phone.area.custom': 'Eigene Werte: oben/unten und links/rechts sind verschieden eingestellt.',
   'phone.area.separate': 'Getrennt einstellen',

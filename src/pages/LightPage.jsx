@@ -208,7 +208,6 @@ export default function LightPage() {
           )}
         </>
       )}
-      {caps.lamps && <p className="card-foot"><a className="btn" href="#/lamps">{t('lamps.link')}</a></p>}
     </section>
   )
 
@@ -364,6 +363,8 @@ export default function LightPage() {
       </TvGlow>
 
       <ModeTiles />
+      {/* Where the light goes: next to the mode, not inside the brightness settings */}
+      {caps.phone && caps.lamps && <p className="lamps-link"><a className="btn" href="#/lamps" data-testid="lamps-link">{t('lamps.link')}</a></p>}
 
       {has('brightness') && !caps.phone && (
         <section className="card" aria-label={t('brightness.title')}>

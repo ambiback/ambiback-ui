@@ -287,8 +287,9 @@ input[type='range']:disabled { opacity: 0.5; }
 .tv-frame {
   position: relative; width: 100%; max-width: 280px; aspect-ratio: 16 / 9; margin: 22px auto 30px;
 }
+/* The bezel lies outside the frame, so the picture inside is exactly 16:9 */
 .tv-screen {
-  position: absolute; inset: 0; border-radius: 10px;
+  position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; border-radius: 10px;
   background: var(--tv-screen); border: 6px solid var(--tv-bezel);
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
 }
@@ -307,6 +308,12 @@ input[type='range']:disabled { opacity: 0.5; }
 .tv-glow-bottom { left: 4%; right: 4%; bottom: -14px; height: 26px; }
 .tv-glow-left { top: 6%; bottom: 6%; left: -14px; width: 26px; }
 .tv-glow-right { top: 6%; bottom: 6%; right: -14px; width: 26px; }
+/* Corners: the colours of both neighbouring sides, so the ring has no dark gaps */
+.tv-glow-corner { width: 44px; height: 44px; border-radius: 50%; }
+.tv-glow-tl { left: -18px; top: -18px; }
+.tv-glow-tr { right: -18px; top: -18px; }
+.tv-glow-br { right: -18px; bottom: -18px; }
+.tv-glow-bl { left: -18px; bottom: -18px; }
 .tv-frame.is-animated .tv-glow { animation: tv-breathe 6s ease-in-out infinite; }
 @keyframes tv-breathe { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
 .tv figcaption { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; }
@@ -824,5 +831,14 @@ input[type='range'].range-boost::-moz-range-thumb { border-color: var(--range-c)
 .tv-area { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 4px; overflow: hidden; pointer-events: none; }
 .tv-area-inner {
   position: absolute; box-shadow: 0 0 0 999px rgb(120 160 255 / 0.6);
-  border: 2px solid rgb(120 160 255); transition: top 0.2s, right 0.2s, bottom 0.2s, left 0.2s;
+  border: 2px solid rgb(120 160 255); transition: top 0.2s, right 0.2s, bottom 0.2s, left 0.2s, box-shadow 0.3s;
 }
+/* After a change of the level the band stands out for a moment */
+.tv-area.is-flash .tv-area-inner { box-shadow: 0 0 0 999px rgb(120 160 255 / 0.85); }
+@media (prefers-reduced-motion: reduce) {
+  .tv-area-inner { transition: none; }
+  .tv-area.is-flash .tv-area-inner { box-shadow: 0 0 0 999px rgb(120 160 255 / 0.6); }
+}
+
+/* The link to the lamps of a phone, under the mode tiles */
+.lamps-link { margin: -4px 0 16px; }
