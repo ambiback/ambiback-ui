@@ -113,6 +113,20 @@ describe('phone (app AmbiBack Cam)', () => {
     expect((await phone.client.getParams()).ledmode).toBe('3')
   })
 
+  it('reports its live state, five minutes of history and the sector colours', async () => {
+    const s = await phone.client.getStatus()
+    expect(s).toMatchObject({ phonestate: 'on', phoneframe: '320x240', phonecores: '8', phonecorners: 'ok' })
+    const h = await phone.client.getLiveHistory()
+    expect(h.samples).toHaveLength(300)
+    expect(h.samples[0].t).toBe(-299)
+    expect(h.samples[299]).toMatchObject({ t: 0, fps: expect.any(Number), cpu: expect.any(Number) })
+    const c = await phone.client.getSectorColors()
+    expect(c.colors).toHaveLength(36)
+    expect(c.layout).toMatchObject({ top: 9, right: 9, bottom: 9, left: 9 })
+    // A phone with a key wants it here too; the firmware has no such paths
+    await expect(locked.client.getLiveHistory()).rejects.toMatchObject({ kind: 'claimed' })
+  })
+
   it('takes the analysed picture edge as preset 1..5 like the firmware', async () => {
     expect((await phone.client.getParams()).caminnerpreset).toBe('3')
     await phone.client.setPreset('setcaminnerpreset', 5)

@@ -136,6 +136,64 @@ test('a phone shows only what it can do', async ({ page }) => {
   expect(failed).toEqual([])
 })
 
+test('a phone of app 0.9 shows its live state, history, load and colours like the app', async ({ page }) => {
+  await page.goto(URL(8097, 'live'))
+  await expect(page.getByTestId('live-headline')).toContainText('Kamera liefert')
+  // The history fills five minutes at once, before many polls could
+  await page.getByRole('radiogroup', { name: 'Zeitraum' }).locator('label', { hasText: '5 Min.' }).click()
+  const fps = page.locator('[data-metric="phonefps"]')
+  await expect(fps).toBeVisible()
+  await expect.poll(async () => Number(await fps.getAttribute('data-points'))).toBeGreaterThan(250)
+  for (const m of ['phonetvlevel', 'phonecpu', 'phonepps', 'batterytemp']) await expect(page.locator(`[data-metric="${m}"]`)).toBeVisible()
+  // Firmware-only and replaced metrics are gone
+  for (const m of ['camfps', 'wifirssi', 'freeheap']) await expect(page.locator(`[data-metric="${m}"]`)).toHaveCount(0)
+  // Rows like the app: load of the app with its cores and the note
+  const cpu = page.locator('[data-row="live.r.cpu"]')
+  await expect(cpu).toContainText(/\d+ % \(8 Kerne\)/)
+  await expect(cpu).toContainText('nicht die des ganzen Handys')
+  await expect(page.locator('[data-row="live.r.tvlevel"]')).toContainText(/\d+ von 255/)
+  await expect(page.locator('[data-row="live.r.frame"]')).toContainText('320 × 240')
+  await expect(page.locator('[data-row="live.r.state"]')).toContainText('Läuft')
+  await expect(page.locator('[data-row="live.r.corners"]')).toContainText('In Ordnung')
+  // The colours it sends, and the colour of the picture over time
+  await expect(page.getByTestId('sector-ring')).toHaveAttribute('data-count', '36')
+  await expect.poll(async () => Number(await page.getByTestId('live-color-strip').getAttribute('data-count'))).toBeGreaterThan(250)
+  await expect(page.getByTestId('phone-state-notice')).toHaveCount(0)
+})
+
+test('a phone without a picture and with moved corners says so, with a way to fix it', async ({ page }) => {
+  await page.route('**/getstatusasjson*', async (route) => {
+    const res = await route.fetch()
+    const json = await res.json()
+    await route.fulfill({ response: res, json: { ...json, phonestate: 'stalled', phonecorners: 'moved' } })
+  })
+  await page.goto(URL(8097, 'live'))
+  await expect(page.getByTestId('live-headline')).toHaveText('Die Kamera liefert gerade kein Bild.')
+  await expect(page.getByTestId('phone-state-notice')).toContainText('Die Kamera liefert kein Bild')
+  const corners = page.getByTestId('phone-corners-notice')
+  await expect(corners).toContainText('TV-Ecken passen nicht mehr')
+  await corners.getByRole('link', { name: 'Ecken auf der Seite „Kamera“ setzen' }).click()
+  await expect(page).toHaveURL(/#\/camera$/)
+})
+
+test('an older phone keeps its live view without the new parts', async ({ page }) => {
+  await page.route('**/getstatusasjson*', async (route) => {
+    const res = await route.fetch()
+    const json = await res.json()
+    for (const k of Object.keys(json)) if (/^phone/.test(k)) delete json[k]
+    await route.fulfill({ response: res, json })
+  })
+  await page.route(/\/(getlivehistory|getsectorcolors)/, (route) => route.fulfill({ status: 404, body: 'Not found' }))
+  await page.goto(URL(8097, 'live'))
+  await expect(page.getByTestId('live-headline')).toContainText('Kamera liefert')
+  await expect(page.locator('[data-metric="camfps"]')).toBeVisible()
+  await expect(page.locator('[data-metric="phonefps"]')).toHaveCount(0)
+  await expect(page.locator('.live-rows')).toHaveCount(0)
+  await expect(page.getByTestId('sector-ring')).toHaveCount(0)
+  await expect(page.getByTestId('live-color-strip')).toHaveCount(0)
+  await expect(page.getByText(/\d+ %, lädt/)).toBeVisible()
+})
+
 test('a phone boosts its brightness up to 400 %', async ({ page }) => {
   await page.goto(URL(8097))
   const bright = page.getByRole('slider', { name: 'Helligkeit', exact: true })

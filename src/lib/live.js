@@ -22,19 +22,137 @@ export const METRICS = [
   { key: 'ledfps', group: 'frames', unit: 'fps', show: (s, c) => (c.ownLeds || c.bridge) && 'ledfps' in s },
   { key: 'netfps', group: 'frames', unit: 'fps', show: (s, c) => !c.camera && 'netfps' in s },
   { key: 'netdrpfps', group: 'frames', unit: 'fps', show: (s, c) => !c.camera && 'netdrpfps' in s },
-  { key: 'camfps', group: 'frames', unit: 'fps', show: (s) => 'camfps' in s },
+  // A phone that reports its own frame rate (app 0.9) shows that instead of camfps.
+  { key: 'phonefps', group: 'frames', unit: 'fps', show: (s, c) => Boolean(c.phone) && 'phonefps' in s },
+  { key: 'camfps', group: 'frames', unit: 'fps', show: (s) => 'camfps' in s && !('phonefps' in s) },
   { key: 'huefps', group: 'frames', unit: 'fps', show: (s) => s.hueenabled === '1' && 'huefps' in s },
   { key: 'dreamscreenfps', group: 'frames', unit: 'fps', show: (s) => 'dreamscreenstatus' in s && s.dreamscreenstatus !== 'disconnected' },
-  { key: 'wifirssi', group: 'system', unit: 'dBm', floor: -95, ceil: -30, show: (s) => 'wifirssi' in s },
+  { key: 'wifirssi', group: 'system', unit: 'dBm', floor: -95, ceil: -30, show: (s) => 'wifirssi' in s && !isLivePhone(s) },
   { key: 'freeheap', group: 'system', unit: 'KB', scale: 1 / 1024, show: (s) => 'freeheap' in s },
   { key: 'freepsram', group: 'system', unit: 'MB', scale: 1 / 1048576, show: (s) => Number(s.freepsram) > 0 },
   { key: 'camavrin', group: 'camera', unit: '', show: (s) => 'camavrin' in s, advanced: true },
   { key: 'camaecvalue', group: 'camera', unit: '', show: (s) => 'camaecvalue' in s, advanced: true },
   { key: 'camagcgain', group: 'camera', unit: '', show: (s) => 'camagcgain' in s, advanced: true },
+  // A phone (app 0.9): brightness of the TV picture, load of the app, packets per second.
+  { key: 'phonetvlevel', group: 'camera', unit: '', floor: 0, ceil: 255, show: (s, c) => Boolean(c.phone) && 'phonetvlevel' in s },
+  { key: 'phonecpu', group: 'phone', unit: '%', floor: 0, ceil: 100, show: (s, c) => Boolean(c.phone) && 'phonecpu' in s },
+  { key: 'phonepps', group: 'phone', unit: '', show: (s, c) => Boolean(c.phone) && 'phonepackets' in s },
   // A phone (app "AmbiBack Cam") reports its battery instead of memory.
   { key: 'battery', group: 'phone', unit: '%', floor: 0, ceil: 100, show: (s, c) => Boolean(c.phone) && 'battery' in s },
   { key: 'batterytemp', group: 'phone', unit: '°C', show: (s, c) => Boolean(c.phone) && 'batterytemp' in s },
 ]
+
+/** A phone whose app reports its live state (app 0.9 and later). */
+export function isLivePhone(s) {
+  return Boolean(s) && 'phonestate' in s
+}
+
+/**
+ * The history of a phone (/getlivehistory) as samples { t, s } like the polled
+ * ones: `at` is the local time of the newest sample (ms), t of each sample is
+ * in seconds relative to it. Fields the phone left out stay out.
+ */
+export function historySamples(h, at) {
+  if (!h || !Array.isArray(h.samples)) return []
+  const map = { fps: 'phonefps', tv: 'phonetvlevel', cpu: 'phonecpu', pps: 'phonepps', temp: 'batterytemp' }
+  return h.samples
+    .filter((x) => x && Number.isFinite(Number(x.t)))
+    .map((x) => {
+      const s = {}
+      for (const [k, key] of Object.entries(map)) if (x[k] != null && Number.isFinite(Number(x[k]))) s[key] = String(x[k])
+      if (typeof x.color === 'string' && /^#?[0-9a-f]{6}$/i.test(x.color)) s.phonecolor = `#${x.color.replace('#', '').toLowerCase()}`
+      return { t: at + Number(x.t) * 1000, s, history: true }
+    })
+}
+
+/**
+ * Packets per second of a phone from the packet counter of two polls; the
+ * history brings its own (and gives the first poll after it its last rate).
+ * Returns s with phonepps added when it can be worked out.
+ */
+export function withRate(list, t, s) {
+  if (!s || s.phonepackets == null || s.phonepps != null) return s
+  const prev = [...list].reverse().find((x) => x.s && !x.history && x.s.phonepackets != null)
+  if (!prev) {
+    // The first poll after the history goes on with its last rate
+    const h = list.length ? list[list.length - 1] : null
+    return h && h.history && h.s && h.s.phonepps != null ? { ...s, phonepps: h.s.phonepps } : s
+  }
+  const dt = (t - prev.t) / 1000
+  const dp = Number(s.phonepackets) - Number(prev.s.phonepackets)
+  if (!(dt > 0) || !Number.isFinite(dp) || dp < 0) return s
+  return { ...s, phonepps: String(Math.round((dp / dt) * 10) / 10) }
+}
+
+/** The sector colours of a phone (/getsectorcolors) per side, or null without a picture. */
+export function sectorSides(data) {
+  if (!data || !Array.isArray(data.colors) || !data.colors.length || !data.layout) return null
+  const colors = data.colors.map((c) => `#${String(c).replace('#', '').slice(0, 6)}`)
+  const out = {}
+  let i = 0
+  // Firmware order: top left to right, right top to bottom, bottom left to right, left top to bottom
+  for (const side of ['top', 'right', 'bottom', 'left']) {
+    const n = Math.max(0, Math.floor(Number(data.layout[side]) || 0))
+    out[side] = colors.slice(i, i + n)
+    i += n
+  }
+  return out.top.length + out.right.length + out.bottom.length + out.left.length ? out : null
+}
+
+/** The average of the sector colours as '#rrggbb' (the colour of the picture), or null. */
+export function averageColor(sides) {
+  if (!sides) return null
+  const all = [...sides.top, ...sides.right, ...sides.bottom, ...sides.left]
+  if (!all.length) return null
+  const sum = [0, 0, 0]
+  for (const c of all) for (let i = 0; i < 3; i++) sum[i] += parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16) || 0
+  return `#${sum.map((v) => Math.round(v / all.length).toString(16).padStart(2, '0')).join('')}`
+}
+
+/**
+ * The colour strip under a phone's charts: [{ x, w, color }] in % of the
+ * width for the samples inside the span, each until the next sample (at most
+ * `maxMs`). colorOf(sample) gives the colour or null.
+ */
+export function colorStrip(list, now, spanMs, colorOf, maxMs) {
+  const from = now - spanMs
+  const out = []
+  for (let i = 0; i < list.length; i++) {
+    const x = list[i]
+    const c = colorOf(x)
+    if (!c || x.t < from) continue
+    const next = list[i + 1] ? Math.min(list[i + 1].t, x.t + maxMs) : Math.min(now, x.t + maxMs)
+    const a = ((x.t - from) / spanMs) * 100
+    const b = ((Math.max(next, x.t) - from) / spanMs) * 100
+    out.push({ x: a, w: Math.max(b - a, 0.4), color: c })
+  }
+  return out
+}
+
+/**
+ * The rows of a phone's live status, like the app's "Live-Status": [label key,
+ * text, note key]. Only what the phone reports. `t` translates.
+ */
+export function phoneRows(s, t, lang) {
+  if (!isLivePhone(s)) return []
+  const rows = []
+  const add = (k, v, note) => { if (v != null && v !== '') rows.push([k, v, note]) }
+  add('live.r.state', t(`live.phone.${s.phonestate}`) === `live.phone.${s.phonestate}` ? s.phonestate : t(`live.phone.${s.phonestate}`))
+  if (s.phonefps != null) add('live.r.fps', num(s, 'phonefps') == null ? s.phonefps : num(s, 'phonefps').toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
+  if (s.phoneframe) add('live.r.frame', String(s.phoneframe).replace(/x/i, ' × '))
+  if (s.phonetvlevel != null) add('live.r.tvlevel', t('live.r.tvlevelValue', { n: s.phonetvlevel }))
+  if (s.tvon != null) add('live.r.tv', t(s.tvon === '1' ? 'live.tv.on' : 'live.tv.off'))
+  if (s.batterytemp != null) add('live.r.temp', t('live.r.tempValue', { t: fmt(num(s, 'batterytemp')) }))
+  if (s.phonecpu != null) {
+    add('live.r.cpu', s.phonecores != null ? t('live.r.cpuValue', { p: fmt(num(s, 'phonecpu')), n: s.phonecores }) : t('live.r.cpuPercent', { p: fmt(num(s, 'phonecpu')) }), 'live.r.cpuNote')
+  }
+  if (s.receiverson != null) add('live.r.lamps', s.receiverson)
+  if (s.phonepackets != null) add('live.r.packets', s.phonepackets)
+  if (s.phonesectors != null) add('live.r.sectors', s.phonesectors)
+  if (s.phonecorners != null) add('live.r.corners', t(`live.corners.${s.phonecorners}`) === `live.corners.${s.phonecorners}` ? s.phonecorners : t(`live.corners.${s.phonecorners}`))
+  if (s.phoneblack != null) add('live.r.black', s.phoneblack)
+  return rows
+}
 
 /** A number from a status field, or null when it is missing or not a number. */
 export function num(s, key, scale = 1) {
@@ -103,6 +221,15 @@ export function headline(s, caps) {
   const led = num(s, 'ledfps') || 0
   const net = num(s, 'netfps') || 0
   const cam = num(s, 'camfps') || 0
+  if (caps.phone && isLivePhone(s)) {
+    const st = s.phonestate
+    if (st === 'cooling') return { key: 'live.head.cooling', tone: 'warn' }
+    if (st === 'stalled') return { key: 'live.head.stalled', tone: 'warn' }
+    if (st === 'standby') return { key: 'live.head.standby', tone: 'idle' }
+    if (st === 'off') return { key: 'live.head.phoneOff', tone: 'idle' }
+    if (s.tvon === '0') return { key: 'live.head.tvOff', tone: 'idle' }
+    return { key: 'live.head.camera', tone: 'ok', vars: { fps: fmt(num(s, 'phonefps') ?? num(s, 'camfps') ?? 0) } }
+  }
   if (caps.phone) {
     if (s.cooling === '1') return { key: 'live.head.cooling', tone: 'warn' }
     if (String(s.modestatus).toLowerCase() === 'off') return { key: 'live.head.phoneOff', tone: 'idle' }
@@ -162,7 +289,7 @@ export function smoothed(list, n = 1) {
   if (!last || !last.s) return null
   const recent = list.slice(-n).filter((x) => x.s)
   const out = { ...last.s }
-  for (const k of ['ledfps', 'netfps', 'camfps', 'huefps']) {
+  for (const k of ['ledfps', 'netfps', 'camfps', 'huefps', 'phonefps']) {
     const vs = recent.map((x) => num(x.s, k)).filter((v) => v != null)
     if (vs.length) out[k] = String(vs.reduce((a, b) => a + b, 0) / vs.length)
   }

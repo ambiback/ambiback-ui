@@ -1,10 +1,11 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import LiveChart from '../components/LiveChart.jsx'
-import { dropShare, duration, fmt, headline, LIVE_INTERVALS, liveInterval, METRICS, phoneFacts, series, smoothed, stats, WINDOW_S, yRange } from '../lib/live.js'
+import { averageColor, colorStrip, dropShare, duration, fmt, headline, isLivePhone, LIVE_INTERVALS, liveInterval, METRICS, phoneFacts, phoneRows, sectorSides, series, smoothed, stats, WINDOW_S, yRange } from '../lib/live.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import { KEYS, read, write } from '../state/storage.js'
 import useLiveStatus from '../state/useLiveStatus.js'
 import Notice from '../components/Notice.jsx'
+import SectorRing from '../components/SectorRing.jsx'
 
 const GROUPS = ['frames', 'phone', 'system', 'camera']
 
@@ -44,7 +45,7 @@ function MetricCard({ metric, list, now, latest, bridge, span, step }) {
   }
 
   return (
-    <section className="card live-card" data-metric={metric.key} aria-label={name}>
+    <section className="card live-card" data-metric={metric.key} data-points={st ? st.n : 0} aria-label={name}>
       <div className="live-head">
         <h3 className="live-name">{name}</h3>
         <p className="live-value">
@@ -80,7 +81,7 @@ export default function LivePage() {
   const rangeId = useId()
   const everyId = useId()
   const [seconds, setSeconds] = useState(() => liveInterval(read(KEYS.livePoll)))
-  const list = useLiveStatus(paused, seconds)
+  const list = useLiveStatus(paused, seconds, caps.phone)
   const last = list[list.length - 1]
   const s = last ? last.s : null
   // The newest answer that worked decides which metrics this device has.
@@ -89,8 +90,14 @@ export default function LivePage() {
   const now = last ? last.t : 0
   const head = list.length ? headline(smoothed(list, Math.max(1, Math.round(5 / seconds))), caps) : { key: 'live.head.waiting', tone: 'idle' }
 
+  const livePhone = caps.phone && isLivePhone(shape)
+  const ring = useSectorColors(caps.phone && !paused, last)
+
   const metrics = shape ? METRICS.filter((m) => m.show(shape, caps) && (!m.advanced || advanced)) : []
-  const facts = shape
+  const facts = livePhone
+    // A phone of app 0.9: battery and licence here, the rest in its rows
+    ? phoneFacts(shape).filter(([k]) => k !== 'live.f.tv').map(([k, text, vars]) => [k, t(text, vars)])
+    : shape
     ? [
         ['live.f.mode', shape.modestatus],
         !caps.camera ? ['live.f.video', word(t, shape.videostatus)] : null,
@@ -133,6 +140,8 @@ export default function LivePage() {
           </p>
           <p className="live-headline" data-testid="live-headline">{t(head.key, head.vars)}</p>
           {hueError(shape) && <Notice error>{shape.hueerror}</Notice>}
+          {ring && <SectorRing sides={ring} label={t('live.ring')} />}
+          {livePhone && <PhoneStatus s={shape} />}
           {facts.length > 0 && (
             <dl className="live-facts">
               {facts.map(([k, v]) => (
@@ -158,9 +167,88 @@ export default function LivePage() {
               </section>
             )
           })}
+          {caps.phone && <ColorStrip list={list} now={now} span={span} step={seconds} />}
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * The colours a phone sends, asked for again with every new sample. Stops
+ * asking when the phone has no /getsectorcolors (older app). Their average is
+ * kept on the sample as the colour of the picture (`color`, for the strip;
+ * the history brings its own).
+ */
+function useSectorColors(on, sample) {
+  const { api } = useDevice()
+  const [sides, setSides] = useState(null)
+  const missing = useRef(false)
+  useEffect(() => {
+    if (!on || !sample || missing.current) return undefined
+    const c = api.client()
+    if (!c) return undefined
+    let alive = true
+    c.getSectorColors().then((d) => {
+      if (!alive) return
+      if (d == null) missing.current = true
+      const sides = sectorSides(d)
+      const c = averageColor(sides)
+      if (c) sample.color = c
+      setSides(sides)
+    }).catch(() => {})
+    return () => { alive = false }
+  }, [api, on, sample])
+  return on ? sides : null
+}
+
+/** The colour of the picture over the span, like the strip of the app. */
+function ColorStrip({ list, now, span, step }) {
+  const { t } = usePrefs()
+  const parts = colorStrip(list, now, span * 1000, (x) => (x.s && x.s.phonecolor) || x.color || null, step * 2500)
+  if (!parts.length) return null
+  return (
+    <section className="live-group" aria-labelledby="live-g-color">
+      <h2 id="live-g-color" className="live-group-h">{t('live.color')}</h2>
+      <div className="card live-strip-card">
+        <svg className="live-strip" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label={t('live.colorLabel', { m: span / 60 })} data-testid="live-color-strip" data-count={parts.length}>
+          {parts.map((p, i) => <rect key={i} x={p.x} y="0" width={p.w + 0.05} height="10" fill={p.color} />)}
+        </svg>
+        <div className="live-x" aria-hidden="true">
+          <span>{t('live.minutesAgo', { m: span / 60 })}</span>
+          <span>{t('live.now')}</span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** A phone's live status as rows, with notices for what needs the user. */
+function PhoneStatus({ s }) {
+  const { t, lang } = usePrefs()
+  const rows = phoneRows(s, t, lang)
+  const st = s.phonestate
+  return (
+    <>
+      {(st === 'stalled' || st === 'cooling') && <Notice error data-testid="phone-state-notice">{t(`live.notice.${st}`)}</Notice>}
+      {st === 'standby' && <Notice data-testid="phone-state-notice">{t('live.notice.standby')}</Notice>}
+      {(s.phonecorners === 'moved' || s.phonecorners === 'invalid') && (
+        <Notice error data-testid="phone-corners-notice">
+          {t(`live.notice.corners.${s.phonecorners}`)} <a href="#/camera">{t('live.notice.cornersLink')}</a>
+        </Notice>
+      )}
+      <dl className="live-rows">
+        {rows.map(([k, v, note]) => (
+          <div key={k} data-row={k}>
+            <dt>{t(k)}</dt>
+            <dd>
+              {v}
+              {note && <span className="live-row-note">{t(note)}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
   )
 }
 
