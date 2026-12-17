@@ -701,7 +701,7 @@ export default {
   'phone.sessionLeft': 'Free mode: the light runs for {m} more minutes.',
   'phone.sessionPaused': 'The time stands still while no lamp gets light (TV off, paused, cooling down).',
   'param.phonebrightness': 'Brightness',
-  'param.phonebrightness.hint': 'Above 100 % the colours are boosted: dark scenes get brighter, colours stay colours and do not turn white.',
+  'param.phonebrightness.hint': 'Above 100 % dark scenes get brighter. From 200 % vivid colours get brighter too, and a little paler.',
   'param.phonesmoothing': 'Soft transitions',
   'param.phonesmoothing.hint': 'Higher: the lamps follow the picture more softly. Lower: they react faster.',
   'param.phoneoffthreshold': 'TV counts as off up to brightness',

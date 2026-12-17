@@ -701,7 +701,7 @@ export default {
   'phone.sessionLeft': 'Kostenloser Modus: Das Licht läuft noch {m} Minuten.',
   'phone.sessionPaused': 'Die Zeit steht, solange keine Lampe Licht bekommt (Fernseher aus, Pause, Abkühlen).',
   'param.phonebrightness': 'Helligkeit',
-  'param.phonebrightness.hint': 'Über 100 % werden die Farben verstärkt: Dunkle Szenen werden heller, die Farben bleiben Farben und werden nicht weiß.',
+  'param.phonebrightness.hint': 'Über 100 % werden dunkle Szenen heller. Ab 200 % werden auch kräftige Farben heller und dafür etwas blasser.',
   'param.phonesmoothing': 'Weiche Übergänge',
   'param.phonesmoothing.hint': 'Höher: Die Lampen folgen dem Bild sanfter. Niedriger: Sie reagieren schneller.',
   'param.phoneoffthreshold': 'Fernseher gilt als aus bis Helligkeit',

@@ -146,7 +146,7 @@ test('a phone boosts its brightness up to 400 %', async ({ page }) => {
   await expect.poll(async () => (await params(page)).phonebrightness).toBe('400')
   // brightness, the firmware value, stops at 100 %
   expect((await params(page)).brightness).toBe('255')
-  await expect(page.getByText('Über 100 % werden die Farben verstärkt')).toBeVisible()
+  await expect(page.getByText('Über 100 % werden dunkle Szenen heller')).toBeVisible()
   await page.keyboard.press('Home')
   await expect.poll(async () => (await params(page)).phonebrightness).toBe('10')
   await page.keyboard.press('ArrowRight')
