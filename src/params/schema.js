@@ -210,6 +210,9 @@ export const PARAMS = [
   // comes from the phone's camera (minKey/maxKey, see resolveParam); the phone
   // leaves phoneexposure out when its camera has no exposure correction.
   // `def` is the value of a freshly installed app.
+  // Brightness in percent; above 100 the phone boosts the colours (app 0.8 and later; older
+  // phones only have brightness, 0..255).
+  { key: 'phonebrightness', write: 'setphonebrightness', type: 'range', min: 10, max: 400, minKey: 'phonebrightnessmin', maxKey: 'phonebrightnessmax', step: 1, page: 'light', section: 'phone', level: 'easy', when: phone, def: 100, format: (v) => `${v} %` },
   { key: 'phonesmoothing', write: 'setphonesmoothing', type: 'range', min: 0, max: 100, step: 1, page: 'light', section: 'phone', level: 'easy', when: phone, def: 30 },
   { key: 'phoneoffthreshold', write: 'setphoneoffthreshold', type: 'range', min: 5, max: 80, step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 34 },
   { key: 'phonelockexposure', write: 'setphonelockexposure', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 1 },

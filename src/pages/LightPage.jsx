@@ -164,7 +164,8 @@ export default function LightPage() {
   const adjustCard = caps.phone && (
     <section className="card" aria-labelledby="phone-adjust-h" data-card="adjust">
       <h2 id="phone-adjust-h">{t('phone.adjust')}</h2>
-      {has('brightness') && brightnessSlider}
+      {/* A phone that boosts above 100 % lists phonebrightness instead */}
+      {has('brightness') && !has('phonebrightness') && brightnessSlider}
       <ListedParams page="light" section="phone" />
       {caps.lamps && <p className="card-foot"><a className="btn" href="#/lamps">{t('lamps.link')}</a></p>}
     </section>

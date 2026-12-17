@@ -700,6 +700,8 @@ export default {
   'phone.appHint': 'This device is a phone running the app AmbiBack Cam. When the app is quit on the phone, it cannot be reached from here.',
   'phone.sessionLeft': 'Free mode: the light runs for {m} more minutes.',
   'phone.sessionPaused': 'The time stands still while no lamp gets light (TV off, paused, cooling down).',
+  'param.phonebrightness': 'Brightness',
+  'param.phonebrightness.hint': 'Above 100 % the colours are boosted: dark scenes get brighter, colours stay colours and do not turn white.',
   'param.phonesmoothing': 'Soft transitions',
   'param.phonesmoothing.hint': 'Higher: the lamps follow the picture more softly. Lower: they react faster.',
   'param.phoneoffthreshold': 'TV counts as off up to brightness',

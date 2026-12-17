@@ -48,6 +48,7 @@ const PHONE_PARAMS = {
   phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
   phonesaturation: '100', phonewarmth: '0', phoneblacklevel: '0', phoneautoblack: '0', phonestartonopen: '0',
   phonewidelens: '0', phonezoom: '10', phonezoommin: '10', phonezoommax: '80',
+  phonebrightness: '100', phonebrightnessmin: '10', phonebrightnessmax: '400',
   phonelicense: '1', phonesetkey: '1',
 }
 const PHONE_RANGES = {
@@ -188,11 +189,14 @@ function createPhone(profile, P) {
           P.devicename = v
           return { text: `/setparam: Successfully set new value ${v}` }
         }
-        const r = (key === 'phoneexposure' || key === 'phonemaxfps' || key === 'phonezoom') && key in P ? [Number(P[key + 'min']), Number(P[key + 'max'])] : PHONE_RANGES[key]
+        const r = (key === 'phoneexposure' || key === 'phonemaxfps' || key === 'phonezoom' || key === 'phonebrightness') && key in P ? [Number(P[key + 'min']), Number(P[key + 'max'])] : PHONE_RANGES[key]
         if (!r) return { text: `/setparam: ERROR, unknown parameter ${q('param')}` }
         const n = Number(v)
         if (v === null || v === '' || !Number.isInteger(n) || n < r[0] || n > r[1]) return { text: '/setparam: ERROR, invalid value' }
         P[key] = String(n)
+        // Like the app: brightness (0..255) is phonebrightness up to 100 %
+        if (key === 'phonebrightness' && 'brightness' in P) P.brightness = String(Math.round(Math.min(n, 100) * 255 / 100))
+        if (key === 'brightness' && 'phonebrightness' in P) P.phonebrightness = String(Math.max(10, Math.round(n * 100 / 255)))
         return { text: `/setparam: Successfully set new value ${v}` }
       }
       case '/getreceivers':

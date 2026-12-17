@@ -136,6 +136,23 @@ test('a phone shows only what it can do', async ({ page }) => {
   expect(failed).toEqual([])
 })
 
+test('a phone boosts its brightness up to 400 %', async ({ page }) => {
+  await page.goto(URL(8097))
+  const bright = page.getByRole('slider', { name: 'Helligkeit', exact: true })
+  await expect(bright).toHaveCount(1)
+  await expect(bright).toHaveAttribute('max', '400')
+  await bright.focus()
+  await page.keyboard.press('End')
+  await expect.poll(async () => (await params(page)).phonebrightness).toBe('400')
+  // brightness, the firmware value, stops at 100 %
+  expect((await params(page)).brightness).toBe('255')
+  await expect(page.getByText('Über 100 % werden die Farben verstärkt')).toBeVisible()
+  await page.keyboard.press('Home')
+  await expect.poll(async () => (await params(page)).phonebrightness).toBe('10')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+})
+
 test('the lamps of a phone can be switched, found, added and removed', async ({ page }) => {
   await page.goto(URL(8097, 'lamps'))
   await expect(page.getByRole('heading', { name: 'Lampen', level: 1 })).toBeVisible()

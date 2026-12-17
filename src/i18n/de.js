@@ -700,6 +700,8 @@ export default {
   'phone.appHint': 'Dieses Gerät ist ein Handy mit der App AmbiBack Cam. Ist die App auf dem Handy beendet, ist es von hier aus nicht erreichbar.',
   'phone.sessionLeft': 'Kostenloser Modus: Das Licht läuft noch {m} Minuten.',
   'phone.sessionPaused': 'Die Zeit steht, solange keine Lampe Licht bekommt (Fernseher aus, Pause, Abkühlen).',
+  'param.phonebrightness': 'Helligkeit',
+  'param.phonebrightness.hint': 'Über 100 % werden die Farben verstärkt: Dunkle Szenen werden heller, die Farben bleiben Farben und werden nicht weiß.',
   'param.phonesmoothing': 'Weiche Übergänge',
   'param.phonesmoothing.hint': 'Höher: Die Lampen folgen dem Bild sanfter. Niedriger: Sie reagieren schneller.',
   'param.phoneoffthreshold': 'Fernseher gilt als aus bis Helligkeit',
