@@ -34,12 +34,14 @@ export const MOTION_PRESETS = [1, 2, 3, 4, 5]
 const fw = (c) => !c.phone
 const fwCam = (c) => c.camera && !c.phone
 const phone = (c) => Boolean(c.phone)
+// Firmware cameras and phones (a phone reports it from app 0.9 on)
+const anyCam = (c) => Boolean(c.camera || c.phone)
 
 export const PARAMS = [
   // Brightness
   { key: 'brightness', write: 'setbrightness', preset: 'brightnesspreset', type: 'range', min: 5, max: 255, step: 5, page: 'light', section: 'brightness', level: 'easy', def: 255 },
   { key: 'brightnesspreset', write: 'setbrightnesspreset', via: 'preset', type: 'select', options: [...BRIGHTNESS_PRESETS, PRESET_CUSTOM], page: 'light', section: 'brightness', level: 'easy', when: fw, def: 3 },
-  { key: 'colorvaluegain', write: 'setcolorvaluegain', preset: 'brightnesspreset', type: 'range', min: 25, max: 500, step: 5, page: 'light', section: 'brightness', level: 'easy', when: fw, def: 100 },
+  { key: 'colorvaluegain', write: 'setcolorvaluegain', preset: 'brightnesspreset', type: 'range', min: 25, max: 500, step: 5, page: 'light', section: 'brightness', level: 'easy', when: fw, def: 100, boost: { from: 100, strong: 300 } },
   { key: 'minimumluminosity', write: 'setminimumluminosity', type: 'range', min: 0, max: 255, step: 5, page: 'light', section: 'brightness', level: 'advanced', when: fw, def: 0 },
 
   // Ambient
@@ -91,7 +93,7 @@ export const PARAMS = [
   { key: 'camvflip', write: 'setcamvflip', type: 'bool', page: 'camera', section: 'camera', level: 'easy', when: fwCam, def: 0 },
   { key: 'campreset', write: 'setcampreset', via: 'preset', type: 'select', options: [...CAM_WB_PRESETS, PRESET_CUSTOM], page: 'camera', section: 'camera', level: 'easy', when: fwCam, def: 3 },
   { key: 'camexposurepreset', write: 'setcamexposurepreset', via: 'preset', type: 'select', options: [...CAM_EXPOSURE_PRESETS, PRESET_CUSTOM], page: 'camera', section: 'camera', level: 'easy', when: fwCam, def: 2 },
-  { key: 'caminnerpreset', write: 'setcaminnerpreset', via: 'preset', type: 'select', options: [...CAM_INNER_PRESETS, PRESET_CUSTOM], page: 'camera', section: 'camera', level: 'easy', when: fwCam, def: 3 },
+  { key: 'caminnerpreset', write: 'setcaminnerpreset', via: 'preset', type: 'select', options: [...CAM_INNER_PRESETS, PRESET_CUSTOM], page: 'camera', section: 'camera', level: 'easy', when: anyCam, def: 3, phonePage: 'light' },
   { key: 'camautoonoff', write: 'setcamautoonoff', type: 'bool', page: 'camera', section: 'camera', level: 'easy', when: (c) => c.camera, def: 0 },
   { key: 'camautoonoffdelay', write: 'setcamautoonoffdelay', type: 'select', options: CAM_AUTO_OFF_DELAYS, unit: 's', page: 'camera', section: 'camera', level: 'advanced', when: fwCam, def: 15 },
 
@@ -212,7 +214,11 @@ export const PARAMS = [
   // `def` is the value of a freshly installed app.
   // Brightness in percent; above 100 the phone boosts the colours (app 0.8 and later; older
   // phones only have brightness, 0..255).
-  { key: 'phonebrightness', write: 'setphonebrightness', type: 'range', min: 10, max: 400, minKey: 'phonebrightnessmin', maxKey: 'phonebrightnessmax', step: 1, page: 'light', section: 'phone', level: 'easy', when: phone, def: 100, format: (v) => `${v} %` },
+  { key: 'phonebrightness', write: 'setphonebrightness', type: 'range', min: 10, max: 400, minKey: 'phonebrightnessmin', maxKey: 'phonebrightnessmax', step: 1, page: 'light', section: 'phone', level: 'easy', when: phone, def: 100, format: (v) => `${v} %`, boost: { from: 100, strong: 300 } },
+  // Picture edge per side (app 0.9): top/bottom and left/right levels 1..5 like caminnerpreset,
+  // which then reads 999 when they differ. Shown under the shared choice on the Light page.
+  { key: 'phoneareahori', write: 'setphoneareahori', type: 'select', options: [1, 2, 3, 4, 5], page: 'light', section: 'phonearea', level: 'easy', when: phone, def: 3 },
+  { key: 'phoneareavert', write: 'setphoneareavert', type: 'select', options: [1, 2, 3, 4, 5], page: 'light', section: 'phonearea', level: 'easy', when: phone, def: 3 },
   { key: 'phonesmoothing', write: 'setphonesmoothing', type: 'range', min: 0, max: 100, step: 1, page: 'light', section: 'phone', level: 'easy', when: phone, def: 30 },
   { key: 'phoneoffthreshold', write: 'setphoneoffthreshold', type: 'range', min: 5, max: 80, step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 34 },
   { key: 'phonelockexposure', write: 'setphonelockexposure', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 1 },
@@ -392,6 +398,34 @@ export const CAMERA_SECTIONS = [
   { id: 'cam-developer', warn: true },
   { id: 'cam-expert', warn: true },
 ]
+
+// Depth of the analysed band from the screen edge per caminnerpreset level of a
+// phone (app AmbiBack Cam): top and bottom as a share of the TV picture height,
+// left and right as the same share of its width (like the firmware's
+// caminnerhori/caminnervert), so the side bands are wider on a 16:9 TV.
+export const PHONE_INNER_DEPTH = { 1: 0.08, 2: 0.12, 3: 0.2, 4: 0.26, 5: 0.33 }
+
+/**
+ * The analysed band at the screen edge as { x, y } fractions (depth of the
+ * left/right and top/bottom band), or null when the device does not say.
+ * A phone reports the levels (phoneareahori top/bottom, phoneareavert
+ * left/right; older apps only the shared caminnerpreset), the firmware the depths:
+ * caminnervert is the width of the left and right sectors, caminnerhori the
+ * height of the top and bottom ones (camprocessor.cpp).
+ */
+export function analysedArea(params, phoneDevice) {
+  if (!params) return null
+  if (phoneDevice) {
+    const shared = PHONE_INNER_DEPTH[String(params.caminnerpreset)]
+    const top = PHONE_INNER_DEPTH[String(params.phoneareahori)] || shared
+    const side = PHONE_INNER_DEPTH[String(params.phoneareavert)] || shared
+    return top && side ? { x: side, y: top } : null
+  }
+  const x = Number(params.caminnervert)
+  const y = Number(params.caminnerhori)
+  if (params.caminnervert == null || params.caminnerhori == null || !(x > 0) || !(y > 0)) return null
+  return { x: Math.min(x, 0.5), y: Math.min(y, 0.5) }
+}
 
 /** Value shown for a parameter (scaled values such as 0.15 -> 15). */
 export function toShown(def, raw) {

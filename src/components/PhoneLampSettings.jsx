@@ -50,13 +50,14 @@ function LampCard({ lamp, own, autoKey, zonable, dimmable, onSet, onBlink, blink
           max={100}
           format={(v) => `${v} %`}
           onSend={(v) => onSet({ brightness: brightnessValue(v) })}
+          def={100}
         />
       )}
       <details className="lampset-colours">
         <summary>{t('lampset.colours')}</summary>
         <p className="hint">{t('lampset.coloursHint')}</p>
         {['red', 'green', 'blue'].map((c) => (
-          <Slider key={c} label={t(`hue.cor.${c}`)} value={lamp[c]} min={1} max={200} format={(v) => `${v} %`} onSend={(v) => onSet({ [c]: v })} />
+          <Slider key={c} label={t(`hue.cor.${c}`)} value={lamp[c]} min={1} max={200} format={(v) => `${v} %`} def={100} onSend={(v) => onSet({ [c]: v })} />
         ))}
       </details>
     </div>
@@ -152,6 +153,7 @@ export default function PhoneLampSettings({ receiver }) {
               max={data.minBrightnessMax}
               format={(v) => `${v} %`}
               onSend={(v) => call((c) => c.setLampTiming(receiver.id, { minbrightness: v }))}
+              def={0}
             />
             <Slider
               label={t('lampset.delay')}
@@ -162,6 +164,7 @@ export default function PhoneLampSettings({ receiver }) {
               step={10}
               format={(v) => `${v} ms`}
               onSend={(v) => call((c) => c.setLampTiming(receiver.id, { delay: v }))}
+              def={0}
             />
             {data.smoothing !== null && (
               <>

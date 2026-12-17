@@ -12,7 +12,7 @@ import Slider from '../components/Slider.jsx'
 import TvGlow from '../components/TvGlow.jsx'
 import TvPicture from '../components/TvPicture.jsx'
 import {
-  BRIGHTNESS_PRESETS, COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PRESET_CUSTOM, readCorners, SCENES, SWATCHES, visibleParams,
+  analysedArea, BRIGHTNESS_PRESETS, CAM_INNER_PRESETS, COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PHONE_INNER_DEPTH, PRESET_CUSTOM, readCorners, SCENES, SWATCHES, visibleParams,
 } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import { useCamVideo } from '../state/useCamVideo.js'
@@ -156,9 +156,17 @@ export default function LightPage() {
       step={1}
       format={(v) => t('brightness.value', { value: v })}
       onSend={(pct) => api.setParam(brightnessDef, fromPercent(pct))}
+      def={toPercent(brightnessDef.def)}
       saveKey="brightness"
     />
   )
+
+  // The analysed picture edge of a phone: shared level and, when the app has them, one per side
+  const areaShared = String(value('caminnerpreset'))
+  const areaOptions = CAM_INNER_PRESETS.map((o) => ({ value: o, label: t(`caminnerpreset.${o}`), sub: t('phone.area.depth', { n: Math.round(PHONE_INNER_DEPTH[o] * 100) }) }))
+  const areaValues = caps.phone
+    ? { caminnerpreset: value('caminnerpreset'), phoneareahori: value('phoneareahori'), phoneareavert: value('phoneareavert') }
+    : params
 
   // A phone: brightness and smoothing together, like "Brightness and transitions" of its app
   const adjustCard = caps.phone && (
@@ -167,7 +175,39 @@ export default function LightPage() {
       {/* A phone that boosts above 100 % lists phonebrightness instead */}
       {has('brightness') && !has('phonebrightness') && brightnessSlider}
       <ListedParams page="light" section="phone" />
-      {caps.lamps && <p className="card-foot"><a className="btn" href="#/lamps">{t('lamps.link')}</a></p>}
+      {/* The analysed band at the screen edge, like the firmware's "used picture edge" (app 0.9 and later) */}
+      {has('caminnerpreset') && (
+        <>
+          {/* Shared level; 999 (custom) when the sides differ: then no chip is on */}
+          <Choice
+            label={t('param.caminnerpreset')}
+            value={areaShared === String(PRESET_CUSTOM) ? undefined : areaShared}
+            options={areaOptions}
+            onChange={(o) => api.setParam(paramDef('caminnerpreset'), o)}
+            saveKey="caminnerpreset"
+            hint={t('phone.area.hint')}
+          />
+          {areaShared === String(PRESET_CUSTOM) && <p className="hint" data-testid="area-custom">{t('phone.area.custom')}</p>}
+          {has('phoneareahori') && has('phoneareavert') && (
+            <details className="advanced" data-fold="area-sides">
+              <summary>{t('phone.area.separate')}</summary>
+              <div className="advanced-body">
+                <p className="hint">{t('phone.area.separateHint')}</p>
+                {['phoneareahori', 'phoneareavert'].map((k) => (
+                  <Choice
+                    key={k}
+                    label={t(`param.${k}`)}
+                    value={value(k)}
+                    options={areaOptions}
+                    onChange={(o) => api.setParam(paramDef(k), o)}
+                    saveKey={k}
+                  />
+                ))}
+              </div>
+            </details>
+          )}
+        </>
+      )}
     </section>
   )
 
@@ -248,6 +288,7 @@ export default function LightPage() {
                   step={1}
                   showNumber={advanced}
                   onSend={(v) => api.setParam(speedDef, v)}
+                  def={speedDef.def}
                   saveKey="ambientspeed"
                 />
               )}
@@ -260,6 +301,7 @@ export default function LightPage() {
                   step={1}
                   showNumber={advanced}
                   onSend={(v) => api.setParam(intensityDef, v)}
+                  def={intensityDef.def}
                   saveKey={intensityDef.key}
                 />
               )}
@@ -315,11 +357,14 @@ export default function LightPage() {
         scene={mode === MODE.AMBIENT && preset > 0 && sceneObj ? sceneObj.preview : null}
         caption={caption}
         note={note}
+        area={mode === MODE.CAMERA ? analysedArea(areaValues, caps.phone) : null}
       >
         {showVideo && video.picture && <TvPicture src={video.picture} corners={readCorners(params)} alt={t('cam.tvAlt')} />}
       </TvGlow>
 
       <ModeTiles />
+      {/* Where the light goes: next to the mode, not inside the brightness settings */}
+      {caps.phone && caps.lamps && <p className="lamps-link"><a className="btn" href="#/lamps" data-testid="lamps-link">{t('lamps.link')}</a></p>}
 
       {has('brightness') && !caps.phone && (
         <section className="card" aria-label={t('brightness.title')}>
@@ -344,6 +389,8 @@ export default function LightPage() {
               format={formatGain}
               hint={t('brightness.gainHint')}
               onSend={(v) => api.setParam(gainDef, v)}
+              def={gainDef.def}
+              boost={gainDef.boost}
               saveKey="colorvaluegain"
             />
           )}

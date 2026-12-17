@@ -287,8 +287,9 @@ input[type='range']:disabled { opacity: 0.5; }
 .tv-frame {
   position: relative; width: 100%; max-width: 280px; aspect-ratio: 16 / 9; margin: 22px auto 30px;
 }
+/* The bezel lies outside the frame, so the picture inside is exactly 16:9 */
 .tv-screen {
-  position: absolute; inset: 0; border-radius: 10px;
+  position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; border-radius: 10px;
   background: var(--tv-screen); border: 6px solid var(--tv-bezel);
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
 }
@@ -307,6 +308,12 @@ input[type='range']:disabled { opacity: 0.5; }
 .tv-glow-bottom { left: 4%; right: 4%; bottom: -14px; height: 26px; }
 .tv-glow-left { top: 6%; bottom: 6%; left: -14px; width: 26px; }
 .tv-glow-right { top: 6%; bottom: 6%; right: -14px; width: 26px; }
+/* Corners: the colours of both neighbouring sides, so the ring has no dark gaps */
+.tv-glow-corner { width: 44px; height: 44px; border-radius: 50%; }
+.tv-glow-tl { left: -18px; top: -18px; }
+.tv-glow-tr { right: -18px; top: -18px; }
+.tv-glow-br { right: -18px; bottom: -18px; }
+.tv-glow-bl { left: -18px; bottom: -18px; }
 .tv-frame.is-animated .tv-glow { animation: tv-breathe 6s ease-in-out infinite; }
 @keyframes tv-breathe { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
 .tv figcaption { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; }
@@ -600,6 +607,7 @@ input[type='range']:disabled { opacity: 0.5; }
 .chips-list .chip > span { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 8px 14px; border-radius: 12px; }
 .chip-sub { font-size: 0.8125rem; font-weight: 400; color: var(--text-2); }
 .chip.is-on .chip-sub { color: var(--on-accent); }
+.chips:not(.chips-list) .chip-sub { margin-left: 0.3em; }
 
 /* Two columns from 1100 px, and on any landscape screen from 600 px (a phone or tablet turned
    sideways, like wideScreen() of the app AmbiBack Cam). */
@@ -790,3 +798,47 @@ input[type='range']:disabled { opacity: 0.5; }
 .lamp-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .lamp-main .lamp-text { flex: none; align-self: stretch; }
 .lamp-web { display: inline-flex; align-items: center; min-height: 32px; font-size: 0.875rem; font-weight: 600; color: var(--accent); }
+
+/* Reset of one slider to its default: a small ↺ beside the value, 44 px to touch */
+.reset-btn { width: 44px; height: 44px; margin: -6px -10px -6px -4px; font-size: 1.25rem; line-height: 1; }
+.no-flexgap .field-head > .reset-btn { margin-left: 4px; }
+
+/* A slider that amplifies above a point (brightness of a phone, colour gain):
+   warn colour above it, error colour far above, a tick at the point. */
+.range-wrap { position: relative; }
+.range-wrap input[type='range'] { position: relative; display: block; }
+.range-steps .range-wrap { flex: 1 1 auto; min-width: 0; }
+input[type='range'].range-boost { --range-c: var(--accent); accent-color: var(--range-c); }
+input[type='range'].range-boost.is-boost { --range-c: var(--warn); }
+input[type='range'].range-boost.is-boost-strong { --range-c: var(--error); }
+input[type='range'].range-boost::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--range-c) var(--range-pct), var(--fill) var(--range-pct));
+}
+input[type='range'].range-boost::-moz-range-progress { background: var(--range-c); }
+input[type='range'].range-boost::-webkit-slider-thumb { border-color: var(--range-c); }
+input[type='range'].range-boost::-moz-range-thumb { border-color: var(--range-c); }
+.range-tick {
+  position: absolute; top: 50%; width: 2px; height: 16px; margin: -8px 0 0 -1px; border-radius: 1px;
+  /* where the thumb's centre is at that value (28 px thumb) */
+  left: calc(14px + (100% - 28px) * var(--tick-pct)); background: var(--text-2); pointer-events: none;
+}
+.field-value.is-boost, .boost-tag { color: var(--warn); font-weight: 600; }
+.field-value.is-boost-strong, .boost-tag.is-boost-strong { color: var(--error); }
+.boost-tag { font-size: 0.8125rem; }
+
+/* The analysed band at the screen edge on the TV (camera picture area): the
+   used band is tinted (the shadow of the inner box), the middle stays as it is */
+.tv-area { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 4px; overflow: hidden; pointer-events: none; }
+.tv-area-inner {
+  position: absolute; box-shadow: 0 0 0 999px rgb(120 160 255 / 0.6);
+  border: 2px solid rgb(120 160 255); transition: top 0.2s, right 0.2s, bottom 0.2s, left 0.2s, box-shadow 0.3s;
+}
+/* After a change of the level the band stands out for a moment */
+.tv-area.is-flash .tv-area-inner { box-shadow: 0 0 0 999px rgb(120 160 255 / 0.85); }
+@media (prefers-reduced-motion: reduce) {
+  .tv-area-inner { transition: none; }
+  .tv-area.is-flash .tv-area-inner { box-shadow: 0 0 0 999px rgb(120 160 255 / 0.6); }
+}
+
+/* The link to the lamps of a phone, under the mode tiles */
+.lamps-link { margin: -4px 0 16px; }

@@ -154,9 +154,9 @@ function LightSheet({ light, room, s, onPatch, onBlink, blinkState, onClose }) {
         )}
         {s.enabled && advanced && (
           <>
-            <Slider label={t('hue.brightness')} value={s.colbrightness} min={0} max={255} showNumber onSend={(v) => onPatch({ colbrightness: v }, 'sethuelightcolbrightness', v)} />
+            <Slider label={t('hue.brightness')} value={s.colbrightness} min={0} max={255} showNumber def={255} onSend={(v) => onPatch({ colbrightness: v }, 'sethuelightcolbrightness', v)} />
             {[['colcorred', 'red'], ['colcorgreen', 'green'], ['colcorblue', 'blue']].map(([k, c]) => (
-              <Slider key={k} label={t(`hue.cor.${c}`)} value={s[k]} min={1} max={200} showNumber onSend={(v) => onPatch({ [k]: v }, `sethuelight${k}`, v)} />
+              <Slider key={k} label={t(`hue.cor.${c}`)} value={s[k]} min={1} max={200} showNumber def={100} onSend={(v) => onPatch({ [k]: v }, `sethuelight${k}`, v)} />
             ))}
           </>
         )}

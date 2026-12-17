@@ -49,12 +49,15 @@ const PHONE_PARAMS = {
   phonesaturation: '100', phonewarmth: '0', phoneblacklevel: '0', phoneautoblack: '0', phonestartonopen: '0',
   phonewidelens: '0', phonezoom: '10', phonezoommin: '10', phonezoommax: '80',
   phonebrightness: '100', phonebrightnessmin: '10', phonebrightnessmax: '400',
+  // Analysed band at the screen edge, levels 1..5 like the firmware (app 0.9 and later)
+  caminnerpreset: '3', phoneareahori: '3', phoneareavert: '3',
   phonelicense: '1', phonesetkey: '1',
 }
 const PHONE_RANGES = {
   brightness: [0, 255], camdetaillevel: [3, 15], camautoonoff: [0, 1], phonesmoothing: [0, 100], phonelockexposure: [0, 1],
   phoneoffthreshold: [5, 80], phonefrontcamera: [0, 1], phoneautocorners: [0, 1], phoneautostart: [0, 1],
   phonesaturation: [0, 200], phonewarmth: [-50, 50], phoneblacklevel: [0, 128], phoneautoblack: [0, 1], phonestartonopen: [0, 1], phonewidelens: [0, 1],
+  caminnerpreset: [1, 5], phoneareahori: [1, 5], phoneareavert: [1, 5],
 }
 // Paths a phone with a device key answers only with the key.
 const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver', '/getlamps', '/setlamp', '/setlamps', '/blinklamp', '/blackmeasure', '/gethuelights', '/sethuelights', '/getlicense', '/setlicensekey', '/setdevicekey'])
@@ -175,7 +178,18 @@ function createPhone(profile, P) {
     switch (u.pathname) {
       case '/getstatusasjson': return { json: status() }
       case '/discover': return { json: [] }
-      case '/setpreset': return { text: '/setpreset: OK' } // accepted and ignored
+      case '/setpreset': {
+        // The levels the phone has, like the firmware; other presets are accepted and ignored
+        const key = (q('param') || '').replace(/^set/, '')
+        if (key !== 'caminnerpreset' || !(key in P)) return { text: '/setpreset: OK' }
+        const n = Number(q('value'))
+        const r = PHONE_RANGES[key]
+        if (!Number.isInteger(n) || n < r[0] || n > r[1]) return { text: `console.log("ERROR, invalid value for set${key}");` }
+        P[key] = String(n)
+        // The shared level sets both sides
+        if ('phoneareahori' in P) P.phoneareahori = P.phoneareavert = String(n)
+        return { text: `// Changed ${key} to ${n}` }
+      }
       case '/setcolormode': {
         const m = q('mode')
         if (m !== '0' && m !== '3') return { text: '/setcolormode: ERROR, invalid MODE.' }
@@ -194,6 +208,10 @@ function createPhone(profile, P) {
         const n = Number(v)
         if (v === null || v === '' || !Number.isInteger(n) || n < r[0] || n > r[1]) return { text: '/setparam: ERROR, invalid value' }
         P[key] = String(n)
+        // A side of the picture edge: the shared level when both are equal, else custom (999)
+        if ((key === 'phoneareahori' || key === 'phoneareavert') && 'caminnerpreset' in P) {
+          P.caminnerpreset = P.phoneareahori === P.phoneareavert ? P.phoneareahori : '999'
+        }
         // Like the app: brightness (0..255) is phonebrightness up to 100 %
         if (key === 'phonebrightness' && 'brightness' in P) P.brightness = String(Math.round(Math.min(n, 100) * 255 / 100))
         if (key === 'brightness' && 'phonebrightness' in P) P.phonebrightness = String(Math.max(10, Math.round(n * 100 / 255)))

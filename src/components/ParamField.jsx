@@ -110,6 +110,8 @@ export default function ParamField({ def: listed, hint, label: labelIn, stepButt
         hint={hint}
         saveKey={def.key}
         stepButtons={stepButtons}
+        def={def.def}
+        boost={def.boost}
         onSend={(n) => send(clampParam(def, n))}
       />
     </div>
