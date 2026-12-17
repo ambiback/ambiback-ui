@@ -352,6 +352,10 @@ test('a phone 0.2 gets colours, black level, film search and its own Hue area', 
   await colours.getByRole('button', { name: 'Schwarzwert jetzt messen' }).click()
   await expect(colours.getByText('Gemessen: Schwarzwert 14.')).toBeVisible()
   await expect.poll(async () => (await params(page)).phoneblacklevel).toBe('14')
+  // A picture that stays too bright: the level it gave, the stored one stays
+  await colours.getByRole('button', { name: 'Schwarzwert jetzt messen' }).click()
+  await expect(colours.getByText('es ergab den Schwarzwert 97 (höchstens 128)')).toBeVisible()
+  expect((await params(page)).phoneblacklevel).toBe('14')
 
   // Camera: the question before the search; "off" explains instead of searching
   await page.goto(URL(8097, 'camera'))

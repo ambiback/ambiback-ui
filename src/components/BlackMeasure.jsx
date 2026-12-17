@@ -4,11 +4,15 @@ import { useDevice, usePrefs } from '../state/context.js'
 // /blackmeasure states of the phone app
 const BLACK = { IDLE: 0, RUNNING: 1, DONE: 2, TOO_BRIGHT: 3, NO_CORNERS: 4 }
 const POLL_MS = 1000
-const LIMIT_MS = 30000
+// The phone waits up to a minute for a dark picture, then measures ten seconds
+const LIMIT_MS = 80000
 
 /**
- * Phone: "Measure the black level now" from a black picture on the TV. Hidden
- * when the phone's app has no /blackmeasure (404).
+ * Phone: "Measure the black level now" from a black picture on the TV. The
+ * phone holds the exposure from the tap (best during a bright film scene) and
+ * keeps its lamps dark while it waits for the black picture; a picture that
+ * stays too bright answers state 3 with the level it gave. Hidden when the
+ * phone's app has no /blackmeasure (404).
  */
 export default function BlackMeasure() {
   const { api, refresh } = useDevice()
@@ -74,7 +78,7 @@ export default function BlackMeasure() {
       <div role="status" aria-live="polite">
         {busy && <p className="hint">{t('black.runningHint')}</p>}
         {run && run.state === BLACK.DONE && <p className="note-ok">{t('black.done', { n: run.level })}</p>}
-        {run && run.state === BLACK.TOO_BRIGHT && <p className="note-error">{t('black.bright')}</p>}
+        {run && run.state === BLACK.TOO_BRIGHT && <p className="note-error">{t('black.bright', { n: run.level })}</p>}
         {run && run.state === BLACK.NO_CORNERS && <p className="note-error">{t('black.corners')}</p>}
         {run && run.state === -1 && <p className="note-error">{t('black.failed', { message: run.message })}</p>}
       </div>
