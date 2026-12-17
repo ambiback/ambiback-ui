@@ -1,0 +1,23 @@
+src/pages/LivePage.jsx
+  s_44fa3ee64388b6::t_58bc8e0b6e8f26 228-229
+src/lib/live.js
+  s_44fa3ee64388b6::t_58bc8e0b6e8f26 136,141
+src/lib/live.test.js
+  s_44fa3ee64388b6::t_4bf23e542e3f49 214,216
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ecf7f796942422475f36f36ba45efaa0de5d165",
+  "prompts": {},
+  "sessions": {
+    "s_44fa3ee64388b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6d7eda0-26bb-48ad-b045-d0c1ab916ce0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
