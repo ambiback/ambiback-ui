@@ -60,7 +60,7 @@ const PHONE_RANGES = {
   caminnerpreset: [1, 5], phoneareahori: [1, 5], phoneareavert: [1, 5],
 }
 // Paths a phone with a device key answers only with the key.
-const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver', '/getlamps', '/setlamp', '/setlamps', '/blinklamp', '/blackmeasure', '/gethuelights', '/sethuelights', '/getlicense', '/setlicensekey', '/setdevicekey'])
+const PHONE_KEYED = new Set(['/getlivehistory', '/getsectorcolors', '/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver', '/getlamps', '/setlamp', '/setlamps', '/blinklamp', '/blackmeasure', '/gethuelights', '/sethuelights', '/getlicense', '/setlicensekey', '/setdevicekey'])
 // Firmware paths the phone does not have.
 const PHONE_MISSING = /^\/(reboot|startwps|getfirmwareindex|autoupdate|updatestatus|getscannetworksasjson|refresh_|dreamscreenaddtonetwork|controllersettings_hue|setcolor$|firmware\/)/
 const PHONE_FOUND = [
@@ -166,8 +166,44 @@ function createPhone(profile, P) {
       license: lic.license, sessionleft: String(Math.max(0, 1800 - Math.round((Date.now() - started) / 1000) % 1800)), sessionpaused: '0',
       receivers: String(receivers.length), receiverson: String(receivers.filter((r) => r.enabled === '1').length),
     }
+    // Live state of app 0.9: what its Live page shows
+    const live = sample(0)
+    Object.assign(s, {
+      phonestate: off ? 'off' : 'on', phonefps: off ? '0.0' : live.fps.toFixed(1), phoneframe: '320x240', phonetvlevel: String(live.tv),
+      phonecpu: String(live.cpu), phonecores: '8', phonepackets: String(off ? 0 : Math.round((Date.now() - started) / 1000 * 25)),
+      phonesectors: String(4 * Number(P.camdetaillevel || 9)), phonecorners: 'ok', phoneblack: P.phoneblacklevel || '0', batterytemp: live.temp.toFixed(1),
+    })
     s.finished = '0'
     return s
+  }
+  // One second of live values, `ago` seconds back
+  const sample = (ago) => {
+    const at = Date.now() / 1000 - ago
+    const w = (period, amp) => Math.sin((at / period) * Math.PI * 2) * amp
+    return {
+      fps: Math.round((29.3 + w(30, 0.6)) * 10) / 10, tv: Math.round(170 + w(45, 45)), cpu: Math.round(14 + w(25, 4)),
+      pps: Math.round((25 + w(20, 0.8)) * 10) / 10, temp: Math.round((31 + w(90, 2)) * 10) / 10,
+      // The colour of the whole picture: a film slowly going from blue to warm
+      color: [Math.round(90 + w(60, 70)), Math.round(110 + w(80, 40)), Math.round(150 - w(60, 80))].map((v) => v.toString(16).padStart(2, '0')).join(''),
+    }
+  }
+  const history = () => {
+    const samples = []
+    if (P.ledmode === '0') return { interval: 1, now: 0, samples: [] }
+    for (let t = -299; t <= 0; t++) samples.push({ t, ...sample(-t) })
+    return { interval: 1, now: Date.now(), samples }
+  }
+  const sectorColors = () => {
+    if (P.ledmode === '0') return { colors: [], layout: { top: 0, right: 0, bottom: 0, left: 0, corners: 0 } }
+    const n = Number(P.camdetaillevel || 9)
+    const turn = Date.now() / 1000 / 20
+    const colors = []
+    for (let i = 0; i < 4 * n; i++) {
+      const h = ((i / (4 * n) + turn) % 1) * 360
+      const f = (k) => { const x = (k + h / 60) % 6; return Math.round(255 * (1 - 0.75 * Math.max(0, Math.min(x, 4 - x, 1)))) }
+      colors.push([f(5), f(3), f(1)].map((v) => v.toString(16).padStart(2, '0')).join(''))
+    }
+    return { colors, layout: { top: n, right: n, bottom: n, left: n, corners: 0 } }
   }
   return (u) => {
     const q = (k) => u.searchParams.get(k)
@@ -177,6 +213,8 @@ function createPhone(profile, P) {
     if (PHONE_MISSING.test(u.pathname)) return { status: 404 }
     switch (u.pathname) {
       case '/getstatusasjson': return { json: status() }
+      case '/getlivehistory': return { json: history() }
+      case '/getsectorcolors': return { json: sectorColors() }
       case '/discover': return { json: [] }
       case '/setpreset': {
         // The levels the phone has, like the firmware; other presets are accepted and ignored

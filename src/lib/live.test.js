@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addSample, dropShare, duration, liveInterval, smoothed, fmt, headline, METRICS, niceMax, num, phoneFacts, series, stats, yRange } from './live.js'
+import { addSample, averageColor, colorStrip, dropShare, duration, historySamples, isLivePhone, liveInterval, smoothed, fmt, headline, METRICS, niceMax, num, phoneFacts, phoneRows, sectorSides, series, stats, withRate, yRange } from './live.js'
 import de from '../i18n/de.js'
 import en from '../i18n/en.js'
 
@@ -148,6 +148,85 @@ describe('live status of a phone', () => {
       for (const [label, text] of phoneFacts(s)) keys.push(label, text)
     }
     for (const k of keys) {
+      expect(de[k], k).toBeTruthy()
+      expect(en[k], k).toBeTruthy()
+    }
+  })
+})
+
+// A phone of app 0.9 adds its live state, history and sector colours.
+describe('live status of a phone (app 0.9)', () => {
+  const LIVE = {
+    modestatus: 'Cam', camfps: '29', wifirssi: '-40', battery: '80', batterytemp: '28.0', tvon: '1', cooling: '0', receiverson: '3',
+    phonestate: 'on', phonefps: '29.4', phoneframe: '320x240', phonetvlevel: '217', phonecpu: '14', phonecores: '4',
+    phonepackets: '1200', phonesectors: '36', phonecorners: 'ok', phoneblack: '12',
+  }
+  const t = (k, vars) => Object.entries(vars || {}).reduce((s, [a, b]) => s.replace(`{${a}}`, b), de[k] ?? k)
+
+  it('shows its own metrics and hides the firmware ones', () => {
+    expect(isLivePhone(LIVE)).toBe(true)
+    expect(isLivePhone({ camfps: '1' })).toBe(false)
+    expect(shown(LIVE, PHONE_CAPS)).toEqual(['phonefps', 'phonetvlevel', 'phonecpu', 'phonepps', 'battery', 'batterytemp'])
+    // An older phone keeps what it had
+    expect(shown({ camfps: '29', wifirssi: '-40', battery: '80', batterytemp: '28' }, PHONE_CAPS)).toEqual(['camfps', 'wifirssi', 'battery', 'batterytemp'])
+  })
+
+  it('maps the history to samples before the first poll, leaving out unknown fields', () => {
+    const h = { interval: 1, now: 5000, samples: [{ t: -2, fps: 29.4, tv: 217, cpu: 14, pps: 25.1, temp: 28 }, { t: -1, fps: 30 }, { t: 0, tv: 100, x: 1 }] }
+    const out = historySamples(h, 100000)
+    expect(out.map((x) => x.t)).toEqual([98000, 99000, 100000])
+    expect(out[0].s).toEqual({ phonefps: '29.4', phonetvlevel: '217', phonecpu: '14', phonepps: '25.1', batterytemp: '28' })
+    expect(out[1].s).toEqual({ phonefps: '30' })
+    expect(out[2].s).toEqual({ phonetvlevel: '100' })
+    expect(historySamples({ samples: [{ t: 0, color: 'A0B0C0' }, { t: 0, color: 'bad' }] }, 0).map((x) => x.s)).toEqual([{ phonecolor: '#a0b0c0' }, {}])
+    expect(historySamples({ interval: 1, now: 0, samples: [] }, 1)).toEqual([])
+    expect(historySamples(null, 1)).toEqual([])
+    expect(historySamples({ samples: 'x' }, 1)).toEqual([])
+  })
+
+  it('works out packets per second from two polls', () => {
+    const list = [{ t: 0, s: { phonepackets: '100' } }, { t: 1000, s: { phonepps: '9' }, history: true }]
+    expect(withRate(list, 2000, { phonepackets: '150' }).phonepps).toBe('25')
+    expect(withRate([], 2000, { phonepackets: '150' }).phonepps).toBeUndefined()
+    expect(withRate([{ t: 1000, s: { phonepps: '24.5' }, history: true }], 2000, { phonepackets: '150' }).phonepps).toBe('24.5')
+    // A restart of the counter gives no rate
+    expect(withRate(list, 2000, { phonepackets: '10' }).phonepps).toBeUndefined()
+    expect(withRate(list, 2000, null)).toBeNull()
+  })
+
+  it('splits the sector colours by side in the firmware order', () => {
+    const d = { colors: ['ff0000', '00ff00', '0000ff', '111111', '222222', '333333', '444444', '555555'], layout: { top: 2, right: 2, bottom: 2, left: 2, corners: 0 } }
+    expect(sectorSides(d)).toEqual({ top: ['#ff0000', '#00ff00'], right: ['#0000ff', '#111111'], bottom: ['#222222', '#333333'], left: ['#444444', '#555555'] })
+    expect(sectorSides({ colors: [], layout: { top: 2 } })).toBeNull()
+    expect(sectorSides(null)).toBeNull()
+    expect(averageColor({ top: ['#ff0000'], right: ['#0000ff'], bottom: [], left: [] })).toBe('#800080')
+    expect(averageColor(null)).toBeNull()
+  })
+
+  it('lays out the colour strip over the span, each colour until the next sample', () => {
+    const list = [{ t: 0, s: { phonecolor: '#111111' } }, { t: 50000, s: {} }, { t: 60000, s: {}, color: '#222222' }]
+    const out = colorStrip(list, 100000, 100000, (x) => x.s.phonecolor || x.color || null, 5000)
+    expect(out).toEqual([{ x: 0, w: 5, color: '#111111' }, { x: 60, w: 5, color: '#222222' }])
+    expect(colorStrip(list, 100000, 30000, (x) => x.s.phonecolor || null, 5000)).toEqual([])
+  })
+
+  it('has the rows of the app, the load per app with its cores', () => {
+    const rows = Object.fromEntries(phoneRows(LIVE, t).map(([k, v]) => [k, v]))
+    expect(rows).toMatchObject({
+      'live.r.state': 'Läuft', 'live.r.fps': '29.4', 'live.r.frame': '320 × 240', 'live.r.tvlevel': '217 von 255', 'live.r.tv': 'an',
+      'live.r.temp': '28 °C', 'live.r.cpu': '14 % (4 Kerne)', 'live.r.lamps': '3', 'live.r.packets': '1200', 'live.r.sectors': '36',
+      'live.r.corners': 'In Ordnung', 'live.r.black': '12',
+    })
+    expect(phoneRows({ phonestate: 'on' }, t).map(([k]) => k)).toEqual(['live.r.state'])
+    expect(phoneRows({ camfps: '1' }, t)).toEqual([])
+  })
+
+  it('says what the phone is doing', () => {
+    expect(headline(LIVE, PHONE_CAPS)).toMatchObject({ key: 'live.head.camera', vars: { fps: '29' } })
+    for (const [st, key] of [['stalled', 'live.head.stalled'], ['cooling', 'live.head.cooling'], ['standby', 'live.head.standby'], ['off', 'live.head.phoneOff']]) {
+      expect(headline({ ...LIVE, phonestate: st }, PHONE_CAPS).key).toBe(key)
+    }
+    for (const k of ['live.head.stalled', 'live.head.standby', 'live.r.cpuNote', 'live.ring', 'live.m.phonecpu']) {
       expect(de[k], k).toBeTruthy()
       expect(en[k], k).toBeTruthy()
     }

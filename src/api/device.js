@@ -202,6 +202,16 @@ export function createDeviceClient({
   }
 
   const enc = encodeURIComponent
+  /** JSON of a path that older devices do not have: null on 404. */
+  const optionalJson = (path) =>
+    schedule(async () => {
+      try {
+        return await rawRequest(path, 'json')
+      } catch (err) {
+        if (err.kind === 'http' && /404/.test(err.message)) return null
+        throw err
+      }
+    })
 
   return {
     baseUrl,
@@ -272,6 +282,10 @@ export function createDeviceClient({
     setDeviceKey: (key) => request(`/setdevicekey?newkey=${enc(key)}`, 'jsonOrError'),
     /** { receivers: [...], search: { state, found }, add: { state, message } }; the calls below answer the same. */
     getReceivers: () => request('/getreceivers', 'jsonOrError'),
+    /** The last minutes of a phone's live values (app 0.9), or null when the phone has none. */
+    getLiveHistory: () => optionalJson('/getlivehistory'),
+    /** The colour of every sector of a phone's picture (app 0.9), or null when the phone has none. */
+    getSectorColors: () => optionalJson('/getsectorcolors'),
     setReceiver: (id, enabled) => request(`/setreceiver?id=${enc(id)}&enabled=${enabled ? 1 : 0}`, 'jsonOrError'),
     deleteReceiver: (id) => request(`/deletereceiver?id=${enc(id)}`, 'jsonOrError'),
     searchReceivers: () => request('/searchreceivers', 'jsonOrError'),
