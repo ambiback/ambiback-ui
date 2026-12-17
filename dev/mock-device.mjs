@@ -53,7 +53,7 @@ const PHONE_PARAMS = {
 const PHONE_RANGES = {
   brightness: [0, 255], camdetaillevel: [3, 15], camautoonoff: [0, 1], phonesmoothing: [0, 100], phonelockexposure: [0, 1],
   phoneoffthreshold: [5, 80], phonefrontcamera: [0, 1], phoneautocorners: [0, 1], phoneautostart: [0, 1],
-  phonesaturation: [0, 200], phonewarmth: [-50, 50], phoneblacklevel: [0, 64], phoneautoblack: [0, 1], phonestartonopen: [0, 1], phonewidelens: [0, 1],
+  phonesaturation: [0, 200], phonewarmth: [-50, 50], phoneblacklevel: [0, 128], phoneautoblack: [0, 1], phonestartonopen: [0, 1], phonewidelens: [0, 1],
 }
 // Paths a phone with a device key answers only with the key.
 const PHONE_KEYED = new Set(['/setcolormode', '/setparam', '/setpreset', '/setcamerapoint', '/cam.jpg', '/cam.mjpeg', '/camdetect', '/discover', '/getreceivers', '/setreceiver', '/deletereceiver', '/searchreceivers', '/addreceiver', '/getlamps', '/setlamp', '/setlamps', '/blinklamp', '/blackmeasure', '/gethuelights', '/sethuelights', '/getlicense', '/setlicensekey', '/setdevicekey'])
@@ -218,14 +218,19 @@ function createPhone(profile, P) {
         return { json: { success: '1', claimed: P.claimed, message: 'Device key set' } }
       }
       case '/blackmeasure':
-        // Two answers "running", then the black level of a black picture
-        if (q('start') !== null) black = { state: 1, polls: 0 }
+        // Two answers "running", then the black level of a black picture; every
+        // second measurement stays too bright and answers the level it gave
+        if (q('start') !== null) black = { state: 1, polls: 0, runs: (black.runs || 0) + 1 }
         else if (black.state === 1 && ++black.polls >= 2) {
-          black = { state: 2, polls: 0 }
+          if (black.runs % 2 === 0) {
+            black = { ...black, state: 3, polls: 0 }
+            return { json: { state: 3, level: 97 } }
+          }
+          black = { ...black, state: 2, polls: 0 }
           P.phoneblacklevel = '14'
           P.phoneautoblack = '0'
         }
-        return { json: { state: black.state, level: Number(P.phoneblacklevel) } }
+        return { json: { state: black.state, level: black.state === 3 ? 97 : Number(P.phoneblacklevel) } }
       case '/gethuelights':
       case '/sethuelights': {
         if (q('bridge') !== HUE_BRIDGE) return { text: `${u.pathname}: ERROR, bridge not paired` }
