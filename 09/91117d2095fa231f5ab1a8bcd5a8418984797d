@@ -1,0 +1,39 @@
+e2e/phone.spec.js
+  s_44fa3ee64388b6::t_1070604e1529f6 215-216,218,221,225
+src/components/TvGlow.jsx
+  s_039231c72aaed2::t_d6b28ac8069168 16
+src/i18n/de.js
+  s_44fa3ee64388b6::t_fc3bbdaf9eef0f 923
+src/i18n/en.js
+  s_44fa3ee64388b6::t_06bf617f914ecb 923
+src/params/schema.js
+  s_44fa3ee64388b6::t_c7be5a4c95bdec 399-403,416
+src/params/schema.test.js
+  s_44fa3ee64388b6::t_db02a9eba5cd44 6,287-291
+src/styles.css
+  s_44fa3ee64388b6::t_67e9b9d9b6de51 822-824,826-827
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0991117d2095fa231f5ab1a8bcd5a8418984797d",
+  "prompts": {},
+  "sessions": {
+    "s_039231c72aaed2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15d126e1-583b-45a4-aa33-f08a7391081a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    },
+    "s_44fa3ee64388b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6d7eda0-26bb-48ad-b045-d0c1ab916ce0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
