@@ -1,0 +1,41 @@
+src/components/SectorRing.jsx
+  s_44fa3ee64388b6::t_1afe18568e3dd6 1-39
+dev/mock-device.mjs
+  s_44fa3ee64388b6::t_5b9b13572b6dc0 63,169-175,179-207,216-217
+e2e/phone.spec.js
+  s_44fa3ee64388b6::t_acde5227bdbb20 139-196
+src/api/device.js
+  s_44fa3ee64388b6::t_ba00eed5abb022 205-214,285-288
+src/i18n/de.js
+  s_44fa3ee64388b6::t_520283a3104b90 781,931-974
+src/i18n/en.js
+  s_44fa3ee64388b6::t_228b65e610b6c0 781,931-974
+src/lib/live.js
+  s_44fa3ee64388b6::t_4bfefd1812bee2 25-27,30,36-39,45-156,224-232,292
+src/lib/live.test.js
+  s_44fa3ee64388b6::t_3d5c6acd333666 2,156-234
+src/pages/LivePage.jsx
+  s_44fa3ee64388b6::t_93ee78d3fd1812 1,3,8,48,84,93-95,97-100,143-144,170,177-254
+src/state/useLiveStatus.js
+  s_44fa3ee64388b6::t_77b15f32f326ee 2,8-9,14-16,18,35-47,56-58,67
+src/styles.css
+  s_44fa3ee64388b6::t_def1d3f5b0fe6f 845-858
+test/mock-device.test.js
+  s_44fa3ee64388b6::t_2369cd6d8cad8a 116-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f2176764b83382dba948385d9e58c77734dd2204",
+  "prompts": {},
+  "sessions": {
+    "s_44fa3ee64388b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6d7eda0-26bb-48ad-b045-d0c1ab916ce0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
