@@ -215,6 +215,10 @@ export const PARAMS = [
   // Brightness in percent; above 100 the phone boosts the colours (app 0.8 and later; older
   // phones only have brightness, 0..255).
   { key: 'phonebrightness', write: 'setphonebrightness', type: 'range', min: 10, max: 400, minKey: 'phonebrightnessmin', maxKey: 'phonebrightnessmax', step: 1, page: 'light', section: 'phone', level: 'easy', when: phone, def: 100, format: (v) => `${v} %`, boost: { from: 100, strong: 300 } },
+  // Picture edge per side (app 0.9): top/bottom and left/right levels 1..5 like caminnerpreset,
+  // which then reads 999 when they differ. Shown under the shared choice on the Light page.
+  { key: 'phoneareahori', write: 'setphoneareahori', type: 'select', options: [1, 2, 3, 4, 5], page: 'light', section: 'phonearea', level: 'easy', when: phone, def: 3 },
+  { key: 'phoneareavert', write: 'setphoneareavert', type: 'select', options: [1, 2, 3, 4, 5], page: 'light', section: 'phonearea', level: 'easy', when: phone, def: 3 },
   { key: 'phonesmoothing', write: 'setphonesmoothing', type: 'range', min: 0, max: 100, step: 1, page: 'light', section: 'phone', level: 'easy', when: phone, def: 30 },
   { key: 'phoneoffthreshold', write: 'setphoneoffthreshold', type: 'range', min: 5, max: 80, step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 34 },
   { key: 'phonelockexposure', write: 'setphonelockexposure', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 1 },
@@ -405,15 +409,18 @@ const PHONE_ASPECT = 9 / 16
 /**
  * The analysed band at the screen edge as { x, y } fractions (depth of the
  * left/right and top/bottom band), or null when the device does not say.
- * A phone reports the level (caminnerpreset), the firmware the depths:
+ * A phone reports the levels (phoneareahori top/bottom, phoneareavert
+ * left/right; older apps only the shared caminnerpreset), the firmware the depths:
  * caminnervert is the width of the left and right sectors, caminnerhori the
  * height of the top and bottom ones (camprocessor.cpp).
  */
 export function analysedArea(params, phoneDevice) {
   if (!params) return null
   if (phoneDevice) {
-    const d = PHONE_INNER_DEPTH[String(params.caminnerpreset)]
-    return d ? { x: d * PHONE_ASPECT, y: d } : null
+    const shared = PHONE_INNER_DEPTH[String(params.caminnerpreset)]
+    const top = PHONE_INNER_DEPTH[String(params.phoneareahori)] || shared
+    const side = PHONE_INNER_DEPTH[String(params.phoneareavert)] || shared
+    return top && side ? { x: side * PHONE_ASPECT, y: top } : null
   }
   const x = Number(params.caminnervert)
   const y = Number(params.caminnerhori)

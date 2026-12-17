@@ -922,5 +922,10 @@ export default {
   'slider.boosted': 'verstärkt',
   'phone.area.hint': 'Wie tief vom Bildrand nach innen die Farben gemessen werden. Schmal folgt dem Rand genauer, breit wirkt ruhiger. Im Fernseher oben ist der genutzte Rand blau markiert; die Prozente sind sein Anteil an der Bildhöhe, links und rechts ist er gleich dick.',
   'phone.area.depth': '{n} %',
+  'phone.area.custom': 'Eigene Werte: oben/unten und links/rechts sind verschieden eingestellt.',
+  'phone.area.separate': 'Getrennt einstellen',
+  'phone.area.separateHint': 'Bei 4:3-Bildern mit schwarzen Balken links und rechts hilft ein breiterer Rand an den Seiten.',
+  'param.phoneareahori': 'Oben und unten',
+  'param.phoneareavert': 'Links und rechts',
   'tv.area': 'Genutzter Bildrand',
 }

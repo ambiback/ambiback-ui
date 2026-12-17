@@ -15,6 +15,7 @@ const SECTION_LABEL = {
   general: 'section.general',
   hue: 'hue.title',
   phone: 'section.phone',
+  phonearea: 'param.caminnerpreset',
 }
 
 const EXTRAS = [

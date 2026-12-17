@@ -922,5 +922,10 @@ export default {
   'slider.boosted': 'boosted',
   'phone.area.hint': 'How far from the picture edge inwards the colours are measured. Narrow follows the edge more closely, wide looks calmer. On the TV above the used edge is tinted blue; the percentages are its share of the picture height, left and right it is just as thick.',
   'phone.area.depth': '{n} %',
+  'phone.area.custom': 'Custom: top/bottom and left/right are set differently.',
+  'phone.area.separate': 'Set separately',
+  'phone.area.separateHint': 'For 4:3 pictures with black bars left and right a wider edge at the sides helps.',
+  'param.phoneareahori': 'Top and bottom',
+  'param.phoneareavert': 'Left and right',
   'tv.area': 'Used picture edge',
 }

@@ -5,7 +5,7 @@ import ModeTiles from '../components/ModeTiles.jsx'
 import ParamField from '../components/ParamField.jsx'
 import PhoneColors from '../components/PhoneColors.jsx'
 import PhoneLicense from '../components/PhoneLicense.jsx'
-import { ListedParams, PresetChoice } from '../components/ParamControls.jsx'
+import { ListedParams } from '../components/ParamControls.jsx'
 import ResetButton from '../components/ResetButton.jsx'
 import SaveNote from '../components/SaveNote.jsx'
 import Slider from '../components/Slider.jsx'
@@ -161,6 +161,13 @@ export default function LightPage() {
     />
   )
 
+  // The analysed picture edge of a phone: shared level and, when the app has them, one per side
+  const areaShared = String(value('caminnerpreset'))
+  const areaOptions = CAM_INNER_PRESETS.map((o) => ({ value: o, label: t(`caminnerpreset.${o}`), sub: t('phone.area.depth', { n: Math.round(PHONE_INNER_DEPTH[o] * 100) }) }))
+  const areaValues = caps.phone
+    ? { caminnerpreset: value('caminnerpreset'), phoneareahori: value('phoneareahori'), phoneareavert: value('phoneareavert') }
+    : params
+
   // A phone: brightness and smoothing together, like "Brightness and transitions" of its app
   const adjustCard = caps.phone && (
     <section className="card" aria-labelledby="phone-adjust-h" data-card="adjust">
@@ -170,13 +177,36 @@ export default function LightPage() {
       <ListedParams page="light" section="phone" />
       {/* The analysed band at the screen edge, like the firmware's "used picture edge" (app 0.9 and later) */}
       {has('caminnerpreset') && (
-        <PresetChoice
-          k="caminnerpreset"
-          presets={CAM_INNER_PRESETS}
-          labelKey="param.caminnerpreset"
-          hintKey="phone.area.hint"
-          subFor={(o) => (PHONE_INNER_DEPTH[o] ? t('phone.area.depth', { n: Math.round(PHONE_INNER_DEPTH[o] * 100) }) : undefined)}
-        />
+        <>
+          {/* Shared level; 999 (custom) when the sides differ: then no chip is on */}
+          <Choice
+            label={t('param.caminnerpreset')}
+            value={areaShared === String(PRESET_CUSTOM) ? undefined : areaShared}
+            options={areaOptions}
+            onChange={(o) => api.setParam(paramDef('caminnerpreset'), o)}
+            saveKey="caminnerpreset"
+            hint={t('phone.area.hint')}
+          />
+          {areaShared === String(PRESET_CUSTOM) && <p className="hint" data-testid="area-custom">{t('phone.area.custom')}</p>}
+          {has('phoneareahori') && has('phoneareavert') && (
+            <details className="advanced" data-fold="area-sides">
+              <summary>{t('phone.area.separate')}</summary>
+              <div className="advanced-body">
+                <p className="hint">{t('phone.area.separateHint')}</p>
+                {['phoneareahori', 'phoneareavert'].map((k) => (
+                  <Choice
+                    key={k}
+                    label={t(`param.${k}`)}
+                    value={value(k)}
+                    options={areaOptions}
+                    onChange={(o) => api.setParam(paramDef(k), o)}
+                    saveKey={k}
+                  />
+                ))}
+              </div>
+            </details>
+          )}
+        </>
       )}
       {caps.lamps && <p className="card-foot"><a className="btn" href="#/lamps">{t('lamps.link')}</a></p>}
     </section>
@@ -328,7 +358,7 @@ export default function LightPage() {
         scene={mode === MODE.AMBIENT && preset > 0 && sceneObj ? sceneObj.preview : null}
         caption={caption}
         note={note}
-        area={mode === MODE.CAMERA ? analysedArea(params, caps.phone) : null}
+        area={mode === MODE.CAMERA ? analysedArea(areaValues, caps.phone) : null}
       >
         {showVideo && video.picture && <TvPicture src={video.picture} corners={readCorners(params)} alt={t('cam.tvAlt')} />}
       </TvGlow>

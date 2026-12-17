@@ -225,6 +225,31 @@ test('a phone that reports it chooses the analysed picture edge, the TV shows it
   await expect(area).toHaveAttribute('data-depth', '7,12')
   await group.locator('label', { hasText: /^Normal/ }).click()
   await expect.poll(async () => (await params(page)).caminnerpreset).toBe('3')
+
+  // Separately: left and right wider (4:3 material); the shared choice then says custom
+  await expect(card.getByTestId('area-custom')).toHaveCount(0)
+  await card.getByText('Getrennt einstellen').click()
+  await expect(card.getByText('4:3')).toBeVisible()
+  const sides = card.getByRole('radiogroup', { name: 'Links und rechts' })
+  const tops = card.getByRole('radiogroup', { name: 'Oben und unten' })
+  await expect(sides.getByRole('radio', { name: /^Normal/ })).toBeChecked()
+  await sides.locator('label', { hasText: 'Sehr breit' }).click()
+  await expect.poll(async () => (await params(page)).phoneareavert).toBe('5')
+  await expect.poll(async () => (await params(page)).caminnerpreset).toBe('999')
+  expect((await params(page)).phoneareahori).toBe('3')
+  await expect(area).toHaveAttribute('data-depth', '19,20')
+  await expect(card.getByTestId('area-custom')).toBeVisible()
+  await expect(group.getByRole('radio', { checked: true })).toHaveCount(0)
+  await tops.locator('label', { hasText: /^Sehr schmal/ }).click()
+  await expect.poll(async () => (await params(page)).phoneareahori).toBe('1')
+  await expect(area).toHaveAttribute('data-depth', '19,8')
+  // The shared level sets both sides again
+  await group.locator('label', { hasText: /^Normal/ }).click()
+  await expect.poll(async () => (await params(page)).caminnerpreset).toBe('3')
+  await expect.poll(async () => [(await params(page)).phoneareahori, (await params(page)).phoneareavert]).toEqual(['3', '3'])
+  await expect(area).toHaveAttribute('data-depth', '11,20')
+  await expect(card.getByTestId('area-custom')).toHaveCount(0)
+  await expect(sides.getByRole('radio', { name: /^Normal/ })).toBeChecked()
   // Not on the camera page of a phone: it belongs to the light
   await page.goto(URL(8097, 'camera'))
   await expect(page.getByRole('radiogroup', { name: 'Genutzter Bildrand' })).toHaveCount(0)
@@ -235,6 +260,8 @@ test('a phone without the picture edge shows neither the choice nor the band', a
     const res = await route.fetch()
     const json = await res.json()
     delete json.caminnerpreset
+    delete json.phoneareahori
+    delete json.phoneareavert
     await route.fulfill({ response: res, json })
   })
   await page.goto(URL(8097))

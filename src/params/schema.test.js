@@ -261,7 +261,7 @@ describe('phone (app AmbiBack Cam)', () => {
     expect(keys(false)).toEqual(['brightness', 'camautoonoff', 'devicename', ...phoneKeys].sort())
     expect(keys(true)).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'devicename', ...phoneKeys].sort())
     // Also without the reported values nothing of the firmware's tuning is offered.
-    const colourKeys = ['phoneautoblack', 'phoneblacklevel', 'phonebrightness', 'phonesaturation', 'phonestartonopen', 'phonewarmth', 'phonewidelens', 'phonezoom']
+    const colourKeys = ['phoneareahori', 'phoneareavert', 'phoneautoblack', 'phoneblacklevel', 'phonebrightness', 'phonesaturation', 'phonestartonopen', 'phonewarmth', 'phonewidelens', 'phonezoom']
     const all = visibleParams({ advanced: true, caps, params: null }).map((p) => p.key).sort()
     // The analysed picture edge (caminnerpreset) is the firmware's key, which the phone reports from app 0.9 on
     expect(all).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'caminnerpreset', 'devicename', ...phoneKeys, ...colourKeys].sort())
@@ -289,6 +289,12 @@ describe('phone (app AmbiBack Cam)', () => {
     expect(analysedArea({ ...phoneParams, caminnerpreset: '3' }, true)).toEqual({ x: 0.2 * 9 / 16, y: 0.2 })
     expect(analysedArea({ ...phoneParams, caminnerpreset: '5' }, true)).toEqual({ x: 0.33 * 9 / 16, y: 0.33 })
     expect(Object.values(PHONE_INNER_DEPTH)).toEqual([0.08, 0.12, 0.2, 0.26, 0.33])
+    // Separate levels (app 0.9): top/bottom and left/right, also when the shared one says custom
+    expect(analysedArea({ caminnerpreset: '999', phoneareahori: '1', phoneareavert: '5' }, true)).toEqual({ x: 0.33 * 9 / 16, y: 0.08 })
+    expect(analysedArea({ caminnerpreset: '3', phoneareahori: '4', phoneareavert: '4' }, true)).toEqual({ x: 0.26 * 9 / 16, y: 0.26 })
+    expect(analysedArea({ caminnerpreset: '999' }, true)).toBeNull()
+    expect(visibleParams({ page: 'light', section: 'phonearea', advanced: false, caps, params: { ...phoneParams, phoneareahori: '3', phoneareavert: '3' } }).map((p) => p.key))
+      .toEqual(['phoneareahori', 'phoneareavert'])
     expect(analysedArea({ ...phoneParams, caminnerpreset: '999' }, true)).toBeNull()
     // The firmware reports the depths: caminnervert is the width of the side sectors
     expect(analysedArea({ caminnerhori: '0.150000', caminnervert: '0.200000' }, false)).toEqual({ x: 0.2, y: 0.15 })
@@ -310,7 +316,7 @@ describe('phone (app AmbiBack Cam)', () => {
 
   it('writes every phone setting with set<key> and hides it on firmware devices', () => {
     const phone = PARAMS.filter(isPhoneParam)
-    expect(phone.length).toBe(16)
+    expect(phone.length).toBe(18)
     for (const p of phone) {
       expect(p.write, p.key).toBe(`set${p.key}`)
       expect(p.via, p.key).toBeUndefined()
