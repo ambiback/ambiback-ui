@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useDevice, usePrefs } from '../state/context.js'
+import Notice from './Notice.jsx'
 
 /**
  * Asks for the device key when a claimed device refuses a protected change.
@@ -45,7 +46,7 @@ export default function KeyDialog() {
           <label htmlFor={id}>{t('key.label')}</label>
           <input id={id} ref={inputRef} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
         </div>
-        {keyPrompt.error && <p className="note-error" role="alert">{keyPrompt.error === 'wrong' ? t('key.wrong') : keyPrompt.error}</p>}
+        {keyPrompt.error && <Notice error role="alert">{keyPrompt.error === 'wrong' ? t('key.wrong') : keyPrompt.error}</Notice>}
         <p className="hint">{t('key.hint')}</p>
         <div className="dialog-actions">
           <button type="button" className="btn" onClick={() => { setKey(''); submitKey('') }}>{t('pulse.cancel')}</button>

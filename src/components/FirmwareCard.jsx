@@ -4,6 +4,7 @@ import {
   CATALOG_SINCE, DEFAULT_CATALOG, catalogOf, compareVersions, firmwareOptions, fmt, noteBlocks, releasesFor, updateFileUrl,
 } from '../lib/firmware.js'
 import Dialog from './Dialog.jsx'
+import Notice from './Notice.jsx'
 
 const POLL_MS = 1000
 const LIMIT_MS = 5 * 60 * 1000
@@ -168,12 +169,12 @@ export default function FirmwareCard() {
         {!hasServer && <p className="hint">{t('fw.noServer')}</p>}
         {check === 'checking' && <p className="hint">{t('fw.checking')}</p>}
         {check === 'unsupported' && <p className="hint">{t('fw.tooOld')}</p>}
-        {check === 'error' && <p className="note-error">{t('fw.checkFailed')}</p>}
-        {check === 'done' && !newer && !force && <p className="note-ok">{ahead ? t('fw.ahead', { v: latest }) : t('fw.upToDate')}</p>}
+        {check === 'error' && <Notice error>{t('fw.checkFailed')}</Notice>}
+        {check === 'done' && !newer && !force && <Notice>{ahead ? t('fw.ahead', { v: latest }) : t('fw.upToDate')}</Notice>}
         {catalog && !catalog.own && <p className="hint">{t('fw.downloadOnly')}</p>}
         {run && run.state === 'running' && <p className="hint">{t('fw.running')}</p>}
-        {run && run.state === 'done' && <p className="note-ok">{run.message}</p>}
-        {run && run.state === 'error' && <p className="note-error">{run.message}</p>}
+        {run && run.state === 'done' && <Notice>{run.message}</Notice>}
+        {run && run.state === 'error' && <Notice error>{run.message}</Notice>}
       </div>
 
       {catalog && (

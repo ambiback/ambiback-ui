@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import BlackMeasure from '../components/BlackMeasure.jsx'
 import Choice from '../components/Choice.jsx'
 import Dialog from '../components/Dialog.jsx'
 import ModeTiles from '../components/ModeTiles.jsx'
 import ParamField from '../components/ParamField.jsx'
+import PhoneColors from '../components/PhoneColors.jsx'
+import PhoneLicense from '../components/PhoneLicense.jsx'
 import { ListedParams } from '../components/ParamControls.jsx'
 import ResetButton from '../components/ResetButton.jsx'
 import SaveNote from '../components/SaveNote.jsx'
@@ -17,6 +18,7 @@ import { useDevice, usePrefs } from '../state/context.js'
 import { useCamVideo } from '../state/useCamVideo.js'
 import { HUE_SOLID_COLOR_VERSION } from '../state/caps.js'
 import { getLastColor, getWizardState, KEYS, read, setLastColor, setWizardState, write } from '../state/storage.js'
+import Notice from '../components/Notice.jsx'
 
 const toPercent = (raw) => Math.max(1, Math.round((Number(raw) / 255) * 100))
 const fromPercent = (pct) => Math.max(5, Math.min(255, Math.round((pct / 100) * 255)))
@@ -142,6 +144,32 @@ export default function LightPage() {
   const colorDef = paramDef('colorpreset')
   const motionDef = paramDef('motionpreset')
   const deviceName = (status && status.devicename) || (params && params.devicename) || ''
+  // A phone's light runs in camera mode, "off" pauses it
+  const running = mode === MODE.CAMERA
+
+  const brightnessSlider = (
+    <Slider
+      label={t('brightness.title')}
+      value={toPercent(value('brightness'))}
+      min={1}
+      max={100}
+      step={1}
+      format={(v) => t('brightness.value', { value: v })}
+      onSend={(pct) => api.setParam(brightnessDef, fromPercent(pct))}
+      saveKey="brightness"
+    />
+  )
+
+  // A phone: brightness and smoothing together, like "Brightness and transitions" of its app
+  const adjustCard = caps.phone && (
+    <section className="card" aria-labelledby="phone-adjust-h" data-card="adjust">
+      <h2 id="phone-adjust-h">{t('phone.adjust')}</h2>
+      {/* A phone that boosts above 100 % lists phonebrightness instead */}
+      {has('brightness') && !has('phonebrightness') && brightnessSlider}
+      <ListedParams page="light" section="phone" />
+      {caps.lamps && <p className="card-foot"><a className="btn" href="#/lamps">{t('lamps.link')}</a></p>}
+    </section>
+  )
 
   const ambientCard = caps.ambient && (
         <FoldCard key="amb" id="amb" title={t('ambient.title')} head={<SaveNote k="ambientpreset" />} folded={picture} hint={t('fold.ambient.hint')}>
@@ -293,18 +321,9 @@ export default function LightPage() {
 
       <ModeTiles />
 
-      {has('brightness') && (
+      {has('brightness') && !caps.phone && (
         <section className="card" aria-label={t('brightness.title')}>
-          <Slider
-            label={t('brightness.title')}
-            value={toPercent(value('brightness'))}
-            min={1}
-            max={100}
-            step={1}
-            format={(v) => t('brightness.value', { value: v })}
-            onSend={(pct) => api.setParam(brightnessDef, fromPercent(pct))}
-            saveKey="brightness"
-          />
+          {brightnessSlider}
           {!caps.phone && has('brightnesspreset') && (
             <Choice
               label={t('brightness.level')}
@@ -332,32 +351,22 @@ export default function LightPage() {
         </section>
       )}
 
-      {caps.phone && status && status.cooling === '1' && <p className="note-error" role="status">{t('live.head.cooling')}</p>}
+      {caps.phone && status && status.cooling === '1' && <Notice error role="status">{t('live.head.cooling')}</Notice>}
       {caps.phone && status && status.license === 'limited' && status.sessionleft != null && (
         <p className="hint" data-testid="session-left">
           {t('phone.sessionLeft', { m: Math.ceil(Number(status.sessionleft) / 60) })}
           {status.sessionpaused === '1' && <> {t('phone.sessionPaused')}</>}
         </p>
       )}
+      {/* Free mode: the licence beside the TV, like the app's Light page */}
+      {caps.phone && caps.phoneLicense && status && status.license === 'limited' && <PhoneLicense />}
 
       </div>
 
       <div className="col col-side">
         {picture ? <>{colorsCard}{ambientCard}</> : <>{ambientCard}{colorsCard}</>}
-        {caps.phone && (
-          <section className="card" aria-labelledby="phone-light-h">
-            <h2 id="phone-light-h">{t('phone.motion')}</h2>
-            <ListedParams page="light" section="phone" />
-            {caps.lamps && <p className="card-foot"><a className="btn" href="#/lamps">{t('lamps.link')}</a></p>}
-          </section>
-        )}
-        {caps.phone && has('phonesaturation') && (
-          <section className="card" aria-labelledby="phone-colors-h" data-param="phonecolors">
-            <h2 id="phone-colors-h">{t('phone.colors')}</h2>
-            <ListedParams page="light" section="phonecolors" />
-            {has('phoneblacklevel') && <BlackMeasure />}
-          </section>
-        )}
+        {adjustCard}
+        {caps.phone && has('phonesaturation') && <PhoneColors running={running} />}
       </div>
 
       {!wizardState && !caps.phone && (

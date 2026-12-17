@@ -11,6 +11,7 @@ import { hostOf } from '../api/device.js'
 import { paramDef, visibleParams } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import { getClaimKey, KEYS, read, write } from '../state/storage.js'
+import Notice from '../components/Notice.jsx'
 
 function signalWord(rssi, t) {
   const n = Number(rssi)
@@ -81,7 +82,7 @@ function DreamscreenTools() {
           <button type="button" className="btn" disabled={!ssid.trim()} onClick={() => call((c) => c.addDreamscreenToNetwork(ssid.trim()))}>{t('ds.add')}</button>
         </div>
       </div>
-      {msg && <p className={msg.ok ? 'note-ok' : 'note-error'} role="status">{msg.text}</p>}
+      {msg && <Notice error={!msg.ok} role="status">{msg.text}</Notice>}
     </>
   )
 }
@@ -112,10 +113,8 @@ export default function DevicePage() {
     }
   }
 
-  return (
-    <div className="page">
-      <h1>{t('device.title')}</h1>
-
+  const infoCard = (
+    <>
       {params && (
         <section className="card" aria-label={t('device.title')}>
           <TextField label={t('device.name')} value={value('devicename')} onSend={(v) => v && api.setParam(paramDef('devicename'), v)} saveKey="devicename" />
@@ -129,48 +128,10 @@ export default function DevicePage() {
           </dl>
         </section>
       )}
-
-      {params && caps.relay && !caps.tvPage && !caps.cameraPage && (
-        <section className="card" aria-labelledby="target-h">
-          <h2 id="target-h">{t('target.heading')}</h2>
-          <TargetPicker />
-        </section>
-      )}
-
-      {params && !caps.phone && <FirmwareCard />}
-
-      {/* A phone has no firmware, setup wizard or restart: its app settings and the device key instead. */}
-      {params && caps.phone && (
-        <section className="card" aria-labelledby="phone-h">
-          <h2 id="phone-h">{t('section.phone')}</h2>
-          <ListedParams page="device" section="phone" />
-          {caps.phoneSetKey && <PhoneDeviceKey />}
-          {!caps.phoneSetKey && (advanced || hasKey || caps.keyOnAll) && <DeviceKey />}
-          <p className="hint">{t('phone.appHint')}</p>
-        </section>
-      )}
-
-      {params && caps.phoneLicense && <PhoneLicense />}
-
-      {params && !caps.phone && (
-        <section className="card" aria-labelledby="act-h">
-          <h2 id="act-h">{t('device.actions')}</h2>
-          <div className="field" data-param="wizard">
-            <a className="btn" href="#/wizard">{t('wiz.again')}</a>
-            <p className="hint">{t(caps.camera ? 'wiz.again.text' : 'wiz.again.textNoCam')}</p>
-          </div>
-          <ConfirmAction
-            k="reboot"
-            label={t('reboot.button')}
-            title={t('reboot.title')}
-            text={t('reboot.text')}
-            confirm={t('reboot.button')}
-            run={(c) => c.reboot()}
-          />
-          {(advanced || hasKey) && <DeviceKey />}
-        </section>
-      )}
-
+    </>
+  )
+  const connectCard = (
+    <>
       {!(target && target.sameOrigin && params) && (
         <section className="card" aria-labelledby="conn-h">
           <h2 id="conn-h">{params ? t('device.change') : t('connect.title')}</h2>
@@ -178,7 +139,10 @@ export default function DevicePage() {
           <ConnectForm />
         </section>
       )}
-
+    </>
+  )
+  const viewCard = (
+    <>
       <section className="card" aria-labelledby="view-h">
         <h2 id="view-h">{t('settings.title')}</h2>
         <div className="field switch-row" data-param="advanced">
@@ -205,7 +169,10 @@ export default function DevicePage() {
           </div>
         )}
       </section>
-
+    </>
+  )
+  const advancedCard = (
+    <>
       {params && advanced && (
         <section className="card" aria-labelledby="adv-h">
           <h2 id="adv-h">{t('device.advanced')}</h2>
@@ -237,7 +204,79 @@ export default function DevicePage() {
           <Group id="raw" titleKey="section.raw"><RawView /></Group>
         </section>
       )}
+    </>
+  )
 
+  if (params && caps.phone) {
+    // A phone: the cards of its app's Device page. Wide: licence and remote control on the
+    // left (the long cards), running for weeks and the device on the right.
+    return (
+      <div className="page page-cols">
+        <h1>{t('device.title')}</h1>
+        <div className="col col-main">
+          {caps.phoneLicense && <PhoneLicense />}
+          <section className="card" aria-labelledby="phone-remote-h">
+            <h2 id="phone-remote-h">{t('phone.remote.title')}</h2>
+            {caps.phoneSetKey && <PhoneDeviceKey />}
+            {!caps.phoneSetKey && (advanced || hasKey || caps.keyOnAll) && <DeviceKey />}
+            <p className="hint">{t('phone.appHint')}</p>
+          </section>
+        </div>
+        <div className="col col-side">
+          {visibleParams({ page: 'device', section: 'phone', advanced, caps, params }).length > 0 && (
+            <section className="card" aria-labelledby="phone-always-h">
+              <h2 id="phone-always-h">{t('phone.always.title')}</h2>
+              <ListedParams page="device" section="phone" />
+            </section>
+          )}
+          {infoCard}
+          {viewCard}
+          {connectCard}
+          {advancedCard}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="page">
+      <h1>{t('device.title')}</h1>
+
+      {infoCard}
+
+      {params && caps.relay && !caps.tvPage && !caps.cameraPage && (
+        <section className="card" aria-labelledby="target-h">
+          <h2 id="target-h">{t('target.heading')}</h2>
+          <TargetPicker />
+        </section>
+      )}
+
+      {params && !caps.phone && <FirmwareCard />}
+
+      {params && !caps.phone && (
+        <section className="card" aria-labelledby="act-h">
+          <h2 id="act-h">{t('device.actions')}</h2>
+          <div className="field" data-param="wizard">
+            <a className="btn" href="#/wizard">{t('wiz.again')}</a>
+            <p className="hint">{t(caps.camera ? 'wiz.again.text' : 'wiz.again.textNoCam')}</p>
+          </div>
+          <ConfirmAction
+            k="reboot"
+            label={t('reboot.button')}
+            title={t('reboot.title')}
+            text={t('reboot.text')}
+            confirm={t('reboot.button')}
+            run={(c) => c.reboot()}
+          />
+          {(advanced || hasKey) && <DeviceKey />}
+        </section>
+      )}
+
+      {connectCard}
+
+      {viewCard}
+
+      {advancedCard}
     </div>
   )
 }

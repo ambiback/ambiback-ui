@@ -43,6 +43,8 @@ export default function CornerEditor({ reloadKey = 0 }) {
     if (reloadKey) {
       /* eslint-disable-next-line react-hooks/set-state-in-effect -- reload on request */
       setStamp(Date.now())
+      // Corners set from outside (reset, detection): the device's positions count again
+      setLocal({})
     }
   }, [reloadKey])
 

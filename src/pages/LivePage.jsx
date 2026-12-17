@@ -4,6 +4,7 @@ import { dropShare, duration, fmt, headline, LIVE_INTERVALS, liveInterval, METRI
 import { useDevice, usePrefs } from '../state/context.js'
 import { KEYS, read, write } from '../state/storage.js'
 import useLiveStatus from '../state/useLiveStatus.js'
+import Notice from '../components/Notice.jsx'
 
 const GROUPS = ['frames', 'phone', 'system', 'camera']
 
@@ -123,37 +124,42 @@ export default function LivePage() {
         </button>
       </div>
 
-      <section className={`card live-hero tone-${head.tone}`} aria-live="polite">
-        <p className="live-pulse">
-          <span className={`live-badge ${paused ? 'is-paused' : ''}`} aria-hidden="true" />
-          {paused ? t('live.paused') : t('live.every', { s: seconds })}
-        </p>
-        <p className="live-headline" data-testid="live-headline">{t(head.key, head.vars)}</p>
-        {hueError(shape) && <p className="note-error">{shape.hueerror}</p>}
-        {facts.length > 0 && (
-          <dl className="live-facts">
-            {facts.map(([k, v]) => (
-              <div key={k}>
-                <dt>{t(k)}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </section>
+      {/* A phone, like its app: the state beside the charts on a wide screen */}
+      <div className={caps.phone ? 'live-split' : 'live-stack'}>
+        <section className={`card live-hero tone-${head.tone}`} aria-live="polite">
+          <p className="live-pulse">
+            <span className={`live-badge ${paused ? 'is-paused' : ''}`} aria-hidden="true" />
+            {paused ? t('live.paused') : t('live.every', { s: seconds })}
+          </p>
+          <p className="live-headline" data-testid="live-headline">{t(head.key, head.vars)}</p>
+          {hueError(shape) && <Notice error>{shape.hueerror}</Notice>}
+          {facts.length > 0 && (
+            <dl className="live-facts">
+              {facts.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{t(k)}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
 
-      {GROUPS.map((g) => {
-        const ms = metrics.filter((m) => m.group === g)
-        if (!ms.length) return null
-        return (
-          <section key={g} className="live-group" aria-labelledby={`live-g-${g}`}>
-            <h2 id={`live-g-${g}`} className="live-group-h">{t(`live.g.${g}`)}</h2>
-            <div className="live-grid">
-              {ms.map((m) => <MetricCard key={m.key} metric={m} list={list} now={now} latest={Boolean(s)} bridge={caps.bridge} span={span} step={seconds} />)}
-            </div>
-          </section>
-        )
-      })}
+        <div className="live-charts">
+          {GROUPS.map((g) => {
+            const ms = metrics.filter((m) => m.group === g)
+            if (!ms.length) return null
+            return (
+              <section key={g} className="live-group" aria-labelledby={`live-g-${g}`}>
+                <h2 id={`live-g-${g}`} className="live-group-h">{t(`live.g.${g}`)}</h2>
+                <div className="live-grid">
+                  {ms.map((m) => <MetricCard key={m.key} metric={m} list={list} now={now} latest={Boolean(s)} bridge={caps.bridge} span={span} step={seconds} />)}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      </div>
     </div>
   )
 }

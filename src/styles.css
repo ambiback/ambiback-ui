@@ -153,9 +153,12 @@ a { color: var(--accent); }
   background: var(--card);
   border-radius: var(--radius);
   padding: 16px;
-  margin-bottom: 12px;
-  border: 1px solid var(--line);
+  margin-bottom: 16px;
+  /* No border, like the cards of the app AmbiBack Cam: the card stands off the page by its colour
+     (light #fff on #f3f4f6, dark #181b22 on #0e1014); a faint shadow helps in light mode only. */
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.06);
 }
+@media (prefers-color-scheme: dark) { .card { box-shadow: none; } }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .card-head:empty { display: none; }
 .card > h2 { margin-bottom: 10px; }
@@ -371,9 +374,14 @@ input[type='range']:disabled { opacity: 0.5; }
 /* ---------- TV page ---------- */
 
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.card-invite { border-color: var(--accent); }
-.note-ok { color: var(--ok); margin: 8px 0 0; }
+.card-invite { border: 1px solid var(--accent); }
+/* Notice: an icon and text; an error in red, anything else in normal text (never green alone). */
 .note-error { color: var(--error); margin: 8px 0 0; }
+.note { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; }
+.note-icon { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+.note-info { color: var(--text); }
+.note-info .note-icon { color: var(--text-2); }
+.note > span { min-width: 0; overflow-wrap: anywhere; }
 .license-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
 .license-code code { font-size: 1.25rem; letter-spacing: 0.02em; user-select: all; overflow-wrap: anywhere; }
 .license-key { display: block; width: 100%; margin: 6px 0 8px; font: 0.875rem/1.4 ui-monospace, Consolas, monospace; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm, 10px); background: var(--bg); color: var(--text); resize: vertical; }
@@ -593,11 +601,25 @@ input[type='range']:disabled { opacity: 0.5; }
 .chip-sub { font-size: 0.8125rem; font-weight: 400; color: var(--text-2); }
 .chip.is-on .chip-sub { color: var(--on-accent); }
 
-@media (min-width: 1100px) {
+/* Two columns from 1100 px, and on any landscape screen from 600 px (a phone or tablet turned
+   sideways, like wideScreen() of the app AmbiBack Cam). */
+@media (min-width: 1100px), (min-width: 600px) and (orientation: landscape) {
   .main { max-width: 1160px; }
-  .page:not(.page-cols):not(.page-live) { max-width: 720px; margin: 0 auto; }
+  .page:not(.page-cols):not(.page-live):not(.page-wide) { max-width: 720px; margin: 0 auto; }
+  /* Adding lamps: AmbiBack and the other lamps on the left, Hue on the right */
+  .lamps-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 16px; align-items: start; }
+  .lamps-add > [data-add="ambiback"] { grid-column: 1; grid-row: 1; }
+  .lamps-add > [data-add="other"] { grid-column: 1; grid-row: 2; }
+  .lamps-add > [data-add="hue"] { grid-column: 2; grid-row: 1 / span 2; }
+  /* Live of a phone: the state beside the charts, one chart per row beside it */
+  .live-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0 16px; align-items: start; }
+  .live-split .live-charts > .live-group:first-child { margin-top: 0; }
+  .live-split .live-grid { grid-template-columns: minmax(0, 1fr); }
   .page-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
   .page-cols > :not(.col) { grid-column: 1 / -1; }
+  /* Camera of a phone: the picture beside its controls, as high as the window allows */
+  .cam-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+  .cam-split .corners-box { max-width: calc((100vh - 150px) * 4 / 3); margin: 0 auto; }
 }
 @media (min-width: 1100px) and (min-height: 960px) {
   .page-cols > .col-main { position: sticky; top: 76px; }
@@ -683,7 +705,10 @@ input[type='range']:disabled { opacity: 0.5; }
 .live-note { margin-left: auto; color: var(--text); font-weight: 600; }
 
 @media (min-width: 600px) { .live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1100px) { .live-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) {
+  .live-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .live-split .live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (prefers-reduced-motion: reduce) { .live-badge { animation: none; } }
 
 /* ---------- Inside the AmbiBack Manager (?embed=1) ---------- */
@@ -751,3 +776,17 @@ input[type='range']:disabled { opacity: 0.5; }
 }
 .icon-btn:hover { background: var(--fill); color: var(--text); }
 .card-foot { margin: 16px 0 0; }
+
+/* A slider with − and + beside it (zoom of a phone) */
+.range-steps { display: flex; align-items: center; gap: 4px; }
+.range-steps input[type="range"] { flex: 1 1 auto; min-width: 0; }
+.step-btn { font-size: 1.5rem; line-height: 1; color: var(--text); border: 1px solid var(--line); }
+.step-btn:disabled { opacity: 0.4; cursor: default; }
+.no-flexgap .range-steps > * + * { margin-left: 4px; }
+/* A text button, like the TextButton of the app (reset corners, reset colours) */
+.btn-text { border: 0; background: none; color: var(--accent); padding: 0 8px; margin-left: -8px; }
+.section-label { font-size: 0.8125rem; font-weight: 650; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; margin: 8px 4px 8px; }
+[data-add] > .btn { margin-top: 8px; }
+.lamp-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.lamp-main .lamp-text { flex: none; align-self: stretch; }
+.lamp-web { display: inline-flex; align-items: center; min-height: 32px; font-size: 0.875rem; font-weight: 600; color: var(--accent); }

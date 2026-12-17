@@ -4,6 +4,7 @@ import HueOwnArea from '../components/HueOwnArea.jsx'
 import PhoneLampSettings from '../components/PhoneLampSettings.jsx'
 import { ADD, isIPv4, known, LAMPS_FAST_MS, LAMPS_SLOW_MS, lampsBusy, MANUAL_KINDS, readLamps, SEARCH } from '../lib/lamps.js'
 import { useDevice, usePrefs } from '../state/context.js'
+import Notice from '../components/Notice.jsx'
 
 const STATE_TONE = { streaming: 'is-ok', sending: 'is-ok', failed: 'is-bad' }
 
@@ -15,6 +16,90 @@ function LampText({ lamp }) {
       <span className="lamp-meta">{[known(t, `lamps.kind.${lamp.kind}`, lamp.kind), lamp.ip].filter(Boolean).join(' · ')}</span>
       {lamp.state && <span className={`lamp-state ${STATE_TONE[lamp.state] || ''}`}>{known(t, `lamps.state.${lamp.state}`, lamp.state)}</span>}
     </span>
+  )
+}
+
+// The three cards for adding, like the app: which kinds each finds and which it takes by address
+const ADD_CARDS = [
+  { id: 'ambiback', title: 'lamps.ambiback.title', text: 'lamps.ambiback.text', search: 'lamps.ambiback.search', kinds: ['ambiback'], manual: ['ambiback'] },
+  { id: 'hue', title: 'lamps.hue.title', text: 'lamps.hue.text', search: 'lamps.hue.search', kinds: ['hue'], manual: [] },
+  { id: 'other', title: 'lamps.other.title', text: 'lamps.other.text', search: 'lamps.search', kinds: ['wled', 'govee', 'lifx', 'nanoleaf'], manual: MANUAL_KINDS.filter((k) => k !== 'ambiback'), hint: 'lamps.other.hint' },
+]
+
+/**
+ * One card for adding lamps of some kinds. The phone has one search for all
+ * kinds: every card shows what it found of its kinds; the card the search or
+ * the add was started from shows how it went.
+ */
+function AddCard({ card, data, busy, search, add, from, onSearch, onAdd }) {
+  const { t } = usePrefs()
+  const [kind, setKind] = useState(card.manual[0])
+  const [ip, setIp] = useState('')
+  const [badIp, setBadIp] = useState(false)
+  const kindId = useId()
+  const ipId = useId()
+  const found = search.found.filter((f) => card.kinds.includes(f.kind))
+  const mine = from === card.id
+
+  const addManual = (e) => {
+    e.preventDefault()
+    const ok = isIPv4(ip)
+    setBadIp(!ok)
+    if (ok) onAdd(card.id, { kind, ip: ip.trim() })
+  }
+
+  return (
+    <section className="card" aria-labelledby={`lamps-add-${card.id}-h`} data-add={card.id}>
+      <h2 id={`lamps-add-${card.id}-h`}>{t(card.title)}</h2>
+      <p className="hint">{t(card.text)}</p>
+      <button type="button" className="btn btn-primary" disabled={busy || !data} onClick={() => onSearch(card.id)}>
+        {search.state === SEARCH.RUNNING && mine ? t('lamps.search.running') : t(card.search)}
+      </button>
+      <div role="status" aria-live="polite">
+        {search.state === SEARCH.RUNNING && mine && <p className="hint">{t('lamps.search.hint')}</p>}
+        {search.state === SEARCH.DONE && mine && found.length === 0 && <p className="hint">{t('lamps.search.none')}</p>}
+        {mine && add.state === ADD.WORKING && <p className="hint">{t('lamps.add.working')}</p>}
+        {mine && add.state === ADD.BUTTON && <Notice>{known(t, `lamps.msg.${add.message}`, t('lamps.add.working'))}</Notice>}
+        {mine && add.state === ADD.ADDED && <Notice>{t('lamps.add.added')}</Notice>}
+        {mine && add.state === ADD.FAILED && <Notice error>{t('lamps.add.failed')} {known(t, `lamps.msg.${add.message}`, add.message)}</Notice>}
+      </div>
+      {found.length > 0 && (
+        <>
+          <h3 className="sub-h">{t('lamps.found')}</h3>
+          <ul className="lamps">
+            {found.map((f) => (
+              <li key={f.key} className="lamp" data-found={f.key}>
+                <LampText lamp={f} />
+                <button type="button" className="btn" disabled={busy} aria-label={t('lamps.addNamed', { name: f.name || f.ip })} onClick={() => onAdd(card.id, { key: f.key })}>{t('lamps.add')}</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {card.manual.length > 0 && (
+        <form onSubmit={addManual}>
+          <h3 className="sub-h">{t('lamps.manual')}</h3>
+          {card.manual.length > 1 && (
+            <div className="field">
+              <label htmlFor={kindId}>{t('lamps.manual.kind')}</label>
+              <select id={kindId} value={kind} onChange={(e) => setKind(e.target.value)}>
+                {card.manual.map((k) => <option key={k} value={k}>{t(`lamps.kind.${k}`)}</option>)}
+              </select>
+            </div>
+          )}
+          <div className="field">
+            <label htmlFor={ipId}>{t('lamps.manual.ip')}</label>
+            <div className="connect-row">
+              <input id={ipId} type="text" inputMode="decimal" autoComplete="off" spellCheck="false" placeholder="192.168.1.50" value={ip} onChange={(e) => { setIp(e.target.value); setBadIp(false) }} />
+              <button type="submit" className="btn" disabled={busy || !data || !ip.trim()}>{t('lamps.add')}</button>
+            </div>
+            {badIp && <Notice error role="alert">{t('lamps.manual.bad')}</Notice>}
+          </div>
+        </form>
+      )}
+      {card.hint && <p className="hint">{t(card.hint)}</p>}
+    </section>
   )
 }
 
@@ -31,11 +116,8 @@ export default function LampsPage() {
   const [remove, setRemove] = useState(null)
   // Switches follow the finger at once; the phone's answer then decides.
   const [want, setWant] = useState({})
-  const [kind, setKind] = useState(MANUAL_KINDS[0])
-  const [ip, setIp] = useState('')
-  const [badIp, setBadIp] = useState(false)
-  const kindId = useId()
-  const ipId = useId()
+  // The add card a search or an add was started from: it shows how it went
+  const [from, setFrom] = useState('other')
   const reading = useRef(false)
   const alive = useRef(true)
   useEffect(() => {
@@ -92,15 +174,20 @@ export default function LampsPage() {
     r.kind === 'hue' || (r.kind === 'ambiback' ? caps.ambibackSettings : caps.allLampSettings))
   const otherTunable = tunable.some((r) => r.kind !== 'hue')
 
-  const addManual = (e) => {
-    e.preventDefault()
-    const ok = isIPv4(ip)
-    setBadIp(!ok)
-    if (ok) call((c) => c.addReceiver({ kind, ip: ip.trim() }))
+  const startSearch = (card) => {
+    setFrom(card)
+    call((c) => c.searchReceivers())
   }
+  const startAdd = (card, what) => {
+    setFrom(card)
+    call((c) => c.addReceiver(what))
+  }
+  const cards = Object.fromEntries(ADD_CARDS.map((card) => [card.id, (
+    <AddCard key={card.id} card={card} data={data} busy={busy} search={search} add={add} from={from} onSearch={startSearch} onAdd={startAdd} />
+  )]))
 
   return (
-    <div className="page" data-param="lamps">
+    <div className="page page-wide" data-param="lamps">
       <h1>{t('lamps.title')}</h1>
 
       {error && (
@@ -119,7 +206,12 @@ export default function LampsPage() {
             const on = r.id in want ? want[r.id] : String(r.enabled) === '1'
             return (
               <li key={r.id} className="lamp" data-lamp={r.id}>
-                <LampText lamp={r} />
+                <span className="lamp-main">
+                  <LampText lamp={r} />
+                  {r.kind === 'ambiback' && isIPv4(r.ip) && (
+                    <a className="lamp-web" href={`http://${r.ip}/`} target="_blank" rel="noopener noreferrer" aria-label={t('lamps.openWebNamed', { name: r.name || r.ip })}>{t('lamps.openWeb')}</a>
+                  )}
+                </span>
                 <input
                   type="checkbox"
                   role="switch"
@@ -155,52 +247,13 @@ export default function LampsPage() {
 
       {tunable.map((r) => <PhoneLampSettings key={r.id} receiver={r} />)}
 
-      <section className="card" aria-labelledby="lamps-add-h">
-        <h2 id="lamps-add-h">{t('lamps.addTitle')}</h2>
-        <button type="button" className="btn btn-primary" disabled={busy || !data} onClick={() => call((c) => c.searchReceivers())}>
-          {search.state === SEARCH.RUNNING ? t('lamps.search.running') : t('lamps.search')}
-        </button>
-        <div role="status" aria-live="polite">
-          {search.state === SEARCH.RUNNING && <p className="hint">{t('lamps.search.hint')}</p>}
-          {search.state === SEARCH.DONE && search.found.length === 0 && <p className="hint">{t('lamps.search.none')}</p>}
-          {add.state === ADD.WORKING && <p className="hint">{t('lamps.add.working')}</p>}
-          {add.state === ADD.BUTTON && <p className="notice-warn">{known(t, `lamps.msg.${add.message}`, t('lamps.add.working'))}</p>}
-          {add.state === ADD.ADDED && <p className="note-ok">{t('lamps.add.added')}</p>}
-          {add.state === ADD.FAILED && <p className="note-error">{t('lamps.add.failed')} {known(t, `lamps.msg.${add.message}`, add.message)}</p>}
-        </div>
-        {search.found.length > 0 && (
-          <>
-            <h3 className="sub-h">{t('lamps.found')}</h3>
-            <ul className="lamps">
-              {search.found.map((f) => (
-                <li key={f.key} className="lamp" data-found={f.key}>
-                  <LampText lamp={f} />
-                  <button type="button" className="btn" disabled={busy} aria-label={t('lamps.addNamed', { name: f.name || f.ip })} onClick={() => call((c) => c.addReceiver({ key: f.key }))}>{t('lamps.add')}</button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-
-        <h3 className="sub-h">{t('lamps.manual')}</h3>
-        <form onSubmit={addManual}>
-          <div className="field">
-            <label htmlFor={kindId}>{t('lamps.manual.kind')}</label>
-            <select id={kindId} value={kind} onChange={(e) => setKind(e.target.value)}>
-              {MANUAL_KINDS.map((k) => <option key={k} value={k}>{t(`lamps.kind.${k}`)}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor={ipId}>{t('lamps.manual.ip')}</label>
-            <div className="connect-row">
-              <input id={ipId} type="text" inputMode="decimal" autoComplete="off" spellCheck="false" placeholder="192.168.1.50" value={ip} onChange={(e) => { setIp(e.target.value); setBadIp(false) }} />
-              <button type="submit" className="btn" disabled={busy || !data || !ip.trim()}>{t('lamps.add')}</button>
-            </div>
-            {badIp && <p className="note-error" role="alert">{t('lamps.manual.bad')}</p>}
-          </div>
-        </form>
-        <p className="hint">{t('lamps.manual.hint')}</p>
-      </section>
+      {receivers.length > 0 && <h2 className="section-label">{t('lamps.addSection')}</h2>}
+      {/* Wide: AmbiBack and the other lamps on the left, Hue on the right, like the app */}
+      <div className="lamps-add">
+        {cards.ambiback}
+        {cards.hue}
+        {cards.other}
+      </div>
 
       {remove && (
         <Dialog
