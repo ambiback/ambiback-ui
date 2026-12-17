@@ -225,8 +225,8 @@ function ColorStrip({ list, now, span, step }) {
 
 /** A phone's live status as rows, with notices for what needs the user. */
 function PhoneStatus({ s }) {
-  const { t } = usePrefs()
-  const rows = phoneRows(s, t)
+  const { t, lang } = usePrefs()
+  const rows = phoneRows(s, t, lang)
   const st = s.phonestate
   return (
     <>

@@ -211,9 +211,9 @@ describe('live status of a phone (app 0.9)', () => {
   })
 
   it('has the rows of the app, the load per app with its cores', () => {
-    const rows = Object.fromEntries(phoneRows(LIVE, t).map(([k, v]) => [k, v]))
+    const rows = Object.fromEntries(phoneRows(LIVE, t, 'de').map(([k, v]) => [k, v]))
     expect(rows).toMatchObject({
-      'live.r.state': 'Läuft', 'live.r.fps': '29.4', 'live.r.frame': '320 × 240', 'live.r.tvlevel': '217 von 255', 'live.r.tv': 'an',
+      'live.r.state': 'Läuft', 'live.r.fps': '29,4', 'live.r.frame': '320 × 240', 'live.r.tvlevel': '217 von 255', 'live.r.tv': 'an',
       'live.r.temp': '28 °C', 'live.r.cpu': '14 % (4 Kerne)', 'live.r.lamps': '3', 'live.r.packets': '1200', 'live.r.sectors': '36',
       'live.r.corners': 'In Ordnung', 'live.r.black': '12',
     })

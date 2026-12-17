@@ -133,12 +133,12 @@ export function colorStrip(list, now, spanMs, colorOf, maxMs) {
  * The rows of a phone's live status, like the app's "Live-Status": [label key,
  * text, note key]. Only what the phone reports. `t` translates.
  */
-export function phoneRows(s, t) {
+export function phoneRows(s, t, lang) {
   if (!isLivePhone(s)) return []
   const rows = []
   const add = (k, v, note) => { if (v != null && v !== '') rows.push([k, v, note]) }
   add('live.r.state', t(`live.phone.${s.phonestate}`) === `live.phone.${s.phonestate}` ? s.phonestate : t(`live.phone.${s.phonestate}`))
-  if (s.phonefps != null) add('live.r.fps', s.phonefps)
+  if (s.phonefps != null) add('live.r.fps', num(s, 'phonefps') == null ? s.phonefps : num(s, 'phonefps').toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
   if (s.phoneframe) add('live.r.frame', String(s.phoneframe).replace(/x/i, ' × '))
   if (s.phonetvlevel != null) add('live.r.tvlevel', t('live.r.tvlevelValue', { n: s.phonetvlevel }))
   if (s.tvon != null) add('live.r.tv', t(s.tvon === '1' ? 'live.tv.on' : 'live.tv.off'))
