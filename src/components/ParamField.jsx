@@ -35,14 +35,14 @@ function SelectField({ def, label, value, onChange }) {
  * Renders one parameter from the schema with its raw value (Advanced).
  * Write-only parameters (the firmware does not report them) show no current state.
  */
-export default function ParamField({ def: listed, hint }) {
+export default function ParamField({ def: listed, hint, label: labelIn, stepButtons }) {
   const { value, api } = useDevice()
   const { t } = usePrefs()
   // A range can come from the device (e.g. the exposure steps of a phone camera).
   const def = resolveParam(listed, value)
   const raw = value(def.key)
   const v = toShown(def, raw)
-  const label = t(`param.${def.key}`)
+  const label = labelIn || t(`param.${def.key}`)
   const send = (n) => api.setParam(def, n)
 
   if (def.type === 'text' || def.type === 'number') {
@@ -109,6 +109,7 @@ export default function ParamField({ def: listed, hint }) {
         showNumber={!def.format}
         hint={hint}
         saveKey={def.key}
+        stepButtons={stepButtons}
         onSend={(n) => send(clampParam(def, n))}
       />
     </div>

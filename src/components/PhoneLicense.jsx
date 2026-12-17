@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { useDevice, usePrefs } from '../state/context.js'
+import Notice from './Notice.jsx'
 
 /**
  * Phone: trial, free mode or full version, the code of the phone for a
@@ -81,7 +82,7 @@ export default function PhoneLicense() {
     <section className="card" aria-labelledby="license-h" data-phone-license>
       <h2 id="license-h">{t('license.title')}</h2>
       {state === 'loading' && <p className="hint" role="status">{t('lamps.loading')}</p>}
-      {state === 'failed' && <p className="note-error" role="alert">{t('hueOwn.unreachable')}</p>}
+      {state === 'failed' && <Notice error role="alert">{t('hueOwn.unreachable')}</Notice>}
       {data && <p>{summary}</p>}
       {data && !full && (
         <>
@@ -93,7 +94,7 @@ export default function PhoneLicense() {
                 <button type="button" className="btn" onClick={copy}>{copied ? t('license.copied') : t('license.copy')}</button>
               </div>
             ) : (
-              <p className="note-error">{t('license.noCode')}</p>
+              <Notice error>{t('license.noCode')}</Notice>
             )}
           </div>
           {data.devicecode && shop && (
@@ -120,7 +121,7 @@ export default function PhoneLicense() {
       )}
       <div role="status" aria-live="polite">
         {busy && <p className="hint">{t('license.checking')}</p>}
-        {result && <p className={result.ok ? 'note-ok' : 'note-error'}>{result.message}</p>}
+        {result && <Notice error={!result.ok}>{result.message}</Notice>}
       </div>
     </section>
   )

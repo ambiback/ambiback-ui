@@ -8,6 +8,7 @@ import Toggle from '../components/Toggle.jsx'
 import { bridgeLights, bridgeRooms, discoverBridges, pairBridge } from '../lib/hue.js'
 import { paramDef, visibleParams } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
+import Notice from '../components/Notice.jsx'
 
 export default function HuePage() {
   const { params, status, value, api, caps, refresh } = useDevice()
@@ -76,7 +77,7 @@ export default function HuePage() {
 
       <section className="card" aria-label={t('hue.title')} data-param="hue">
         <Toggle label={t('param.huesupportenabled')} checked={on} onChange={(v) => api.setParam(paramDef('huesupportenabled'), v ? 1 : 0)} saveKey="huesupportenabled" />
-        {status && status.hueerror && <p className="note-error" role="alert">{status.hueerror}</p>}
+        {status && status.hueerror && <Notice error role="alert">{status.hueerror}</Notice>}
       </section>
 
       {on && (
@@ -84,7 +85,7 @@ export default function HuePage() {
           <h2 id="bridge-h">{t('hue.bridge')}</h2>
           {connected ? (
             <>
-              <p className="note-ok">{t('hue.connectedTo', { ip: savedIp })}</p>
+              <Notice>{t('hue.connectedTo', { ip: savedIp })}</Notice>
               <div className="row">
                 <button type="button" className="btn" onClick={() => loadLights()}>{t('hue.reload')}</button>
                 <button type="button" className="btn" onClick={() => setAskDisconnect(true)}>{t('hue.disconnect')}</button>

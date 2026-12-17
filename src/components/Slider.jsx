@@ -19,6 +19,8 @@ export default function Slider({
   hint,
   disabled = false,
   param,
+  // Labels of "−" and "+" buttons beside the slider ({ less, more }), one step each, like the zoom of the app
+  stepButtons,
 }) {
   const id = useId()
   const [local, setLocal] = useState(null)
@@ -41,6 +43,30 @@ export default function Slider({
     setLocal(v)
     throttle.push(v)
   }
+
+  const nudge = (dir) => {
+    const v = Math.min(max, Math.max(min, Math.round((Number(shown) + dir * step) * 1000) / 1000))
+    setLocal(null)
+    if (v !== Number(shown)) onSend(v)
+  }
+
+  const range = (
+    <input
+      id={id}
+      type="range"
+      min={min}
+      max={max}
+      step={step}
+      value={shown === '' ? min : shown}
+      disabled={disabled}
+      aria-valuetext={format(shown)}
+      aria-describedby={hint ? `${id}-hint` : undefined}
+      onChange={onChange}
+      onPointerUp={release}
+      onKeyUp={release}
+      onBlur={() => setLocal(null)}
+    />
+  )
 
   return (
     <div className="field" data-param={param || saveKey}>
@@ -74,21 +100,13 @@ export default function Slider({
           <output htmlFor={id} className="field-value">{format(shown)}</output>
         )}
       </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={shown === '' ? min : shown}
-        disabled={disabled}
-        aria-valuetext={format(shown)}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        onChange={onChange}
-        onPointerUp={release}
-        onKeyUp={release}
-        onBlur={() => setLocal(null)}
-      />
+      {stepButtons ? (
+        <div className="range-steps">
+          <button type="button" className="icon-btn step-btn" aria-label={stepButtons.less} title={stepButtons.less} disabled={disabled || Number(shown) <= min} onClick={() => nudge(-1)}>−</button>
+          {range}
+          <button type="button" className="icon-btn step-btn" aria-label={stepButtons.more} title={stepButtons.more} disabled={disabled || Number(shown) >= max} onClick={() => nudge(1)}>+</button>
+        </div>
+      ) : range}
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
     </div>
   )

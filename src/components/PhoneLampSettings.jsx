@@ -4,6 +4,7 @@ import { useDevice, usePrefs } from '../state/context.js'
 import { BlinkIcon, ZoneGrid } from './HueLights.jsx'
 import Slider from './Slider.jsx'
 import Toggle from './Toggle.jsx'
+import Notice from './Notice.jsx'
 
 /** Ask again every second while the phone reads the lamps from the bridge. */
 const READING_MS = 1000
@@ -139,7 +140,7 @@ export default function PhoneLampSettings({ receiver }) {
         <span className="hint">{t(hue ? 'lampset.hint' : ambiback ? 'lampset.hintDevice' : 'lampset.hintLamp')}</span>
       </summary>
       <div className="fold-body">
-        {error && <p className="note-error" role="alert">{t('lamps.error', { message: error.message })}</p>}
+        {error && <Notice error role="alert">{t('lamps.error', { message: error.message })}</Notice>}
         {!data && !error && <p className="hint" role="status">{t('lamps.loading')}</p>}
         {data && (
           <>

@@ -4,6 +4,7 @@ import { useDevice, usePrefs } from '../state/context.js'
 import { getClaimKey, setClaimKey } from '../state/storage.js'
 import Dialog from './Dialog.jsx'
 import SaveNote from './SaveNote.jsx'
+import Notice from './Notice.jsx'
 
 /** A button that asks before a device action (restart, WPS). */
 export function ConfirmAction({ k, label, title, text, confirm, run }) {
@@ -126,7 +127,7 @@ export function PhoneDeviceKey() {
       )}
       {edit && <p className="hint">{t('phoneKey.rules')}</p>}
       <div role="status" aria-live="polite">
-        {note && <p className={note.ok ? 'note-ok' : 'note-error'}>{note.message}</p>}
+        {note && <Notice error={!note.ok}>{note.message}</Notice>}
       </div>
       {ask && (
         <Dialog title={t('phoneKey.remove')} confirmLabel={t('phoneKey.remove')} cancelLabel={t('pulse.cancel')} onCancel={() => setAsk(false)} onConfirm={() => { setAsk(false); send('') }}>
@@ -173,7 +174,7 @@ export function ParamSetter() {
       </div>
       <button type="submit" className="btn" disabled={!name.trim()}>{t('ps.send')}</button>
       <p className="hint">{t('ps.hint')}</p>
-      {result && <p className={result.ok ? 'note-ok' : 'note-error'} role="status">{result.text}</p>}
+      {result && <Notice error={!result.ok} role="status">{result.text}</Notice>}
     </form>
   )
 }

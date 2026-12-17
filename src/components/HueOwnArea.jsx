@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useDevice, usePrefs } from '../state/context.js'
+import Notice from './Notice.jsx'
 
 /**
  * Phone: the lamps of its own Hue area ("AmbiBack <id>") on one bridge, each
@@ -55,7 +56,7 @@ export default function HueOwnArea({ bridge }) {
       <h2 id={`hue-own-${bridge}`}>{t('hueOwn.title', { name: data && data.area ? data.area : 'AmbiBack' })}</h2>
       <p className="hint">{t('hueOwn.hint')}</p>
       {state === 'loading' && <p className="hint" role="status">{t('lamps.loading')}</p>}
-      {state === 'failed' && <p className="note-error" role="alert">{t('hueOwn.unreachable')}</p>}
+      {state === 'failed' && <Notice error role="alert">{t('hueOwn.unreachable')}</Notice>}
       {state === 'ready' && lights.length === 0 && <p className="hint">{t('hueOwn.none')}</p>}
       <ul className="lamps">
         {lights.map((l, i) => (
@@ -75,7 +76,7 @@ export default function HueOwnArea({ bridge }) {
       </ul>
       <div role="status" aria-live="polite">
         {busy && <p className="hint">{t('hueOwn.working')}</p>}
-        {problem && <p className="note-error">{problem}</p>}
+        {problem && <Notice error>{problem}</Notice>}
       </div>
     </section>
   )

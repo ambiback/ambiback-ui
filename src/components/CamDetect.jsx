@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDevice, usePrefs } from '../state/context.js'
 import Choice from './Choice.jsx'
+import Notice from './Notice.jsx'
 
 // /camdetect states (firmware camdetect.h)
 const DETECT = { IDLE: 0, RUNNING: 1, OK: 2, FAILED: 3 }
@@ -96,9 +97,9 @@ export default function CamDetect({ onDone }) {
       )}
       <div role="status" aria-live="polite">
         {busy && <p className="hint">{t(caps && caps.phone ? (content === 'moving' ? 'detect.runningHintFilm' : 'detect.runningHintPhone') : 'detect.runningHint')}</p>}
-        {run && run.state === DETECT.OK && <p className="note-ok">{t('detect.ok')}{run.message && /estimated/i.test(run.message) ? ` ${t('detect.estimated')}` : ''}</p>}
+        {run && run.state === DETECT.OK && <Notice>{t('detect.ok')}{run.message && /estimated/i.test(run.message) ? ` ${t('detect.estimated')}` : ''}</Notice>}
         {run && run.state === DETECT.FAILED && (
-          <p className="note-error">{t('detect.failed')}{run.message ? ` (${run.message})` : ''} {t('detect.manual')}</p>
+          <Notice error>{t('detect.failed')}{run.message ? ` (${run.message})` : ''} {t('detect.manual')}</Notice>
         )}
       </div>
     </div>
