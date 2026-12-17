@@ -185,7 +185,7 @@ export function createDeviceClient({
   const request = (path, as = 'text') => schedule(() => rawRequest(path, as))
 
   /** Merged write: newest value wins while the request has not started. */
-  function mergedWrite(key, buildPath, value) {
+  function mergedWrite(key, buildPath, value, as = 'text') {
     const pending = pendingWrites.get(key)
     if (pending && !pending.started) {
       pending.value = value
@@ -195,7 +195,7 @@ export function createDeviceClient({
     entry.promise = schedule(() => {
       entry.started = true
       if (pendingWrites.get(key) === entry) pendingWrites.delete(key)
-      return rawRequest(buildPath(entry.value), 'text')
+      return rawRequest(buildPath(entry.value), as)
     })
     pendingWrites.set(key, entry)
     return entry.promise
@@ -287,6 +287,15 @@ export function createDeviceClient({
     /** The colour of every sector of a phone's picture (app 0.9), or null when the phone has none. */
     getSectorColors: () => optionalJson('/getsectorcolors'),
     setReceiver: (id, enabled) => request(`/setreceiver?id=${enc(id)}&enabled=${enabled ? 1 : 0}`, 'jsonOrError'),
+    /**
+     * Layout, one colour and brightness of a phone's lamp (app 0.9):
+     * values { horizontal, vertical, direction, single, brightness }, each
+     * optional. Writes of the same fields merge while waiting; answers with the list.
+     */
+    setReceiverValues: (id, values) => {
+      const keys = Object.keys(values).sort()
+      return mergedWrite(`rcv:${id}:${keys.join(',')}`, (v) => `/setreceiver?id=${enc(id)}${keys.map((k) => `&${k}=${enc(v[k])}`).join('')}`, values, 'jsonOrError')
+    },
     deleteReceiver: (id) => request(`/deletereceiver?id=${enc(id)}`, 'jsonOrError'),
     searchReceivers: () => request('/searchreceivers', 'jsonOrError'),
     /** A found entry by its `key`, or a lamp by `kind` and IPv4 address `ip`. */

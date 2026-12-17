@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { decodeDirection, encodeDirection, paramDef } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import Choice from './Choice.jsx'
@@ -20,33 +21,33 @@ function arrowPath(corner, cw) {
 }
 
 /**
- * The TV as an input: tap a side to switch its LEDs on or off, tap a corner
- * to make it the start; a choice sets the direction.
+ * The TV as a drawing: the sides with LEDs, the start corner and the
+ * direction. `onSide(side)` makes the sides buttons (the device's own LEDs);
+ * without it every side is lit and only drawn (a lamp of a phone).
+ * `onCorner(corner)` and `onDirection(cw)` set where and which way it runs.
  */
-export default function LedLayout() {
-  const { value, api } = useDevice()
+export function LedLayoutView({ corner, cw, on = () => true, onSide, onCorner, onDirection, label, saveKeys = [] }) {
   const { t } = usePrefs()
-  const { corner, cw } = decodeDirection(value('direction'))
-  const on = (s) => String(value(`side${s}`)) !== '0'
+  const markerId = `ledtv-head-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const arrow = arrowPath(corner, cw)
-  const dirDef = paramDef('direction')
-
   return (
     <div className="ledlayout">
-      <div className="ledtv" role="group" aria-label={t('leds.layout')}>
+      <div className="ledtv" role="group" aria-label={label || t('leds.layout')}>
         <div className="ledtv-screen" aria-hidden="true" />
-        {SIDES.map((s) => (
+        {SIDES.map((s) => (onSide ? (
           <button
             key={s}
             type="button"
             className={`ledtv-side ledtv-side-${s} ${on(s) ? 'is-on' : ''}`}
             aria-pressed={on(s)}
             aria-label={t('leds.side', { side: t(`side.${s}`), state: t(on(s) ? 'leds.on' : 'leds.off') })}
-            onClick={() => api.setParam(paramDef(`side${s}`), on(s) ? 0 : 1)}
+            onClick={() => onSide(s)}
           >
             <span>{t(`side.${s}`)}</span>
           </button>
-        ))}
+        ) : (
+          <span key={s} className={`ledtv-side ledtv-side-${s} is-on is-static`} aria-hidden="true"><span>{t(`side.${s}`)}</span></span>
+        )))}
         {CORNERS.map((c) => (
           <button
             key={c}
@@ -54,29 +55,46 @@ export default function LedLayout() {
             className={`ledtv-corner ledtv-corner-${c} ${corner === c ? 'is-start' : ''}`}
             aria-pressed={corner === c}
             aria-label={t('leds.startAt', { corner: t(`corner.${c}`) })}
-            onClick={() => api.setParam(dirDef, encodeDirection(c, cw))}
+            onClick={() => onCorner(c)}
           />
         ))}
         <svg className="ledtv-arrow" viewBox="0 0 100 62.5" aria-hidden="true">
           <defs>
-            <marker id="ledtv-head" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+            <marker id={markerId} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
               <path d="M0 0 L10 5 L0 10 z" />
             </marker>
           </defs>
-          <path d={arrow.d} markerEnd="url(#ledtv-head)" />
+          <path d={arrow.d} markerEnd={`url(#${markerId})`} />
         </svg>
       </div>
       <p className="ledtv-summary" aria-live="polite">
         {t('leds.summary', { corner: t(`corner.${corner}`), dir: t(cw ? 'leds.cw' : 'leds.ccw') })}
       </p>
-      <SaveNote k="direction" />
-      {SIDES.map((s) => <SaveNote key={s} k={`side${s}`} />)}
+      {saveKeys.map((k) => <SaveNote key={k} k={k} />)}
       <Choice
         label={t('leds.direction')}
         value={cw ? 'cw' : 'ccw'}
         options={[{ value: 'cw', label: t('leds.cw') }, { value: 'ccw', label: t('leds.ccw') }]}
-        onChange={(v) => api.setParam(dirDef, encodeDirection(corner, v === 'cw'))}
+        onChange={(v) => onDirection(v === 'cw')}
       />
     </div>
+  )
+}
+
+/** The device's own LEDs: sides on and off, start corner and direction (/setparam). */
+export default function LedLayout() {
+  const { value, api } = useDevice()
+  const { corner, cw } = decodeDirection(value('direction'))
+  const dirDef = paramDef('direction')
+  return (
+    <LedLayoutView
+      corner={corner}
+      cw={cw}
+      on={(s) => String(value(`side${s}`)) !== '0'}
+      onSide={(s) => api.setParam(paramDef(`side${s}`), String(value(`side${s}`)) !== '0' ? 0 : 1)}
+      onCorner={(c) => api.setParam(dirDef, encodeDirection(c, cw))}
+      onDirection={(v) => api.setParam(dirDef, encodeDirection(corner, v))}
+      saveKeys={['direction', ...SIDES.map((s) => `side${s}`)]}
+    />
   )
 }

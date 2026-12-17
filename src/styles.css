@@ -402,6 +402,8 @@ input[type='range']:disabled { opacity: 0.5; }
   font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; padding: 0;
 }
 .ledtv-side.is-on { background: color-mix(in srgb, var(--ok) 22%, var(--card)); border: 2px solid var(--ok); color: var(--text); }
+.ledtv-side.is-static { display: flex; align-items: center; justify-content: center; cursor: default; }
+.lampsetup-layout { margin-top: 8px; }
 /* width/height as well as left+right: old WebViews do not stretch a button between two edges. */
 .ledtv-side-top { left: 16%; right: 16%; width: 68%; top: 0; height: 14%; min-height: 44px; transform: translateY(-20%); }
 .ledtv-side-bottom { left: 16%; right: 16%; width: 68%; bottom: 0; height: 14%; min-height: 44px; transform: translateY(20%); }

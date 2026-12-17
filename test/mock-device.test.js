@@ -169,6 +169,41 @@ describe('phone (app AmbiBack Cam)', () => {
     expect(await phone.client.camDetect(true)).toMatchObject({ state: 1 })
   })
 
+  it('sets layout, one colour and brightness of a lamp', async () => {
+    const c = phone.client
+    const wled = (await c.setReceiverValues('wled:aabbcc000001', { horizontal: 40, direction: 6 })).receivers.find((r) => r.id === 'wled:aabbcc000001')
+    expect(wled.layout).toMatchObject({ horizontal: '40', vertical: '18', direction: '6', maxhorizontal: '120' })
+    expect(wled).toMatchObject({ count: '100', tunes: '1' })
+    // One colour: the layout is gone until the lamp shows parts again
+    const lifx = () => c.getReceivers().then((d) => d.receivers.find((r) => r.id === 'lifx:d073d5000002'))
+    expect(await lifx()).toMatchObject({ single: '1', count: '16' })
+    expect((await lifx()).layout).toBeUndefined()
+    await c.setReceiverValues('lifx:d073d5000002', { single: 0 })
+    expect((await lifx()).layout).toMatchObject({ horizontal: '6', vertical: '3' })
+    await c.setReceiverValues('lifx:d073d5000002', { single: 1 })
+    expect((await lifx()).layout).toBeUndefined()
+    // Ranges, and only what the lamp has
+    await expect(c.setReceiverValues('wled:aabbcc000001', { horizontal: 121 })).rejects.toMatchObject({ kind: 'device' })
+    await expect(c.setReceiverValues('wled:aabbcc000001', { direction: 9 })).rejects.toMatchObject({ kind: 'device' })
+    await expect(c.setReceiverValues('wled:aabbcc000001', { brightness: 100 })).rejects.toMatchObject({ kind: 'device' })
+    await expect(c.setReceiverValues('nanoleaf:s19abc', { horizontal: 4 })).rejects.toMatchObject({ kind: 'device' })
+    await expect(c.setReceiverValues('lifx:d073d5000002', { horizontal: 4 })).rejects.toMatchObject({ kind: 'device' })
+    await expect(c.setReceiverValues('wled:aabbcc000001', { single: 1 })).rejects.toMatchObject({ kind: 'device' })
+    // An AmbiBack strip: 8 LEDs per side at least, brightness 5..255
+    await expect(c.setReceiverValues('ambiback:246f28000089', { horizontal: 7 })).rejects.toMatchObject({ kind: 'device' })
+    await expect(c.setReceiverValues('ambiback:246f28000089', { brightness: 4 })).rejects.toMatchObject({ kind: 'device' })
+    // A bad value changes nothing, also of the other values of the call
+    await expect(c.setReceiverValues('wled:aabbcc000001', { vertical: 20, direction: 0 })).rejects.toMatchObject({ kind: 'device' })
+    expect((await c.getReceivers()).receivers.find((r) => r.id === 'wled:aabbcc000001').layout.vertical).toBe('18')
+    // One colour goes first: switched off and laid out in one call
+    const both = (await c.setReceiverValues('lifx:d073d5000002', { single: 0, horizontal: 7 })).receivers.find((r) => r.id === 'lifx:d073d5000002')
+    expect(both).toMatchObject({ single: '0', layout: { horizontal: '7', vertical: '3', minhorizontal: '1' } })
+    const bright = (await c.setReceiverValues('ambiback:246f28000089', { brightness: 200 })).receivers.find((r) => r.id === 'ambiback:246f28000089')
+    expect(bright).toMatchObject({ brightness: '200', tunes: '1' })
+    expect(bright).not.toHaveProperty('count')
+  })
+
+
   it('lists lamps, switches and removes them', async () => {
     const c = phone.client
     const first = await c.getReceivers()
@@ -233,7 +268,10 @@ describe('phone (app AmbiBack Cam)', () => {
   it('with the right key on every request works like the phone without one', async () => {
     const c = withKey('test1234')
     locked.mock.log.length = 0
-    expect((await c.getReceivers()).receivers.length).toBe(6)
+    const lamps = (await c.getReceivers()).receivers
+    expect(lamps.length).toBe(6)
+    // Plays an older app: no layout, one colour or brightness per lamp
+    for (const r of lamps) for (const k of ['layout', 'single', 'brightness', 'count', 'tunes']) expect(r, `${r.id} ${k}`).not.toHaveProperty(k)
     await c.setMode(0)
     await c.setParam('setphonesmoothing', 10)
     expect(await c.camDetect(false)).toMatchObject({ state: 0 })

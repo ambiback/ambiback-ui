@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import de from '../i18n/de.js'
 import en from '../i18n/en.js'
 import { makeT } from '../i18n/index.js'
-import { ADD, brightnessPercent, brightnessValue, isIPv4, known, LAMP_KINDS, lampsBusy, MANUAL_KINDS, PHONE_ZONES, readLamps, readLampSettings, SEARCH, toggleZone, zonesFromMask } from './lamps.js'
+import { ADD, brightnessPercent, brightnessValue, isIPv4, known, LAMP_KINDS, lampsBusy, MANUAL_KINDS, PHONE_ZONES, readLamps, readLampSettings, readSetup, SEARCH, toggleZone, zonesFromMask } from './lamps.js'
 
 const answer = (search, add, message = '') => ({ receivers: [], search: { state: search, found: [] }, add: { state: add, message } })
 
@@ -88,5 +88,33 @@ describe('lamp settings of a Hue area', () => {
     expect(brightnessPercent(128)).toBe(50)
     expect(brightnessValue(100)).toBe(255)
     expect(brightnessValue(50)).toBe(128)
+  })
+})
+
+describe('setup of a lamp', () => {
+  const wled = { id: 'w', kind: 'wled', layout: { horizontal: '32', vertical: '18', direction: '1', minhorizontal: '1', maxhorizontal: '120', minvertical: '1', maxvertical: '60' }, count: '100', tunes: '1' }
+
+  it('reads layout, count and brightness, LEDs or sections', () => {
+    const s = readSetup(wled)
+    expect(s).toMatchObject({ layout: { horizontal: 32, vertical: 18, direction: 1, minHorizontal: 1, maxHorizontal: 120, minVertical: 1, maxVertical: 60 }, single: null, brightness: null, count: 100, tunes: true, leds: true, any: true })
+    expect(s.differs).toBe(null)
+    expect(readSetup({ ...wled, count: '120' }).differs).toEqual({ set: 100, count: 120 })
+    // Unknown count: no hint
+    expect(readSetup({ ...wled, count: '0' }).differs).toBe(null)
+    expect(readSetup({ ...wled, kind: 'govee' }).leds).toBe(false)
+    expect(readSetup({ kind: 'ambiback', brightness: '180' })).toMatchObject({ brightness: 180, any: true, layout: null })
+    // An AmbiBack strip has at least 8 LEDs per side
+    expect(readSetup({ kind: 'ambiback', layout: { ...wled.layout, minhorizontal: '8', minvertical: '8' } }).layout).toMatchObject({ minHorizontal: 8, minVertical: 8 })
+  })
+
+  it('one colour hides the layout and its hint', () => {
+    const s = readSetup({ kind: 'lifx', single: '1', count: '16' })
+    expect(s).toMatchObject({ single: true, layout: null, differs: null, any: true })
+    expect(readSetup({ ...wled, single: '1', count: '7' }).differs).toBe(null)
+  })
+
+  it('shows nothing new for an older app', () => {
+    expect(readSetup({ id: 'x', kind: 'wled', enabled: '1' })).toMatchObject({ any: false, tunes: null, layout: null, single: null, brightness: null })
+    expect(readSetup(null).any).toBe(false)
   })
 })
