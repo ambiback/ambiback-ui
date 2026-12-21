@@ -66,12 +66,15 @@ function PhoneCameraCards() {
     </section>
   )
 
-  const exposure = (has('phoneexposure') || has('phonelockexposure')) && (
+  // The app sets the exposure from the TV picture: no correction or lock by hand then
+  const tvExposure = has('phonetvexposure') && String(value('phonetvexposure')) === '1'
+  const exposure = (has('phoneexposure') || has('phonelockexposure') || has('phonetvexposure')) && (
     <section className="card" aria-labelledby="cam-exp-h" data-card="exposure">
       <h2 id="cam-exp-h">{t('phone.exposure.title')}</h2>
-      {has('phoneexposure') && hasRange(value, 'phoneexposure') && <ParamField def={paramDef('phoneexposure')} />}
-      {has('phonelockexposure') && <ParamField def={paramDef('phonelockexposure')} />}
-      <p className="hint">{t('phone.exposure.hint')}</p>
+      {has('phonetvexposure') && <ParamField def={paramDef('phonetvexposure')} />}
+      {!tvExposure && has('phoneexposure') && hasRange(value, 'phoneexposure') && <ParamField def={paramDef('phoneexposure')} />}
+      {!tvExposure && has('phonelockexposure') && <ParamField def={paramDef('phonelockexposure')} />}
+      <p className="hint">{t(tvExposure ? 'param.phonetvexposure.hint' : 'phone.exposure.hint')}</p>
     </section>
   )
 

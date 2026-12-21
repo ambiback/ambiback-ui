@@ -261,7 +261,7 @@ describe('phone (app AmbiBack Cam)', () => {
     expect(keys(false)).toEqual(['brightness', 'camautoonoff', 'devicename', ...phoneKeys].sort())
     expect(keys(true)).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'devicename', ...phoneKeys].sort())
     // Also without the reported values nothing of the firmware's tuning is offered.
-    const colourKeys = ['phoneareahori', 'phoneareavert', 'phoneautoblack', 'phoneblacklevel', 'phonebrightness', 'phonesaturation', 'phonestartonopen', 'phonewarmth', 'phonewidelens', 'phonezoom']
+    const colourKeys = ['phoneareahori', 'phoneareavert', 'phoneautoblack', 'phoneblacklevel', 'phonebrightness', 'phonesaturation', 'phonestartonopen', 'phonetvexposure', 'phonewarmth', 'phonewidelens', 'phonezoom']
     const all = visibleParams({ advanced: true, caps, params: null }).map((p) => p.key).sort()
     // The analysed picture edge (caminnerpreset) is the firmware's key, which the phone reports from app 0.9 on
     expect(all).toEqual(['brightness', 'camautoonoff', 'camdetaillevel', 'caminnerpreset', 'devicename', ...phoneKeys, ...colourKeys].sort())
@@ -316,7 +316,7 @@ describe('phone (app AmbiBack Cam)', () => {
 
   it('writes every phone setting with set<key> and hides it on firmware devices', () => {
     const phone = PARAMS.filter(isPhoneParam)
-    expect(phone.length).toBe(18)
+    expect(phone.length).toBe(19)
     for (const p of phone) {
       expect(p.write, p.key).toBe(`set${p.key}`)
       expect(p.via, p.key).toBeUndefined()

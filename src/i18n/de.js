@@ -708,6 +708,8 @@ export default {
   'param.phoneoffthreshold.hint': 'Ist das Bild so dunkel oder dunkler, gilt der Fernseher als aus.',
   'param.phonelockexposure': 'Belichtung und Weißabgleich festhalten',
   'param.phonelockexposure.hint': 'Dunkle Szenen bleiben dunkel und werden nicht aufgehellt.',
+  'param.phonetvexposure': 'Belichtung nur nach dem TV-Bild',
+  'param.phonetvexposure.hint': 'Das Handy regelt die Belichtung selbst und schaut dabei nur auf das TV-Bild: dunkler, sobald ein großer Teil davon hell ist, heller erst, wenn eine dunkle Szene länger dauert. Lampen, die die Wand um den TV beleuchten, machen den Bildschirm dann nicht mehr dunkler.',
   'param.phoneexposure': 'Belichtung',
   'param.phoneexposure.hint': 'Höher macht das Kamerabild heller. 0 = automatisch.',
   'param.phonemaxfps': 'Bilder pro Sekunde',

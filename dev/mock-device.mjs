@@ -45,7 +45,7 @@ const PHONE_PARAMS = {
   deviceversion: '0.1', deviceid: '0XFF00507BDF1E', devicemac: '0200507BDF1E', deviceip: '10.0.2.16',
   brightnesspreset: '999', brightness: '255', cammode: '2', camdetaillevel: '9', camresolution: '0', camautoonoff: '1',
   phone: '1', claimed: '0', phonereceivers: '1', phonelamps: '3', phonestream: '1', phonesmoothing: '30', phoneexposure: '0', phoneexposuremin: '-12', phoneexposuremax: '12', phonemaxfps: '30', phonemaxfpsmin: '10', phonemaxfpsmax: '30',
-  phonelockexposure: '1', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
+  phonelockexposure: '1', phonetvexposure: '0', phoneoffthreshold: '34', phonefrontcamera: '0', phoneautocorners: '0', phoneautostart: '0',
   phonesaturation: '100', phonewarmth: '0', phoneblacklevel: '0', phoneautoblack: '0', phonestartonopen: '0',
   phonewidelens: '0', phonezoom: '10', phonezoommin: '10', phonezoommax: '80',
   phonebrightness: '100', phonebrightnessmin: '10', phonebrightnessmax: '400',
@@ -54,7 +54,7 @@ const PHONE_PARAMS = {
   phonelicense: '1', phonesetkey: '1',
 }
 const PHONE_RANGES = {
-  brightness: [0, 255], camdetaillevel: [3, 15], camautoonoff: [0, 1], phonesmoothing: [0, 100], phonelockexposure: [0, 1],
+  brightness: [0, 255], camdetaillevel: [3, 15], camautoonoff: [0, 1], phonesmoothing: [0, 100], phonelockexposure: [0, 1], phonetvexposure: [0, 1],
   phoneoffthreshold: [5, 80], phonefrontcamera: [0, 1], phoneautocorners: [0, 1], phoneautostart: [0, 1],
   phonesaturation: [0, 200], phonewarmth: [-50, 50], phoneblacklevel: [0, 128], phoneautoblack: [0, 1], phonestartonopen: [0, 1], phonewidelens: [0, 1],
   caminnerpreset: [1, 5], phoneareahori: [1, 5], phoneareavert: [1, 5],

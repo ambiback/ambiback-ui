@@ -708,6 +708,8 @@ export default {
   'param.phoneoffthreshold.hint': 'When the picture is this dark or darker, the TV counts as off.',
   'param.phonelockexposure': 'Hold exposure and white balance',
   'param.phonelockexposure.hint': 'Dark scenes stay dark and are not brightened.',
+  'param.phonetvexposure': 'Exposure from the TV picture only',
+  'param.phonetvexposure.hint': 'The phone sets the exposure itself and looks only at the TV picture: lower as soon as a large part of it is bright, higher only when a dark scene lasts. Lamps that light the wall around the TV no longer make the screen darker.',
   'param.phoneexposure': 'Exposure',
   'param.phoneexposure.hint': 'Higher makes the camera picture brighter. 0 = automatic.',
   'param.phonemaxfps': 'Frames per second',
