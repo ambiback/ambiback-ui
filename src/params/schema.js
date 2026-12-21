@@ -222,6 +222,9 @@ export const PARAMS = [
   { key: 'phonesmoothing', write: 'setphonesmoothing', type: 'range', min: 0, max: 100, step: 1, page: 'light', section: 'phone', level: 'easy', when: phone, def: 30 },
   { key: 'phoneoffthreshold', write: 'setphoneoffthreshold', type: 'range', min: 5, max: 80, step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 34 },
   { key: 'phonelockexposure', write: 'setphonelockexposure', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 1 },
+  // The app sets the exposure itself from the TV picture only (app after 0.9); then the correction
+  // and the lock above are not shown.
+  { key: 'phonetvexposure', write: 'setphonetvexposure', type: 'bool', page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
   { key: 'phoneexposure', write: 'setphoneexposure', type: 'range', min: -12, max: 12, minKey: 'phoneexposuremin', maxKey: 'phoneexposuremax', step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 0 },
   // Frames per second the camera is asked for at most; the top is the fastest rate of its camera.
   { key: 'phonemaxfps', write: 'setphonemaxfps', type: 'range', min: 10, max: 60, minKey: 'phonemaxfpsmin', maxKey: 'phonemaxfpsmax', step: 1, page: 'camera', section: 'phone', level: 'easy', when: phone, def: 30 },
