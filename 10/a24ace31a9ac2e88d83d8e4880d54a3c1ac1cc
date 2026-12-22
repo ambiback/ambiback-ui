@@ -1,0 +1,26 @@
+src/components/TvGlow.jsx
+  s_aeddae003524c3::t_2d697ce6c002f1 16
+src/pages/LightPage.jsx
+  s_aeddae003524c3::t_cad27b2e47429e 108-109
+  s_aeddae003524c3::t_2d697ce6c002f1 13,19,86-88,91,110-111,113-114,371,375
+src/state/useCamStill.js
+  s_aeddae003524c3::t_2d697ce6c002f1 1-50
+e2e/next.spec.js
+  s_aeddae003524c3::t_2d697ce6c002f1 495-516
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "10a24ace31a9ac2e88d83d8e4880d54a3c1ac1cc",
+  "prompts": {},
+  "sessions": {
+    "s_aeddae003524c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47642c73-f1f3-43be-a1ce-53bea26fe6aa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
