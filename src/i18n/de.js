@@ -249,6 +249,8 @@ export default {
   'cam.takenAt': 'Bild von {time}',
   'cam.loading': 'Bild wird geladen …',
   'cam.live': 'Live-Bild der Kamera',
+  'cam.liveSwitch': 'Live-Video',
+  'cam.liveSwitch.hint': 'Bild der Kamera in Echtzeit, zum Einrichten und zur Fehlersuche. Danach ausschalten: Es kostet die Kamera Rechenzeit und WLAN.',
   'cam.tvAlt': 'Das Fernsehbild, wie die Kamera es sieht',
   'cam.newPicture': 'Neues Bild',
   'cam.cornerHelp': 'Ziehe die vier Punkte auf die Ecken des Fernsehbilds. Mit der Tastatur: Punkt wählen, Pfeiltasten (Umschalt = 5 %).',

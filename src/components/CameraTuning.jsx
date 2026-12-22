@@ -16,12 +16,13 @@ function timeText(date, lang) {
 /** Small camera picture that stays in view while tuning (sticky on wide screens). */
 function CamPreview() {
   const { api, caps, askKey } = useDevice()
-  const { t, lang } = usePrefs()
+  const { t, lang, camLive } = usePrefs()
   const [stamp, setStamp] = useState(() => Date.now())
   const [loaded, setLoaded] = useState(null)
   const c = api.client()
-  const video = useCamVideo(caps.camVideo && c ? c.camVideoUrl() : '', caps.keyOnAll ? askKey : null)
-  if (caps.camVideo && !video.failed) {
+  const wanted = caps.camVideo || (caps.camVideoChoice && camLive)
+  const video = useCamVideo(wanted && c ? c.camVideoUrl() : '', caps.keyOnAll ? askKey : null)
+  if (wanted && !video.failed) {
     // Exposure and the other values show at once in the live video
     return (
       <aside className="tuning-preview" aria-label={t('cam.alt')}>

@@ -249,6 +249,8 @@ export default {
   'cam.takenAt': 'Picture from {time}',
   'cam.loading': 'Loading picture …',
   'cam.live': 'Live camera picture',
+  'cam.liveSwitch': 'Live video',
+  'cam.liveSwitch.hint': 'The camera picture in real time, for setup and troubleshooting. Switch it off afterwards: it costs the camera computing time and Wi-Fi.',
   'cam.tvAlt': 'The TV picture as the camera sees it',
   'cam.newPicture': 'New picture',
   'cam.cornerHelp': 'Drag the four points onto the corners of the TV picture. With a keyboard: pick a point, use the arrow keys (Shift = 5 %).',

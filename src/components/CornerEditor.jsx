@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { CORNERS, readCorners } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
 import { useCamVideo } from '../state/useCamVideo.js'
+import CamLiveSwitch from './CamLiveSwitch.jsx'
+import CornerLoupe from './CornerLoupe.jsx'
 import SaveNote from './SaveNote.jsx'
 
 const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)))
@@ -16,17 +18,21 @@ function timeText(date, lang) {
 
 /**
  * Camera picture with the four TV corners. Drag a corner, or focus it and use
- * the arrow keys (1 %, with Shift 5 %). A phone with a live video shows it;
- * otherwise the picture only reloads on request.
+ * the arrow keys (1 %, with Shift 5 %); an enlarged view shows the corner that
+ * moves. A phone with a live video shows it, a camera controller when the user
+ * switches it on; otherwise the picture only reloads on request.
  */
 export default function CornerEditor({ reloadKey = 0 }) {
   const { params, api, caps, askKey } = useDevice()
-  const { t, lang } = usePrefs()
+  const { t, lang, camLive } = usePrefs()
   const [stamp, setStamp] = useState(() => Date.now())
   const [loaded, setLoaded] = useState(null)
   const [failed, setFailed] = useState(false)
   const [drag, setDrag] = useState(null) // { key, x, y }
   const [local, setLocal] = useState({})
+  // The corner that moves with the keys, and the size of the picture for the enlarged view
+  const [keyed, setKeyed] = useState('')
+  const [frame, setFrame] = useState(null)
   const boxRef = useRef(null)
   const [picture, setPicture] = useState('')
   // Height / width of the picture. A phone standing upright sends it upright.
@@ -51,9 +57,10 @@ export default function CornerEditor({ reloadKey = 0 }) {
   // The picture is fetched, not loaded by <img src>: an app that shows this UI
   // from an https page blocks http pictures, but lets fetch() through.
   const camClient = api.client()
-  const video = useCamVideo(caps.camVideo && camClient ? camClient.camVideoUrl() : '', caps.keyOnAll ? askKey : null)
+  const wanted = caps.camVideo || (caps.camVideoChoice && camLive)
+  const video = useCamVideo(wanted && camClient ? camClient.camVideoUrl() : '', caps.keyOnAll ? askKey : null)
   // Single pictures where there is no video, or while the phone sends none
-  const live = caps.camVideo && !video.failed
+  const live = wanted && !video.failed
   const camSrc = camClient && !live ? camClient.camUrl(stamp) : ''
   useEffect(() => {
     if (!camSrc) return undefined
@@ -116,12 +123,19 @@ export default function CornerEditor({ reloadKey = 0 }) {
     api.setCorner(CORNERS.indexOf(k), p.x, p.y)
   }
 
+  const measureFrame = () => {
+    const r = boxRef.current.getBoundingClientRect()
+    setFrame({ w: r.width, h: r.height, top: Math.max(0, -r.top), bottom: Math.min(r.height, window.innerHeight - r.top) })
+  }
+
   const fromEvent = (e) => {
     const r = boxRef.current.getBoundingClientRect()
     return { x: clamp(((e.clientX - r.left) / r.width) * 100), y: clamp(((e.clientY - r.top) / r.height) * 100) }
   }
 
   const pts = ['tl', 'tr', 'br', 'bl'].map((k) => `${pos(k).x},${pos(k).y * ratio}`).join(' ')
+  const zoomed = drag ? drag.key : keyed
+  const shownPicture = live ? video.picture : (failed ? '' : picture)
   // The box takes the shape of the picture; an upright one is only as high as the box is wide.
   const boxStyle = {
     aspectRatio: `1000 / ${Math.round(ratio * 1000)}`,
@@ -159,6 +173,8 @@ export default function CornerEditor({ reloadKey = 0 }) {
               onPointerDown={(e) => {
                 e.preventDefault()
                 e.currentTarget.setPointerCapture(e.pointerId)
+                measureFrame()
+                setKeyed('')
                 setDrag({ key: k, ...p })
               }}
               onPointerMove={(e) => {
@@ -169,16 +185,20 @@ export default function CornerEditor({ reloadKey = 0 }) {
                 setDrag(null)
               }}
               onPointerCancel={() => setDrag(null)}
+              onBlur={() => setKeyed('')}
               onKeyDown={(e) => {
                 const step = e.shiftKey ? 5 : 1
                 const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key]
                 if (!d) return
                 e.preventDefault()
+                measureFrame()
+                setKeyed(k)
                 commit(k, { x: clamp(p.x + d[0]), y: clamp(p.y + d[1]) })
               }}
             />
           )
         })}
+        {zoomed && frame && shownPicture && <CornerLoupe at={pos(zoomed)} src={shownPicture} points={pts} ratio={ratio} frame={frame} />}
       </div>
       {live ? (
         <div className="corners-bar">
@@ -192,6 +212,7 @@ export default function CornerEditor({ reloadKey = 0 }) {
           <button type="button" className="btn" onClick={() => { setFailed(false); setStamp(Date.now()) }}>{t('cam.newPicture')}</button>
         </div>
       )}
+      <CamLiveSwitch />
       <p className="hint">{t('cam.cornerHelp')}</p>
       {CORNERS.map((k, i) => <SaveNote key={k} k={`corner${i}`} />)}
     </div>

@@ -596,8 +596,8 @@ export function createMock(profile, peers = []) {
           return text(`hueVars['${id}'].enabled = ${l.enabled};\n${z}\nhueVars['${id}'].colbrightness = '${l.colbrightness || 255}';\nhueVars['${id}'].colcorred = '100';\nhueVars['${id}'].colcorgreen = '100';\nhueVars['${id}'].colcorblue = '100';`)
         }
         case '/cam.mjpeg': {
-          // The live video of a phone: the camera picture five times a second, with a frame counter
-          if (!profile.phone || profile.noCam) break
+          // The live video of a camera or a phone: the camera picture five times a second, with a frame counter
+          if (profile.noCam) break
           res.writeHead(200, { ...head('multipart/x-mixed-replace; boundary=frame') })
           let n = 0
           const send = () => {
