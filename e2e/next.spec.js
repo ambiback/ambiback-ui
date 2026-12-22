@@ -492,3 +492,25 @@ test('on a wide screen the camera picture does not slide over the values below',
   const below = await tuning.boundingBox()
   expect(left.y + left.height).toBeLessThanOrEqual(below.y + 1)
 })
+
+test('the TV of the light page shows what a camera controller sees', async ({ page }) => {
+  const videos = []
+  page.on('request', (r) => { if (r.url().includes('/cam.mjpeg')) videos.push(r.url()) })
+  await page.goto(URL(8088))
+  const modes = page.getByRole('group', { name: 'Modus' })
+  await modes.getByRole('button', { name: /^Kamera/ }).click()
+  const tv = page.getByRole('img', { name: 'Das Fernsehbild, wie die Kamera es sieht' })
+  await expect(tv).toBeVisible()
+  await expect(tv).toHaveAttribute('style', /matrix3d/)
+  // Single pictures renew themselves, without a video
+  const first = await tv.getAttribute('src')
+  await expect.poll(() => tv.getAttribute('src'), { timeout: 9000 }).not.toBe(first)
+  expect(videos).toEqual([])
+  await page.getByRole('switch', { name: /^Live-Video/ }).click()
+  await expect.poll(() => videos.length).toBe(1)
+  await expect(tv).toBeVisible()
+  // Another mode: no picture of the camera
+  await modes.getByRole('button', { name: /Ambient/ }).click()
+  await expect(tv).toHaveCount(0)
+  await expect(page.getByRole('switch', { name: /^Live-Video/ })).toHaveCount(0)
+})

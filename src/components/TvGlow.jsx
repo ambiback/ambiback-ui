@@ -13,7 +13,7 @@ function sideBackground(colors, vertical) {
 }
 
 /**
- * children: shown on the screen (the camera picture of a phone).
+ * children: shown on the screen (the picture of the camera).
  * area: { x, y } depth of the analysed band from the screen edge (fractions);
  * that band, used for the colours, is tinted on all four sides.
  */
