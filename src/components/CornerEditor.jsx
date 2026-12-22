@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CORNERS, readCorners } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
+import { fetchCamStill } from '../lib/camStill.js'
 import { useCamVideo } from '../state/useCamVideo.js'
 import CamLiveSwitch from './CamLiveSwitch.jsx'
 import CornerLoupe from './CornerLoupe.jsx'
@@ -72,22 +73,19 @@ export default function CornerEditor({ reloadKey = 0 }) {
       if (ctl) ctl.abort()
       else if (alive) setFailed(true)
     }, 15000)
-    fetch(camSrc, { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
-      .then((r) => {
-        // A phone with a device key refuses the picture without the right key:
-        // ask for it. The key is part of camSrc, so the picture loads again.
-        if (r.status === 403 && caps.keyOnAll && alive) askKey()
-        if (!r.ok) throw new Error(`HTTP ${r.status}`)
-        return r.blob()
-      })
+    fetchCamStill(camSrc, { signal: ctl ? ctl.signal : undefined })
       .then((b) => {
         if (!alive) return
         url = URL.createObjectURL(b)
         setPicture(url)
         setFailed(false)
       })
-      .catch(() => {
-        if (alive) setFailed(true)
+      .catch((err) => {
+        if (!alive) return
+        // A phone with a device key refuses the picture without the right key:
+        // ask for it. The key is part of camSrc, so the picture loads again.
+        if (err.status === 403 && caps.keyOnAll) askKey()
+        setFailed(true)
       })
       .finally(() => clearTimeout(timer))
     return () => {

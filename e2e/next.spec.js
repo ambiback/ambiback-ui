@@ -474,3 +474,43 @@ test('moving a TV corner shows it enlarged', async ({ page }) => {
   await page.keyboard.press('Tab')
   await expect(loupe).toHaveCount(0)
 })
+
+test('on a wide screen the camera picture does not slide over the values below', async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 1000 })
+  await page.addInitScript(() => localStorage.setItem('ambiback.next.advanced', '1'))
+  await page.goto(URL(8088, 'camera'))
+  // Both pictures of the page arrive, although the camera gives out one per second
+  for (const box of ['.corners-box', '.tuning-preview']) {
+    await expect.poll(() => page.locator(`${box} > img`).evaluate((i) => i.naturalWidth)).toBeGreaterThan(0)
+  }
+  // All groups open: the page is long enough to scroll past the picture
+  await page.locator('.tuning-groups details').evaluateAll((all) => all.forEach((d) => { d.open = true }))
+  const tuning = page.locator('section[aria-labelledby="tuning-h"]')
+  await tuning.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 100))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
+  const left = await page.locator('.col-main').boundingBox()
+  const below = await tuning.boundingBox()
+  expect(left.y + left.height).toBeLessThanOrEqual(below.y + 1)
+})
+
+test('the TV of the light page shows what a camera controller sees', async ({ page }) => {
+  const videos = []
+  page.on('request', (r) => { if (r.url().includes('/cam.mjpeg')) videos.push(r.url()) })
+  await page.goto(URL(8088))
+  const modes = page.getByRole('group', { name: 'Modus' })
+  await modes.getByRole('button', { name: /^Kamera/ }).click()
+  const tv = page.getByRole('img', { name: 'Das Fernsehbild, wie die Kamera es sieht' })
+  await expect(tv).toBeVisible()
+  await expect(tv).toHaveAttribute('style', /matrix3d/)
+  // Single pictures renew themselves, without a video
+  const first = await tv.getAttribute('src')
+  await expect.poll(() => tv.getAttribute('src'), { timeout: 9000 }).not.toBe(first)
+  expect(videos).toEqual([])
+  await page.getByRole('switch', { name: /^Live-Video/ }).click()
+  await expect.poll(() => videos.length).toBe(1)
+  await expect(tv).toBeVisible()
+  // Another mode: no picture of the camera
+  await modes.getByRole('button', { name: /Ambient/ }).click()
+  await expect(tv).toHaveCount(0)
+  await expect(page.getByRole('switch', { name: /^Live-Video/ })).toHaveCount(0)
+})

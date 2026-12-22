@@ -10,11 +10,13 @@ import ResetButton from '../components/ResetButton.jsx'
 import SaveNote from '../components/SaveNote.jsx'
 import Slider from '../components/Slider.jsx'
 import TvGlow from '../components/TvGlow.jsx'
+import CamLiveSwitch from '../components/CamLiveSwitch.jsx'
 import TvPicture from '../components/TvPicture.jsx'
 import {
   analysedArea, BRIGHTNESS_PRESETS, CAM_INNER_PRESETS, COLOR_PRESETS, HEALTH_SCENES, isHealthScene, MODE, MOTION_PRESETS, paramDef, PHONE_INNER_DEPTH, PRESET_CUSTOM, readCorners, SCENES, SWATCHES, visibleParams,
 } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
+import { useCamStill } from '../state/useCamStill.js'
 import { useCamVideo } from '../state/useCamVideo.js'
 import { HUE_SOLID_COLOR_VERSION } from '../state/caps.js'
 import { getLastColor, getWizardState, KEYS, read, setLastColor, setWizardState, write } from '../state/storage.js'
@@ -81,9 +83,12 @@ function FoldCard({ id, title, hint, folded, head, children }) {
   )
 }
 
+// A camera controller in camera mode: time between two pictures on the TV
+const STILL_MS = 5000
+
 export default function LightPage() {
   const { value, caps, params, api, base, status, askKey } = useDevice()
-  const { t, advanced, lang } = usePrefs()
+  const { t, advanced, lang, camLive } = usePrefs()
   const [lastColor, setLastColorState] = useState(() => getLastColor(base))
   const [askPulse, setAskPulse] = useState(null)
   const [wizardState, setWizardStateLocal] = useState(() => getWizardState(base))
@@ -99,10 +104,14 @@ export default function LightPage() {
   }
   const has = (k) => params && Object.prototype.hasOwnProperty.call(params, k)
 
-  // A phone shows on the TV what its camera sees between the corners, live
   const camClient = api.client()
-  const showVideo = caps.camVideo && mode === MODE.CAMERA && Boolean(camClient)
+  // In camera mode the TV shows what the camera sees between the corners.
+  // A phone sends its video; a camera controller too while the user has it on, else single pictures
+  const showCam = mode === MODE.CAMERA && Boolean(camClient)
+  const showVideo = showCam && (caps.camVideo || (caps.camVideoChoice && camLive))
   const video = useCamVideo(showVideo ? camClient.camVideoUrl() : '', caps.keyOnAll ? askKey : null)
+  const still = useCamStill(showCam && caps.camVideoChoice && (!showVideo || video.failed) ? camClient : null, STILL_MS)
+  const tvPicture = (showVideo && video.picture) || still
 
   // TV preview content
   const allScenes = [...SCENES, ...HEALTH_SCENES]
@@ -359,10 +368,11 @@ export default function LightPage() {
         note={note}
         area={mode === MODE.CAMERA ? analysedArea(areaValues, caps.phone) : null}
       >
-        {showVideo && video.picture && <TvPicture src={video.picture} corners={readCorners(params)} alt={t('cam.tvAlt')} />}
+        {tvPicture && <TvPicture src={tvPicture} corners={readCorners(params)} alt={t('cam.tvAlt')} />}
       </TvGlow>
 
       <ModeTiles />
+      {showCam && caps.camVideoChoice && <section className="card" aria-label={t('cam.liveSwitch')}><CamLiveSwitch /></section>}
       {/* Where the light goes: next to the mode, not inside the brightness settings */}
       {caps.phone && caps.lamps && <p className="lamps-link"><a className="btn" href="#/lamps" data-testid="lamps-link">{t('lamps.link')}</a></p>}
 

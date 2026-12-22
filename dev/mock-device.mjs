@@ -540,6 +540,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 export function createMock(profile, peers = []) {
   const P = makeParams(profile)
   const log = []
+  let lastCamJpg = 0
   let detect = { state: 0, message: '', polls: 0 }
   let update = null
   const hueLights = {}
@@ -613,6 +614,14 @@ export function createMock(profile, peers = []) {
         }
         case '/cam.jpg':
           if (profile.noCam) break
+          // Like the firmware: one picture per second
+          if (!profile.phone) {
+            if (Date.now() - lastCamJpg < 1000) {
+              res.writeHead(503, head('text/plain'))
+              return res.end('ERROR: TOO FREQUENT - wait a few seconds')
+            }
+            lastCamJpg = Date.now()
+          }
           res.writeHead(200, head('image/svg+xml'))
           return res.end(CAM_SVG)
         case '/setcamerapoint': {
