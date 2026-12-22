@@ -1,0 +1,53 @@
+e2e/next.spec.js
+  s_aeddae003524c3::t_93a1d2abe7078f 430-476
+src/i18n/de.js
+  s_aeddae003524c3::t_93a1d2abe7078f 252-253
+src/lib/loupe.test.js
+  s_aeddae003524c3::t_93a1d2abe7078f 1-22
+src/components/CornerLoupe.jsx
+  s_aeddae003524c3::t_93a1d2abe7078f 1-26
+src/components/CornerEditor.jsx
+  s_aeddae003524c3::t_93a1d2abe7078f 5-6,21-23,27,33-35,60-61,63,126-130,137-138,176-177,188,194-195,201,215
+dev/mock-device.mjs
+  s_aeddae003524c3::t_93a1d2abe7078f 599-600
+src/lib/loupe.js
+  s_aeddae003524c3::t_93a1d2abe7078f 1-25
+src/components/CamLiveSwitch.jsx
+  s_aeddae003524c3::t_93a1d2abe7078f 1-10
+src/components/CameraTuning.jsx
+  s_aeddae003524c3::t_93a1d2abe7078f 19,23-25
+src/api/device.js
+  s_aeddae003524c3::t_93a1d2abe7078f 232
+src/i18n/en.js
+  s_aeddae003524c3::t_93a1d2abe7078f 252-253
+src/styles.css
+  s_aeddae003524c3::t_93a1d2abe7078f 451-463
+src/state/useCamVideo.js
+  s_aeddae003524c3::t_93a1d2abe7078f 1,5-79,82,85,93-95,99-102,104-106,108-110,112-117,121
+src/state/caps.js
+  s_aeddae003524c3::t_93a1d2abe7078f 27,79-81
+src/state/PrefsProvider.jsx
+  s_aeddae003524c3::t_93a1d2abe7078f 11-13,31
+AGENTS.md
+  s_aeddae003524c3::t_f7f997969be8d6 26-28
+README.de.md
+  s_aeddae003524c3::t_c049bab554cd78 14
+README.md
+  s_aeddae003524c3::t_f03dea0eb9c55c 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2e878112d6b3edce1778a436b1dfc9f210d32d4d",
+  "prompts": {},
+  "sessions": {
+    "s_aeddae003524c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47642c73-f1f3-43be-a1ce-53bea26fe6aa",
+        "model": "unknown"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
