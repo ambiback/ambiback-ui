@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CAMERA_SECTIONS, paramDef, visibleParams } from '../params/schema.js'
 import { useDevice, usePrefs } from '../state/context.js'
+import { fetchCamStill } from '../lib/camStill.js'
 import { useCamVideo } from '../state/useCamVideo.js'
 import ParamField from './ParamField.jsx'
 import ResetButton from './ResetButton.jsx'
@@ -18,11 +19,38 @@ function CamPreview() {
   const { api, caps, askKey } = useDevice()
   const { t, lang, camLive } = usePrefs()
   const [stamp, setStamp] = useState(() => Date.now())
-  const [loaded, setLoaded] = useState(null)
+  const [still, setStill] = useState(null) // { src, at }
+  const [failed, setFailed] = useState(false)
   const c = api.client()
   const wanted = caps.camVideo || (caps.camVideoChoice && camLive)
   const video = useCamVideo(wanted && c ? c.camVideoUrl() : '', caps.keyOnAll ? askKey : null)
-  if (wanted && !video.failed) {
+  const live = wanted && !video.failed
+  const camSrc = c && !live ? c.camUrl(stamp) : ''
+  useEffect(() => {
+    if (!camSrc) return undefined
+    let url = ''
+    let alive = true
+    // AbortController is missing in the old WebViews (Chrome 64) the app supports.
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null
+    fetchCamStill(camSrc, { signal: ctl ? ctl.signal : undefined })
+      .then((b) => {
+        if (!alive) return
+        url = URL.createObjectURL(b)
+        setStill({ src: url, at: new Date() })
+      })
+      .catch(() => {
+        if (alive) setFailed(true)
+      })
+    return () => {
+      alive = false
+      if (ctl) ctl.abort()
+      if (url) URL.revokeObjectURL(url)
+      setStill(null)
+      setFailed(false)
+    }
+  }, [camSrc])
+
+  if (live) {
     // Exposure and the other values show at once in the live video
     return (
       <aside className="tuning-preview" aria-label={t('cam.alt')}>
@@ -33,9 +61,9 @@ function CamPreview() {
   }
   return (
     <aside className="tuning-preview" aria-label={t('cam.alt')}>
-      {c && <img src={c.camUrl(stamp)} alt={t('cam.alt')} onLoad={() => setLoaded(new Date())} />}
+      {still && <img src={still.src} alt={t('cam.alt')} />}
       <div className="corners-bar">
-        <span className="hint">{loaded ? t('cam.takenAt', { time: timeText(loaded, lang) }) : t('cam.loading')}</span>
+        <span className="hint">{still ? t('cam.takenAt', { time: timeText(still.at, lang) }) : t(failed ? 'cam.noPicture' : 'cam.loading')}</span>
         <button type="button" className="btn" onClick={() => setStamp(Date.now())}>{t('cam.newPicture')}</button>
       </div>
     </aside>
