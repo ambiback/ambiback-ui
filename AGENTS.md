@@ -23,6 +23,9 @@ Key concepts:
 - **API layer** (`src/api/device.js`): "ERROR" texts are errors despite HTTP 200,
   two requests at a time, timeouts, merged writes, device key on protected
   parameters, `403 device_claimed` asks for the key.
+- **Live video** (`/cam.mjpeg`): a phone always shows it (`caps.camVideo`), a camera
+  controller only while the user switches it on (`caps.camVideoChoice`, `camLive`).
+  The firmware sends one video at a time, so `useCamVideo` shares one connection per address.
 - **Phone** (Android app "AmbiBack Cam", `"phone": "1"` in the parameters):
   answers the same API with fewer features. `caps.phone` hides what only the
   firmware has; its own settings are the `phone*` entries of the parameter

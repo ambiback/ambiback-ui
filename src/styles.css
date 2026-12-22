@@ -448,6 +448,19 @@ input[type='range']:disabled { opacity: 0.5; }
 .corner-handle.is-drag { cursor: grabbing; }
 .corner-handle.is-drag::after { inset: 8px; }
 .corner-handle:focus-visible { outline: 3px solid #ffffff; outline-offset: -4px; }
+.corner-loupe {
+  position: absolute; overflow: hidden; border-radius: 50%; background: #000000; pointer-events: none;
+  box-shadow: 0 0 0 2px #ffcc00, 0 0 0 4px rgb(0 0 0 / 0.6);
+}
+.corner-loupe-view { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.corner-loupe-view svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.corner-loupe-view polygon { fill: none; stroke: #ffcc00; stroke-width: 0.3; }
+/* Where the corner is */
+.corner-loupe::before, .corner-loupe::after {
+  content: ''; position: absolute; z-index: 1; left: 50%; top: 50%; background: #ffcc00; box-shadow: 0 0 0 1px #000000;
+}
+.corner-loupe::before { width: 20px; height: 2px; margin: -1px 0 0 -10px; }
+.corner-loupe::after { width: 2px; height: 20px; margin: -10px 0 0 -1px; }
 .corners-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .detect { margin-top: 12px; }
 
