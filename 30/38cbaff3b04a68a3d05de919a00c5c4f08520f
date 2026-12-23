@@ -1,0 +1,79 @@
+src/state/caps.js
+  s_a3535a67901553::t_1dce16e21ad0cc 27,36-37,63-65
+dev/README.md
+  s_a3535a67901553::t_3ec2011d77ee5d 82
+src/i18n/de.js
+  s_a3535a67901553::t_20d00efeac3b05 1045
+  s_a3535a67901553::t_c5d276c79f3cf6 995-1044,1046-1070
+src/api/device.js
+  s_a3535a67901553::t_1dce16e21ad0cc 265-280
+test/mock-device.test.js
+  s_a3535a67901553::t_c5d276c79f3cf6 5,285-324
+  s_a3535a67901553::t_ca5773ef8a7bcc 325
+src/lib/govee.js
+  s_a3535a67901553::t_1dce16e21ad0cc 1-106
+src/components/GoveeLight.jsx
+  s_a3535a67901553::t_c5d276c79f3cf6 1-97
+AGENTS.md
+  s_a3535a67901553::t_bee752788d8ac9 113
+src/pages/HuePage.jsx
+  s_a3535a67901553::t_3ec2011d77ee5d 4,78
+README.de.md
+  s_a3535a67901553::t_bee752788d8ac9 16
+src/pages/GoveePage.jsx
+  s_a3535a67901553::t_bee752788d8ac9 177
+  s_a3535a67901553::t_c5d276c79f3cf6 1-176,178-249
+src/components/LedLayout.jsx
+  s_a3535a67901553::t_3ec2011d77ee5d 26-28,50,52,62,69,71,73,75,80
+src/lib/search.js
+  s_a3535a67901553::t_1dce16e21ad0cc 17,35-36
+src/components/ReceiverSetup.jsx
+  s_a3535a67901553::t_1dce16e21ad0cc 4,18
+src/App.jsx
+  s_a3535a67901553::t_1dce16e21ad0cc 5,74
+src/state/useOptimistic.js
+  s_a3535a67901553::t_1dce16e21ad0cc 1-29
+src/i18n/en.js
+  s_a3535a67901553::t_20d00efeac3b05 1045
+  s_a3535a67901553::t_c5d276c79f3cf6 995-1044,1046-1070
+src/params/schema.js
+  s_a3535a67901553::t_1dce16e21ad0cc 7,207-210,452
+src/routes.js
+  s_a3535a67901553::t_1dce16e21ad0cc 2,37,43
+dev/mock-device.mjs
+  s_a3535a67901553::t_3ec2011d77ee5d 4,11-12,42-43,422-534,590,599,625,668,679-680
+src/components/Shell.jsx
+  s_a3535a67901553::t_3ec2011d77ee5d 16-18,34-35,75-77,80
+test/fixtures/firmware-params.json
+  s_a3535a67901553::t_1dce16e21ad0cc 2,135-138,255-256
+src/components/LightsSwitch.jsx
+  s_a3535a67901553::t_3ec2011d77ee5d 1-17
+src/components/GoveeAccount.jsx
+  s_a3535a67901553::t_c5d276c79f3cf6 1-71
+src/lib/govee.test.js
+  s_a3535a67901553::t_c5d276c79f3cf6 1-53
+README.md
+  s_a3535a67901553::t_bee752788d8ac9 16
+e2e/govee.spec.js
+  s_a3535a67901553::t_fb0eed5ef48f82 20
+  s_a3535a67901553::t_20d00efeac3b05 1-19,21-115
+src/styles.css
+  s_a3535a67901553::t_bee752788d8ac9 233
+  s_a3535a67901553::t_c5d276c79f3cf6 231-232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3038cbaff3b04a68a3d05de919a00c5c4f08520f",
+  "prompts": {},
+  "sessions": {
+    "s_a3535a67901553": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "36c255b6-1234-41d8-82ca-7263b0912223",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
