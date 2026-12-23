@@ -13,6 +13,7 @@ It is part of the [AmbiBack project](https://github.com/ambiback). [AmbiBack Man
 - **Light:** mode, brightness, ambient colours and scenes, colour strength and motion.
 - **TV:** LED layout on a drawn TV, camera picture with the TV corners (also found automatically on newer firmware; an enlarged view helps while you move them, live video can be switched on), picture settings, where the colours go.
 - **Device:** name, Wi-Fi, firmware updates (every published version with its changes), restart, device key, Philips Hue, and in Advanced all other settings, DreamScreen, debugging, a parameter setter and the raw data.
+- **Lamps:** on controllers whose firmware supports it, Govee lights next to Philips Hue: search and add them, segments per side or one colour, brightness; optionally names and segments from the Govee account.
 - A setup wizard, a device switcher, and a search over all settings.
 - Easy shows what you need day to day; the **Advanced** switch under Device shows every setting. German and English, light and dark follow the browser.
 

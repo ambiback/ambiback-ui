@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import Dialog from '../components/Dialog.jsx'
 import HueLights from '../components/HueLights.jsx'
+import LightsSwitch from '../components/LightsSwitch.jsx'
 import LedLayoutCard from '../components/LedLayoutCard.jsx'
 import ParamField from '../components/ParamField.jsx'
 import ResetButton from '../components/ResetButton.jsx'
@@ -74,6 +75,7 @@ export default function HuePage() {
   return (
     <div className="page">
       <h1>{t('hue.title')}</h1>
+      <LightsSwitch current="hue" />
 
       <section className="card" aria-label={t('hue.title')} data-param="hue">
         <Toggle label={t('param.huesupportenabled')} checked={on} onChange={(v) => api.setParam(paramDef('huesupportenabled'), v ? 1 : 0)} saveKey="huesupportenabled" />

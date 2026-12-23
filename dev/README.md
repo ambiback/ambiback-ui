@@ -79,6 +79,7 @@ same origin:
 | Development build, newer than the latest release | http://127.0.0.1:8096/ |
 | Phone with the app "AmbiBack Cam" | http://127.0.0.1:8097/ |
 | Phone with a device key (`test1234`) | http://127.0.0.1:8098/ |
+| Firmware with Govee support | http://127.0.0.1:8099/ |
 
 The two phone profiles answer like the app "AmbiBack Cam": `"phone": "1"` in
 `/getparamatersasjson`, the `phone*` settings, battery, licence and TV state in

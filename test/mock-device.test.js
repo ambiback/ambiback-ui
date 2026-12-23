@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createMock, PROFILES } from '../dev/mock-device.mjs'
 import { createDeviceClient } from '../src/api/device.js'
+import { goveeBusy, readGovee } from '../src/lib/govee.js'
 import { deriveCaps } from '../src/state/caps.js'
 
 const servers = []
@@ -279,5 +280,46 @@ describe('phone (app AmbiBack Cam)', () => {
     expect(locked.mock.log.length).toBe(5)
     for (const line of locked.mock.log) expect(line, line).toMatch(/[?&]claimkey=test1234$/)
     expect(await phone.client.checkKey('anything')).toBe(true) // no key set: every key is right
+  })
+})
+
+describe('Govee lights of a controller', () => {
+  const read = async (c) => readGovee(await c.getGovee())
+
+  it('has the page only with firmware that supports Govee', async () => {
+    expect(deriveCaps(await led.client.getParams())).toMatchObject({ hue: true, govee: false, lights: false })
+    const { client } = await start('govee')
+    expect(deriveCaps(await client.getParams())).toMatchObject({ hue: true, govee: true, lights: true })
+  })
+
+  it('searches, adds, changes and removes a light', async () => {
+    const { client } = await start('govee')
+    expect(goveeBusy(readGovee(await client.searchGovee()))).toBe(true)
+    let g = await read(client)
+    if (goveeBusy(g)) g = await read(client)
+    expect(g.found.map((f) => [f.sku, f.slot])).toEqual([['H619A', 0], ['H60A1', -1]])
+    g = readGovee(await client.addGovee('192.168.1.72'))
+    expect(g.lights[1]).toMatchObject({ slot: 1, sku: 'H60A1', enabled: true, mode: 0 })
+    g = readGovee(await client.setGovee(1, { mode: 1, brightness: 40, name: 'Decke & Co' }))
+    expect(g.lights[1]).toMatchObject({ mode: 1, brightness: 40, name: 'Decke & Co' })
+    await expect(client.setGovee(1, { top: 0, right: 0, bottom: 0, left: 0 })).rejects.toMatchObject({ kind: 'device', message: 'ERROR, invalid value' })
+    g = readGovee(await client.deleteGovee(1))
+    expect(g.lights).toHaveLength(1)
+  })
+
+  it('needs the device key for everything but reading and settings', async () => {
+    const mock = createMock({ ...PROFILES.govee, claimKey: 'test-key' })
+    await new Promise((r) => mock.server.listen(0, '127.0.0.1', r))
+    servers.push(mock.server)
+    const baseUrl = `http://127.0.0.1:${mock.server.address().port}`
+    const without = createDeviceClient({ baseUrl, pageProtocol: 'http:' })
+    await without.getGovee()
+    await without.setGovee(0, { brightness: 50 })
+    for (const c of [() => without.searchGovee(), () => without.addGovee('192.168.1.72'), () => without.deleteGovee(0), () => without.setGoveeKey(''), () => without.askGoveeCloud()]) {
+      await expect(c()).rejects.toMatchObject({ kind: 'claimed' })
+    }
+    const withKey = createDeviceClient({ baseUrl, pageProtocol: 'http:', getClaimKey: () => 'test-key' })
+    await withKey.searchGovee()
+    expect(mock.log.filter((l) => /setgoveelight|getgoveelights/.test(l)).some((l) => l.includes('claimkey'))).toBe(false)
   })
 })

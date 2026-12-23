@@ -1,5 +1,5 @@
 {
- "source": "ambiback/ambiback-firmware@bcff091 ambiwebserver_api.cpp handleGetParametersAsJson",
+ "source": "ambiback/ambiback-firmware@bcff091 ambiwebserver_api.cpp handleGetParametersAsJson; Govee from ambiback/ambiback-firmware@aa198f1 (pull request 39)",
  "names": [
   "devicetype",
   "deviceversion",
@@ -132,6 +132,10 @@
   "hueframelength",
   "huehandshaketimeout",
   "huepreset",
+  "goveesupportenabled",
+  "goveefps",
+  "goveemaxlights",
+  "goveemaxsegments",
   "dreamscreensupport",
   "dreamscreenemulation",
   "dreamscreengroupid",
@@ -248,6 +252,8 @@
   "setframedelay",
   "setframelength",
   "setframesmoothing",
+  "setgoveefps",
+  "setgoveesupport",
   "sethorizontal",
   "sethuebridgeclientkey",
   "sethuebridgeip",

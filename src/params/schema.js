@@ -4,7 +4,7 @@
 //   write    name for /setparam (or /setpreset when via = 'preset')
 //   type     'range' | 'select' | 'bool'
 //   min/max/step, options (for select)
-//   page     'light' | 'tv' | 'camera' | 'hue' | 'device'
+//   page     'light' | 'tv' | 'camera' | 'hue' | 'govee' | 'device'
 //   section  group on the page
 //   level    'easy' | 'advanced'
 //   when     optional (caps) => bool, device condition
@@ -203,6 +203,10 @@ export const PARAMS = [
   { key: 'huepreset', write: 'sethuepreset', via: 'preset', type: 'select', options: [1, 2, 3, PRESET_CUSTOM], page: 'hue', section: 'hue-advanced', level: 'advanced', when: (c) => c.hue, def: 2 },
   { key: 'hueframelength', write: 'sethueframelength', type: 'range', min: 20, max: 100, step: 5, page: 'hue', section: 'hue-advanced', level: 'advanced', when: (c) => c.hue, preset: 'huepreset', def: 28 },
   { key: 'huehandshaketimeout', write: 'sethuehandshaketimeout', type: 'range', min: 5, max: 60, step: 1, page: 'hue', section: 'hue-advanced', level: 'advanced', when: (c) => c.hue, preset: 'huepreset', def: 10 },
+
+  // Govee lights the controller drives itself (firmware with Govee support). The lights are not parameters: /getgoveelights
+  { key: 'goveesupportenabled', write: 'setgoveesupport', type: 'bool', page: 'govee', section: 'govee', level: 'easy', when: (c) => c.govee, def: 0 },
+  { key: 'goveefps', write: 'setgoveefps', type: 'range', min: 5, max: 30, step: 1, page: 'govee', section: 'govee-advanced', level: 'advanced', when: (c) => c.govee, def: 25 },
 
   // Where the colours go (camera page on cameras, see pageFor). Value: MAC of the target, '' = this device drives the LEDs.
   { key: 'ambibackrelayto', write: 'setrelaytarget', type: 'text', page: 'tv', section: 'target', level: 'easy', when: (c) => c.relay, protected: true, def: '' },
@@ -445,4 +449,5 @@ export const RESETS = {
   'light:ambient': [['param', 'ambientspeed', 5], ['param', 'ambientintensity', 80], ['param', 'ambienthealthintensity', 80]],
   'tv:cam-area': [['preset', 'caminnerpreset', 3]],
   'hue:advanced': [['preset', 'huepreset', 2]],
+  'govee:advanced': [['param', 'goveefps', 25]],
 }

@@ -24,7 +24,7 @@ const has = (params, key) => Object.prototype.hasOwnProperty.call(params, key)
  */
 export function deriveCaps(params, relayTo) {
   if (!params) {
-    return { known: false, camera: false, ambient: false, scenes: false, solidColor: false, bridge: false, relay: false, relayTarget: false, hue: false, dreamscreen: false, led: false, ownLeds: false, tvPage: true, cameraPage: false, phone: false, lamps: false, camVideo: false, camVideoChoice: false, keyOnAll: false, phoneLicense: false, phoneSetKey: false }
+    return { known: false, camera: false, ambient: false, scenes: false, solidColor: false, bridge: false, relay: false, relayTarget: false, hue: false, govee: false, lights: false, dreamscreen: false, led: false, ownLeds: false, tvPage: true, cameraPage: false, phone: false, lamps: false, camVideo: false, camVideoChoice: false, keyOnAll: false, phoneLicense: false, phoneSetKey: false }
   }
   // A phone running the app "AmbiBack Cam" answers the same API with fewer
   // features: camera mode and off only, no LEDs of its own, no Ambient, no
@@ -33,6 +33,8 @@ export function deriveCaps(params, relayTo) {
   const type = String(params.devicetype || '').toLowerCase()
   const bridge = !phone && type.includes('bridge')
   const hue = !phone && (has(params, 'huesupportenabled') || has(params, 'huebridgeip'))
+  // Govee lights on the controller itself, from firmware with Govee support
+  const govee = !phone && has(params, 'goveesupportenabled')
   const camera = has(params, 'camresolution') || has(params, 'cammode')
   const led = !phone && has(params, 'vertical') && has(params, 'horizontal')
   const relay = !phone && has(params, 'ambibackrelayto')
@@ -58,6 +60,9 @@ export function deriveCaps(params, relayTo) {
     relay,
     relayTarget,
     hue,
+    govee,
+    // Hue and Govee share one tab "Lamps" with a switch between them
+    lights: hue && govee,
     dreamscreen: !phone && (has(params, 'dreamscreensupport') || has(params, 'dreamscreengroupid')),
     // The bridge has no LEDs of its own and no camera, so it gets no TV page:
     // its picture layout sits on the Hue page and its relay target on the
