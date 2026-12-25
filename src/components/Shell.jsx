@@ -13,6 +13,9 @@ const TABS = [
   // A lamp with a shade: the bulb is the Light tab
   { id: 'lamps', icon: <><path d="M8.5 4h7l3.5 8H5z" /><path d="M12 12v8M8 20.5h8" /></>, need: 'lamps' },
   { id: 'hue', icon: <><path d="M12 3v4M5.5 14a6.5 6.5 0 0 1 13 0z" /><path d="M10 17.5a2 2 0 0 0 4 0" /></>, need: 'hue' },
+  // Hue and Govee on one controller: one tab, the page switches between them
+  { id: 'lights', icon: <><path d="M8.5 4h7l3.5 8H5z" /><path d="M12 12v8M8 20.5h8" /></>, need: 'lights', label: 'tab.lamps', routes: ['hue', 'govee'] },
+  { id: 'govee', icon: <><path d="M4 15c0-6 3-9 8-9s8 3 8 9" /><path d="M4 19v.01M8 19v.01M12 19v.01M16 19v.01M20 19v.01" /></>, need: 'govee' },
   { id: 'live', icon: <path d="M3 12h4l2.5-6 5 12 2.5-6h4" /> },
   { id: 'device', icon: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M10 7h4M12 17h.01" /></> },
 ]
@@ -28,7 +31,8 @@ export default function Shell({ route, hideNav = false, children }) {
   const [switching, setSwitching] = useState(false)
   // Inside the AmbiBack Manager the app shows the name and switches devices itself.
   const embedded = isEmbedded()
-  const tabs = TABS.filter((tab) => !tab.need || caps[tab.need])
+  const tabs = TABS.filter((tab) => (!tab.need || caps[tab.need]) && !(caps.lights && (tab.id === 'hue' || tab.id === 'govee')))
+  const isOn = (tab) => (tab.routes ? tab.routes.includes(route) : route === tab.id)
   const name = (status && status.devicename) || (params && params.devicename) || (target && !target.sameOrigin ? hostOf(base) : '') || t('app.title')
 
   return (
@@ -68,12 +72,12 @@ export default function Shell({ route, hideNav = false, children }) {
         {tabs.map((tab) => (
           <a
             key={tab.id}
-            href={`#/${tab.id}`}
-            className={`tab ${route === tab.id ? 'is-on' : ''}`}
-            aria-current={route === tab.id ? 'page' : undefined}
+            href={`#/${tab.routes ? tab.routes[0] : tab.id}`}
+            className={`tab ${isOn(tab) ? 'is-on' : ''}`}
+            aria-current={isOn(tab) ? 'page' : undefined}
           >
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tab.icon}</svg>
-            <span>{t(`tab.${tab.id}`)}</span>
+            <span>{t(tab.label || `tab.${tab.id}`)}</span>
           </a>
         ))}
       </nav>

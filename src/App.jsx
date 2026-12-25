@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import ConnectForm from './components/ConnectForm.jsx'
 import Shell from './components/Shell.jsx'
 import DevicePage from './pages/DevicePage.jsx'
+import GoveePage from './pages/GoveePage.jsx'
 import HuePage from './pages/HuePage.jsx'
 import LampsPage from './pages/LampsPage.jsx'
 import LightPage from './pages/LightPage.jsx'
@@ -70,6 +71,7 @@ export default function App() {
   else if (route === 'live') page = <LivePage />
   else if (shown === 'lamps') page = <LampsPage />
   else if (shown === 'hue') page = <HuePage />
+  else if (shown === 'govee') page = <GoveePage />
   else if (shown === 'tv') page = <TvPage />
   else if (shown === 'camera') page = <CameraPage />
   else page = <LightPage />

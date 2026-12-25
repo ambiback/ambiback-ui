@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Mock AmbiBack devices for development and tests. No real hardware needed.
 //
-//   node dev/mock-device.mjs            all profiles, ports 8088-8098
+//   node dev/mock-device.mjs            all profiles, ports 8088-8099
 //   node dev/mock-device.mjs led 9000   one profile on one port
 //
 // Profiles: cam, led, bridge, claimed (device key "test-key"),
 // old (firmware without /camdetect), slow (1.5 s per answer),
 // camfail (corner detection fails), devbuild, phone (a phone running the app
 // "AmbiBack Cam", with lamps), phonekey (the same with device key "test1234";
-// MOCK_PHONE_KEY sets another key).
+// MOCK_PHONE_KEY sets another key), govee (firmware that drives Govee lights;
+// an API key with "BAD" in it is refused).
 // A simulated Philips Hue bridge runs on port 8095 (pair with 127.0.0.1:8095).
 // Every mock also serves ./dist, so http://127.0.0.1:8088/ is the UI talking
 // to that mock from the same origin, and /ui is the loader page the firmware
@@ -38,6 +39,8 @@ const PROFILES = {
   // settings and lamps. With a device key every call but parameters and status needs it.
   phone: { port: 8097, type: 'AmbiBack_Cam_Phone_Controller', name: 'AmbiBack Cam Pixel', mode: '3', phone: true },
   phonekey: { port: 8098, type: 'AmbiBack_Cam_Phone_Controller', name: 'Handy mit Schlüssel', mode: '3', phone: true, claimKey: process.env.MOCK_PHONE_KEY || 'test1234' },
+  // Firmware that drives Govee lights itself
+  govee: { port: 8099, type: 'AmbiBack LED Controller', name: 'Govee Leiste', mode: '1', noCam: true, govee: true },
 }
 
 // What the phone app reports (all values are strings) and what it accepts.
@@ -416,6 +419,119 @@ function createPhone(profile, P) {
   }
 }
 
+// What answers a search on the network, and what the Govee account lists (one light with LAN Control off)
+const GOVEE_LAN = [
+  { ip: '192.168.1.71', id: '1F:80:C5:32:32:36:72:4E', sku: 'H619A' },
+  { ip: '192.168.1.72', id: '2A:11:D0:C9:07:55:10:3B', sku: 'H60A1' },
+]
+const GOVEE_ACCOUNT = [
+  { id: '1F80C5323236724E', sku: 'H619A', name: 'TV Lightstrip', segments: 15 },
+  { id: '2A11D0C90755103B', sku: 'H60A1', name: 'Deckenlampe', segments: 13 },
+  { id: '3C22E1DA18662A4C', sku: 'H6076', name: 'Stehlampe Ecke', segments: 7 },
+]
+const GOVEE_SIDES = ['top', 'right', 'bottom', 'left']
+const goveePlain = (id) => String(id).toLowerCase().replace(/[:-]/g, '')
+
+/** /getgoveelights and the calls around it (ambiwebserver_api.cpp of the firmware). Returns { json }, { text }, { status } or null. */
+function createGovee(profile, P) {
+  const slots = [null, null, null, null]
+  slots[0] = { ip: '192.168.1.71', id: GOVEE_LAN[0].id, sku: 'H619A', name: 'TV Lightstrip', enabled: 1, mode: 0, brightness: 100, top: 5, right: 2, bottom: 5, left: 3, direction: 7 }
+  let search = { state: 0, polls: 0, found: [] }
+  const cloud = { key: '', state: 0, polls: 0, error: '', devices: [] }
+  const account = (id) => cloud.devices.find((d) => goveePlain(d.id) === goveePlain(id))
+  const askCloud = () => { if (cloud.key) Object.assign(cloud, { state: 1, polls: 0, error: '' }) }
+  const list = () => {
+    if (search.state === 1 && ++search.polls >= 2) {
+      search = { state: 2, polls: 0, found: search.ip ? GOVEE_LAN.filter((l) => l.ip === search.ip) : GOVEE_LAN }
+    }
+    if (cloud.state === 1 && ++cloud.polls >= 2) {
+      if (/BAD/.test(cloud.key)) Object.assign(cloud, { state: 3, error: 'key', devices: [] })
+      else Object.assign(cloud, { state: 2, devices: GOVEE_ACCOUNT })
+    }
+    const live = P.goveesupportenabled === '1' && ['1', '2', '3'].includes(P.ledmode)
+    const lights = slots.flatMap((l, slot) => (l ? [{
+      slot, ...l, state: live && l.enabled ? 'running' : 'off', answered: l.id ? 1 : 0, fps: live && l.enabled ? Number(P.goveefps) : 0,
+    }] : []))
+    return { json: {
+      lights, search: search.state,
+      found: search.found.map((f) => ({ ...f, slot: slots.findIndex((l) => l && l.ip === f.ip) })),
+      cloud: { key: cloud.key ? 1 : 0, state: cloud.state, error: cloud.error, devices: cloud.devices },
+    } }
+  }
+  const error = (s) => ({ text: `ERROR, ${s}` })
+  /** `l` with the settings of the request, or null when one is out of range. */
+  const withParams = (l, q) => {
+    const next = { ...l }
+    const ranges = { enabled: [0, 1], mode: [0, 1], brightness: [1, 100], top: [0, 128], right: [0, 128], bottom: [0, 128], left: [0, 128], direction: [1, 8] }
+    for (const [k, [lo, hi]] of Object.entries(ranges)) {
+      if (!q.has(k)) continue
+      if (!/^\d{1,3}$/.test(q.get(k)) || Number(q.get(k)) < lo || Number(q.get(k)) > hi) return null
+      next[k] = Number(q.get(k))
+    }
+    if (q.has('name')) next.name = q.get('name').replace(/["\\;<>]/g, '').slice(0, 32)
+    const sum = GOVEE_SIDES.reduce((n, s) => n + next[s], 0)
+    return sum >= 1 && sum <= 128 ? next : null
+  }
+  return (u) => {
+    const q = u.searchParams
+    const ADMIN = ['/goveesearch', '/addgoveelight', '/deletegoveelight', '/setgoveekey', '/goveecloud']
+    if (ADMIN.includes(u.pathname) && profile.claimKey && q.get('claimkey') !== profile.claimKey) return { status: 403 }
+    const slot = /^[0-3]$/.test(q.get('slot') || '') && slots[Number(q.get('slot'))] ? Number(q.get('slot')) : -1
+    switch (u.pathname) {
+      case '/getgoveelights': return list()
+      case '/goveesearch':
+        if (q.has('ip') && !IPV4.test(q.get('ip'))) return error('invalid address')
+        search = { state: 1, polls: 0, found: [], ip: q.get('ip') }
+        if (cloud.state !== 2) askCloud()
+        return list()
+      case '/addgoveelight': {
+        const ip = q.get('ip') || ''
+        if (!IPV4.test(ip)) return error('invalid address')
+        let i = slots.findIndex((l) => l && l.ip === ip)
+        const fresh = i < 0
+        if (fresh) i = slots.indexOf(null)
+        if (i < 0) return error('no free slot')
+        const seen = search.found.find((f) => f.ip === ip)
+        let l = fresh ? { ip, id: '', sku: '', name: '', enabled: 1, mode: 0, brightness: 100, top: 5, right: 3, bottom: 5, left: 3, direction: 7 } : slots[i]
+        if (seen) l = { ...l, id: seen.id, sku: seen.sku }
+        const known = fresh && l.id && account(l.id)
+        if (known) {
+          const side = Math.floor(known.segments * 3 / 16)
+          const rest = known.segments - 2 * side
+          l = { ...l, name: known.name, left: side, right: side, bottom: Math.floor(rest / 2), top: rest - Math.floor(rest / 2) }
+        }
+        const next = withParams(l, q)
+        if (!next) return error('invalid value')
+        slots[i] = next
+        return list()
+      }
+      case '/setgoveelight': {
+        if (slot < 0) return error('invalid slot')
+        const next = withParams(slots[slot], q)
+        if (!next) return error('invalid value')
+        slots[slot] = next
+        return list()
+      }
+      case '/deletegoveelight':
+        if (slot < 0) return error('invalid slot')
+        slots[slot] = null
+        return list()
+      case '/setgoveekey': {
+        const k = (q.get('key') ?? '?').trim()
+        if (k && !/^[A-Za-z0-9-]{8,64}$/.test(k)) return error('invalid key')
+        Object.assign(cloud, { key: k, state: 0, polls: 0, error: '', devices: [] })
+        askCloud()
+        return list()
+      }
+      case '/goveecloud':
+        if (!cloud.key) return error('no key')
+        askCloud()
+        return list()
+      default: return null
+    }
+  }
+}
+
 // Status values that move a little on every call, like a running device.
 function wave(period, amp) {
   return Math.sin((Date.now() / 1000 / period) * Math.PI * 2) * amp
@@ -471,6 +587,7 @@ const DEFAULTS = {
   camwpc: '1', camlenc: '1', camrawgma: '1', camaec: '1', camdcw: '1', camquality: '12', camfreq: '10', camfbcount: '2', camperformance: '5',
   deviceid: 'AB12CD', devicemac: '24:6F:28:AB:12:CD', deviceip: '192.168.1.50', buttonmode: '0', wififailhandling: '0', ambibackrelayto: '', ambibackrelaymode: '1',
   wifino11b: '0', wifino11n: '0', fadesmooth: '0', relaypace: '1', relaypacebadms: '120', relaypacegoodms: '50', relaymaxfps: '0',
+  goveesupportenabled: '1', goveefps: '25', goveemaxlights: '4', goveemaxsegments: '128',
 }
 
 // Firmware ranges for the Light page (ambiwebserver_api.cpp).
@@ -479,6 +596,7 @@ const RANGES = {
   colorboost: [0, 255], colorboostbalance: [0, 100], colorboostmin: [0, 255], colorboostthreshold: [0, 255],
   colorboostred: [0, 255], colorboostgreen: [0, 255], colorboostblue: [0, 255],
   ambientpreset: [0, 15], ambientspeed: [1, 10], ambientintensity: [1, 100], ambienthealthintensity: [1, 100],
+  goveesupport: [0, 1], goveefps: [5, 30],
   framesmoothing: [0, 8], framelength: [10, 100], framedelay: [10, 500],
 }
 const PROTECTED = new Set(['setwififail', 'setrelaymode', 'setrelaytarget', 'setrelaytodirect', 'setdebugserial', 'setdebugsyslog', 'setwifiapenable', 'setprovisioningenable', 'sethuebridgeip', 'setrelaypace', 'setrelaypacebadms', 'setrelaypacegoodms', 'setrelaymaxfps', 'setwifino11b', 'setwifino11n'])
@@ -504,6 +622,7 @@ export function makeParams(profile) {
   p.devicetype = profile.type
   p.devicename = profile.name
   p.ledmode = profile.mode
+  if (!profile.govee) for (const k of Object.keys(p)) if (/^govee/.test(k)) delete p[k]
   if (profile.version) p.deviceversion = profile.version
   // The firmware catalog (releases.json) is served by the mock itself, like GitHub Pages
   p.firmwarebaseurl = profile.noCamdetect ? '' : `http://127.0.0.1:${profile.port}/firmware/esp32/ttgo`
@@ -546,6 +665,7 @@ export function createMock(profile, peers = []) {
   const hueLights = {}
   const claimed = (u) => profile.claimKey && u.searchParams.get('claimkey') !== profile.claimKey
   const phone = profile.phone ? createPhone(profile, P) : null
+  const govee = profile.govee ? createGovee(profile, P) : null
   const server = http.createServer((req, res) => {
     const forbidden = () => {
       res.writeHead(403, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
@@ -556,8 +676,8 @@ export function createMock(profile, peers = []) {
     const text = (s) => { res.writeHead(200, head('text/plain')); res.end(s) }
     const json = (o) => { res.writeHead(200, head('application/json')); res.end(JSON.stringify(o)) }
     const answer = () => {
-      if (/^\/(set|get|delete|search|add|check|cam)/.test(u.pathname) && (phone || u.pathname.startsWith('/set'))) log.push(u.pathname + u.search)
-      const own = phone && phone(u)
+      if (/^\/(set|get|delete|search|add|check|cam)/.test(u.pathname) && (phone || u.pathname.startsWith('/set') || /govee/.test(u.pathname))) log.push(u.pathname + u.search)
+      const own = (phone || govee || (() => null))(u)
       if (own) {
         if (own.status === 403) return forbidden()
         if (own.status) { res.writeHead(own.status, head('text/plain')); return res.end('Not found') }

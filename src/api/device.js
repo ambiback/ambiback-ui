@@ -262,6 +262,22 @@ export function createDeviceClient({
     hueLightSettings: (id) => request(`/controllersettings_hue.js?id=${enc(id)}`),
     setHueLight: (param, id, value, zone) =>
       mergedWrite(`hue:${param}:${id}:${zone ?? ''}`, (v) => `/setparam?param=${enc(param)}&id=${enc(id)}&value=${enc(v)}${zone !== undefined ? `&zone=${enc(zone)}` : ''}`, value),
+    // Govee lights the controller drives itself. All answer like getGovee.
+    // Search, adding, removing and the Govee account need the device key once the device is claimed.
+    /** { lights, search: 0..2, found, cloud: { key, state: 0..3, error, devices } } */
+    getGovee: () => request('/getgoveelights', 'jsonOrError'),
+    searchGovee: () => request(withClaimKey('/goveesearch'), 'jsonOrError'),
+    addGovee: (ip) => request(withClaimKey(`/addgoveelight?ip=${enc(ip)}`), 'jsonOrError'),
+    /** Some of enabled, mode, brightness, top, right, bottom, left, direction, name. Writes of the same fields merge while waiting. */
+    setGovee: (slot, values) => {
+      const keys = Object.keys(values).sort()
+      return mergedWrite(`gv:${slot}:${keys.join(',')}`, (v) => `/setgoveelight?slot=${enc(slot)}${keys.map((k) => `&${k}=${enc(v[k])}`).join('')}`, values, 'jsonOrError')
+    },
+    deleteGovee: (slot) => request(withClaimKey(`/deletegoveelight?slot=${enc(slot)}`), 'jsonOrError'),
+    /** API key of the Govee account, '' removes it. The device never gives it out again. */
+    setGoveeKey: (key) => request(withClaimKey(`/setgoveekey?key=${enc(key)}`), 'jsonOrError'),
+    /** Asks the Govee account again for names and segments. */
+    askGoveeCloud: () => request(withClaimKey('/goveecloud'), 'jsonOrError'),
     // Phone (app "AmbiBack Cam"): device key and lamps. Ids and keys contain ':', '|' and '/'.
     /** True when `key` is the device key (or the device has none), false when it is refused. */
     checkKey: (key) =>

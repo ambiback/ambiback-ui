@@ -23,8 +23,9 @@ function arrowPath(corner, cw) {
 /**
  * The TV as a drawing: the sides with LEDs, the start corner and the
  * direction. `onSide(side)` makes the sides buttons (the device's own LEDs);
- * without it every side is lit and only drawn (a lamp of a phone).
- * `onCorner(corner)` and `onDirection(cw)` set where and which way it runs.
+ * without it the sides are only drawn (a lamp of a phone), all lit unless `on` says otherwise.
+ * `onCorner(corner)` and `onDirection(cw)` set where and which way it runs;
+ * without them the start and the direction are left out (a lamp with one colour).
  */
 export function LedLayoutView({ corner, cw, on = () => true, onSide, onCorner, onDirection, label, saveKeys = [] }) {
   const { t } = usePrefs()
@@ -46,9 +47,9 @@ export function LedLayoutView({ corner, cw, on = () => true, onSide, onCorner, o
             <span>{t(`side.${s}`)}</span>
           </button>
         ) : (
-          <span key={s} className={`ledtv-side ledtv-side-${s} is-on is-static`} aria-hidden="true"><span>{t(`side.${s}`)}</span></span>
+          <span key={s} className={`ledtv-side ledtv-side-${s} ${on(s) ? 'is-on' : ''} is-static`} aria-hidden="true"><span>{t(`side.${s}`)}</span></span>
         )))}
-        {CORNERS.map((c) => (
+        {onCorner && CORNERS.map((c) => (
           <button
             key={c}
             type="button"
@@ -58,25 +59,25 @@ export function LedLayoutView({ corner, cw, on = () => true, onSide, onCorner, o
             onClick={() => onCorner(c)}
           />
         ))}
-        <svg className="ledtv-arrow" viewBox="0 0 100 62.5" aria-hidden="true">
+        {onDirection && <svg className="ledtv-arrow" viewBox="0 0 100 62.5" aria-hidden="true">
           <defs>
             <marker id={markerId} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
               <path d="M0 0 L10 5 L0 10 z" />
             </marker>
           </defs>
           <path d={arrow.d} markerEnd={`url(#${markerId})`} />
-        </svg>
+        </svg>}
       </div>
-      <p className="ledtv-summary" aria-live="polite">
+      {onDirection && <p className="ledtv-summary" aria-live="polite">
         {t('leds.summary', { corner: t(`corner.${corner}`), dir: t(cw ? 'leds.cw' : 'leds.ccw') })}
-      </p>
+      </p>}
       {saveKeys.map((k) => <SaveNote key={k} k={k} />)}
-      <Choice
+      {onDirection && <Choice
         label={t('leds.direction')}
         value={cw ? 'cw' : 'ccw'}
         options={[{ value: 'cw', label: t('leds.cw') }, { value: 'ccw', label: t('leds.ccw') }]}
         onChange={(v) => onDirection(v === 'cw')}
-      />
+      />}
     </div>
   )
 }

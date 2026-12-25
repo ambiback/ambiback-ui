@@ -110,6 +110,7 @@ cd dev
   is added, ensure the corresponding param exists or gate it accordingly.
 - Advanced Mode should hide risky actions (e.g., WPS, debug toggles) by default.
 - The local proxy defaults to GitHub Pages if no `dist/` exists or Node is too old.
+- Govee (`caps.govee`, firmware with `goveesupportenabled`): `src/pages/GoveePage.jsx`, `src/lib/govee.js`, `/getgoveelights` and the calls around it. With Hue and Govee (`caps.lights`) both pages share the tab "Lamps". The API key of the Govee account is never read back; use invented keys only.
 - Navigation: bottom tabs Light, TV, Device on phones, a sidebar from 900 px. A phone device gets Light, Camera, Lamps, Live, Device.
 - Advanced Mode is stored in `localStorage` (`ambiback.next.advanced`).
 - Device URL can be injected via `?device=<ip>` and is stored in `localStorage`.

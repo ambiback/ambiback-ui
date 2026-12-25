@@ -14,6 +14,7 @@ const SECTION_LABEL = {
   target: 'target.heading',
   general: 'section.general',
   hue: 'hue.title',
+  govee: 'govee.title',
   phone: 'section.phone',
   phonearea: 'param.caminnerpreset',
 }
@@ -31,6 +32,8 @@ const EXTRAS = [
   { key: 'reboot', label: 'reboot.button', page: 'device', section: 'device.actions', level: 'easy', fw: true },
   { key: 'claimkey', label: 'key.label', page: 'device', section: 'device.actions', level: 'easy' },
   { key: 'hue', label: 'hue.title', page: 'hue', section: 'hue.title', level: 'easy', need: 'hue' },
+  { key: 'govee', label: 'govee.lights', page: 'govee', section: 'govee.title', level: 'easy', need: 'govee' },
+  { key: 'goveekey', label: 'govee.key', page: 'govee', section: 'govee.account', level: 'easy', need: 'govee' },
   { key: 'lamps', label: 'lamps.title', page: 'lamps', section: 'lamps.title', level: 'easy', need: 'lamps' },
   { key: 'wps', label: 'wps.button', page: 'device', section: 'section.debug', level: 'advanced', fw: true },
   { key: 'paramsetter', label: 'section.paramsetter', page: 'device', section: 'device.advanced', level: 'advanced' },

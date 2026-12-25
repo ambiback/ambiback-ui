@@ -13,6 +13,7 @@ Sie gehört zum [AmbiBack-Projekt](https://github.com/ambiback). Der [AmbiBack M
 - **Licht:** Modus, Helligkeit, Ambient-Farben und Szenen, Farbstärke und Bewegung.
 - **Fernseher:** LED-Anordnung am gezeichneten TV, Kamerabild mit den Ecken des Fernsehers (mit neuerer Firmware auch automatisch gefunden; eine Lupe hilft beim Verschieben, Live-Video ist zuschaltbar), Bildeinstellungen, wohin die Farben gehen.
 - **Gerät:** Name, WLAN, Firmware-Update (alle veröffentlichten Versionen mit ihren Änderungen), Neustart, Geräteschlüssel, Philips Hue, und in Advanced alle weiteren Einstellungen, DreamScreen, Fehlersuche, Parameter setzen und Rohdaten.
+- **Lampen:** bei Controllern mit passender Firmware Govee-Leuchten neben Philips Hue: suchen und hinzufügen, Segmente je Seite oder eine Farbe, Helligkeit; auf Wunsch Namen und Segmente aus dem Govee-Konto.
 - Ein Einrichtungsassistent, ein Geräteumschalter und eine Suche über alle Einstellungen.
 - Easy zeigt, was man im Alltag braucht; der Schalter **Advanced** unter Gerät zeigt alle Einstellungen. Deutsch und Englisch, hell und dunkel folgen dem Browser.
 

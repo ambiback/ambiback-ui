@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
 import { readSetup } from '../lib/lamps.js'
 import { decodeDirection, encodeDirection } from '../params/schema.js'
 import { usePrefs } from '../state/context.js'
+import { useOptimistic } from '../state/useOptimistic.js'
 import { LedLayoutView } from './LedLayout.jsx'
 import Notice from './Notice.jsx'
 import Slider from './Slider.jsx'
@@ -15,29 +15,9 @@ import Toggle from './Toggle.jsx'
  */
 export default function ReceiverSetup({ receiver, write }) {
   const { t } = usePrefs()
-  // A change shows at once and stays until the phone's answer is in
-  const [over, setOver] = useState({})
-  const turn = useRef({})
+  const [get, set] = useOptimistic(write)
   const s = readSetup(receiver)
   if (!s.any) return null
-
-  const set = (values) => {
-    const keys = Object.keys(values)
-    const mine = {}
-    for (const k of keys) {
-      turn.current[k] = (turn.current[k] || 0) + 1
-      mine[k] = turn.current[k]
-    }
-    setOver((o) => ({ ...o, ...values }))
-    Promise.resolve(write(values)).finally(() => {
-      setOver((o) => {
-        const next = { ...o }
-        for (const k of keys) if (turn.current[k] === mine[k]) delete next[k]
-        return next
-      })
-    })
-  }
-  const get = (k, v) => (k in over ? over[k] : v)
 
   const name = receiver.name || receiver.ip
   const single = s.single === null ? false : Boolean(get('single', s.single))
