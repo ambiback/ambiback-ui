@@ -128,7 +128,7 @@ export function createDeviceClient({
   const keyed = (path) => (keyOnAll() ? withClaimKey(path) : path)
 
   /** `quiet`: a refusal is the answer the caller asked for (checkKey), not news for onClaimed. */
-  async function rawRequest(pathIn, as, quiet = false) {
+  async function rawRequest(pathIn, as, quiet = false, { form = null, timeout = timeoutMs } = {}) {
     if (closed) throw new DeviceError('aborted', 'Connection closed')
     const path = keyed(pathIn)
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null
@@ -136,10 +136,15 @@ export function createDeviceClient({
     const timer = setTimeout(() => {
       timedOut = true
       if (ctrl) ctrl.abort()
-    }, timeoutMs)
+    }, timeout)
     let res
     try {
-      res = await fetchImpl(url(path), { mode: 'cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      res = await fetchImpl(url(path), {
+        mode: 'cors',
+        cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined,
+        ...(form ? { method: 'POST', body: new URLSearchParams(form) } : {}),
+      })
     } catch (err) {
       if (timedOut) throw new DeviceError('timeout', 'The device did not answer in time')
       if (blockedByPage) throw new DeviceError('blocked', 'The browser blocked the connection to the device')
@@ -256,7 +261,17 @@ export function createDeviceClient({
     autoUpdate: (version) => request(withClaimKey(`/autoupdate?version=${enc(version)}`), 'json'),
     updateStatus: () => request('/updatestatus', 'json'),
     updatePageUrl: () => url('/update'),
-    scanNetworks: () => request('/getscannetworksasjson', 'json'),
+    /** The firmware answers when the scan is through, after up to 15 s. */
+    scanNetworks: () => schedule(() => rawRequest('/getscannetworksasjson', 'json', false, { timeout: Math.max(timeoutMs, 17000) })),
+    /** { ssid, main, backup, onbackup, state: ''|trying|ok|failed, new, reason, uptime } */
+    getWifi: () => request('/getwifi', 'json'),
+    /** Try another network. In the body, so the password is in no address. password null: the device takes its saved one. */
+    setWifi: (ssid, password) =>
+      schedule(async () => {
+        const answer = await rawRequest(withClaimKey('/setwifi'), 'json', false, { form: password == null ? { ssid } : { ssid, password } })
+        if (!answer.success) throw new DeviceError('device', answer.error)
+        return answer
+      }),
     // Hue
     refreshHue: () => request('/refresh_hue_devices'),
     hueLightSettings: (id) => request(`/controllersettings_hue.js?id=${enc(id)}`),
