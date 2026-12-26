@@ -6,6 +6,7 @@ import PhoneLicense from '../components/PhoneLicense.jsx'
 import ParamField from '../components/ParamField.jsx'
 import { ListedParams } from '../components/ParamControls.jsx'
 import TargetPicker from '../components/TargetPicker.jsx'
+import WifiCard from '../components/WifiCard.jsx'
 import TextField from '../components/TextField.jsx'
 import { hostOf } from '../api/device.js'
 import { paramDef, visibleParams } from '../params/schema.js'
@@ -252,6 +253,8 @@ export default function DevicePage() {
       )}
 
       {params && !caps.phone && <FirmwareCard />}
+
+      {caps.wifiSwitch && <WifiCard />}
 
       {params && !caps.phone && (
         <section className="card" aria-labelledby="act-h">

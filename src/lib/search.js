@@ -29,6 +29,7 @@ const EXTRAS = [
   { key: 'advanced', label: 'settings.advanced', page: 'device', section: 'settings.title', level: 'easy' },
   { key: 'lang', label: 'settings.language', page: 'device', section: 'settings.title', level: 'easy' },
   { key: 'firmware', label: 'fw.title', page: 'device', section: 'device.title', level: 'easy', fw: true },
+  { key: 'wifiswitch', label: 'wifi.title', page: 'device', section: 'device.title', level: 'easy', need: 'wifiSwitch' },
   { key: 'reboot', label: 'reboot.button', page: 'device', section: 'device.actions', level: 'easy', fw: true },
   { key: 'claimkey', label: 'key.label', page: 'device', section: 'device.actions', level: 'easy' },
   { key: 'hue', label: 'hue.title', page: 'hue', section: 'hue.title', level: 'easy', need: 'hue' },

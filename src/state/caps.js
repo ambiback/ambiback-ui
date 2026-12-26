@@ -24,7 +24,7 @@ const has = (params, key) => Object.prototype.hasOwnProperty.call(params, key)
  */
 export function deriveCaps(params, relayTo) {
   if (!params) {
-    return { known: false, camera: false, ambient: false, scenes: false, solidColor: false, bridge: false, relay: false, relayTarget: false, hue: false, govee: false, lights: false, dreamscreen: false, led: false, ownLeds: false, tvPage: true, cameraPage: false, phone: false, lamps: false, camVideo: false, camVideoChoice: false, keyOnAll: false, phoneLicense: false, phoneSetKey: false }
+    return { known: false, camera: false, ambient: false, scenes: false, solidColor: false, bridge: false, relay: false, relayTarget: false, hue: false, govee: false, wifiSwitch: false, lights: false, dreamscreen: false, led: false, ownLeds: false, tvPage: true, cameraPage: false, phone: false, lamps: false, camVideo: false, camVideoChoice: false, keyOnAll: false, phoneLicense: false, phoneSetKey: false }
   }
   // A phone running the app "AmbiBack Cam" answers the same API with fewer
   // features: camera mode and off only, no LEDs of its own, no Ambient, no
@@ -61,6 +61,8 @@ export function deriveCaps(params, relayTo) {
     relayTarget,
     hue,
     govee,
+    // Another Wi-Fi network with a way back (/getwifi, /setwifi)
+    wifiSwitch: !phone && String(params.wifiswitch) === '1',
     // Hue and Govee share one tab "Lamps" with a switch between them
     lights: hue && govee,
     dreamscreen: !phone && (has(params, 'dreamscreensupport') || has(params, 'dreamscreengroupid')),

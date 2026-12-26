@@ -624,6 +624,7 @@ export function makeParams(profile) {
   p.ledmode = profile.mode
   if (!profile.govee) for (const k of Object.keys(p)) if (/^govee/.test(k)) delete p[k]
   if (profile.version) p.deviceversion = profile.version
+  if (profile.govee) p.wifiswitch = '1'
   // The firmware catalog (releases.json) is served by the mock itself, like GitHub Pages
   p.firmwarebaseurl = profile.noCamdetect ? '' : `http://127.0.0.1:${profile.port}/firmware/esp32/ttgo`
   if (profile.noCam) {
@@ -663,6 +664,8 @@ export function createMock(profile, peers = []) {
   let detect = { state: 0, message: '', polls: 0 }
   let update = null
   const hueLights = {}
+  const wifi = { main: 'Heimnetz', backup: '', state: '', reason: '', new: '', start: Date.now() - 3600000, until: 0 }
+  const wifiJson = (error = '') => ({ success: error ? 0 : 1, error, ssid: wifi.main, main: wifi.main, backup: wifi.backup, onbackup: 0, state: wifi.state, new: wifi.new, reason: wifi.reason, uptime: Math.floor((Date.now() - wifi.start) / 1000) })
   const claimed = (u) => profile.claimKey && u.searchParams.get('claimkey') !== profile.claimKey
   const phone = profile.phone ? createPhone(profile, P) : null
   const govee = profile.govee ? createGovee(profile, P) : null
@@ -705,7 +708,29 @@ export function createMock(profile, peers = []) {
           P.deviceversion = update.version
           update = null
           return json({ status: 0, reboot: 1 })
-        case '/getscannetworksasjson': return json({ networks: { 0: { SSID: 'Heimnetz' }, 1: { SSID: 'DreamScreen-1234' } } })
+        case '/getscannetworksasjson': return json({ networks: { 0: { SSID: 'Heimnetz', RSSI: '-52', ENC: '3' }, 1: { SSID: 'DreamScreen-1234', RSSI: '-60', ENC: '0' }, 2: { SSID: 'Arbeitszimmer', RSSI: '-71', ENC: '3' }, 3: { SSID: 'Heimnetz', RSSI: '-80', ENC: '3' } } })
+        case '/getwifi': {
+          if (wifi.until && Date.now() < wifi.until) return req.destroy()   // restarting
+          wifi.until = 0
+          return json(wifiJson())
+        }
+        case '/setwifi': {
+          if (claimed(u)) return forbidden()
+          let body = ''
+          req.on('data', (d) => { body += d })
+          req.on('end', () => {
+            const f = new URLSearchParams(body)
+            const ssid = f.get('ssid') || ''
+            const password = f.get('password')
+            if (password == null && ![wifi.main, wifi.backup].includes(ssid)) return json(wifiJson('password missing'))
+            json(wifiJson())
+            // Every password but "wrongpass" works
+            const ok = password !== 'wrongpass'
+            if (ok && ssid !== wifi.main) { wifi.backup = wifi.main; wifi.main = ssid }
+            Object.assign(wifi, { new: ssid, state: ok ? 'ok' : 'failed', reason: ok ? '' : 'password', until: Date.now() + 2000, start: Date.now() })
+          })
+          return undefined
+        }
         case '/refresh_hue_devices':
         case '/refresh_dreamscreen_devices':
         case '/dreamscreenaddtonetwork':
