@@ -1,0 +1,40 @@
+src/api/device.js
+  s_8c11a9493c76b3::t_e630e24ac81c12 131,139,142-147,264-274
+dev/mock-device.mjs
+  s_8c11a9493c76b3::t_e630e24ac81c12 627,667-668,711-733
+src/components/WifiCard.jsx
+  s_8c11a9493c76b3::t_e630e24ac81c12 1-163
+e2e/wifi.spec.js
+  s_8c11a9493c76b3::t_e630e24ac81c12 1-41
+src/i18n/en.js
+  s_8c11a9493c76b3::t_e630e24ac81c12 1053-1084
+src/lib/wifi.js
+  s_8c11a9493c76b3::t_e630e24ac81c12 1-35
+src/lib/wifi.test.js
+  s_8c11a9493c76b3::t_e630e24ac81c12 1-27
+src/i18n/de.js
+  s_8c11a9493c76b3::t_e630e24ac81c12 1053-1084
+src/state/caps.js
+  s_8c11a9493c76b3::t_e630e24ac81c12 27,64-65
+src/pages/DevicePage.jsx
+  s_8c11a9493c76b3::t_e630e24ac81c12 9,257
+  s_8c11a9493c76b3::t_a70edd507064f9 258
+src/lib/search.js
+  s_8c11a9493c76b3::t_e630e24ac81c12 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a4228a360aa4b57d5fe61048415bfee2247752b2",
+  "prompts": {},
+  "sessions": {
+    "s_8c11a9493c76b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b062a2f8-b720-486c-8cd4-099a582d0e86",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
