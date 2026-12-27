@@ -283,11 +283,13 @@ export function createDeviceClient({
     getGovee: () => request('/getgoveelights', 'jsonOrError'),
     searchGovee: () => request(withClaimKey('/goveesearch'), 'jsonOrError'),
     addGovee: (ip) => request(withClaimKey(`/addgoveelight?ip=${enc(ip)}`), 'jsonOrError'),
-    /** Some of enabled, mode, brightness, top, right, bottom, left, direction, name. Writes of the same fields merge while waiting. */
+    /** Some of enabled, mode, brightness, top, right, bottom, left, direction, barsegments, barsswapped, leftflip, rightflip, name. Writes of the same fields merge while waiting. */
     setGovee: (slot, values) => {
       const keys = Object.keys(values).sort()
       return mergedWrite(`gv:${slot}:${keys.join(',')}`, (v) => `/setgoveelight?slot=${enc(slot)}${keys.map((k) => `&${k}=${enc(v[k])}`).join('')}`, values, 'jsonOrError')
     },
+    /** Two bars: shows for 15 s which one is where. */
+    testGovee: (slot) => request(`/testgoveelight?slot=${enc(slot)}`, 'jsonOrError'),
     deleteGovee: (slot) => request(withClaimKey(`/deletegoveelight?slot=${enc(slot)}`), 'jsonOrError'),
     /** API key of the Govee account, '' removes it. The device never gives it out again. */
     setGoveeKey: (key) => request(withClaimKey(`/setgoveekey?key=${enc(key)}`), 'jsonOrError'),

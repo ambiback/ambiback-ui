@@ -82,6 +82,27 @@ test('segments, sides, direction and one colour are set per light', async ({ pag
   await page.evaluate(() => fetch('/setgoveelight?slot=0&mode=0&top=5&direction=7'))
 })
 
+test('two bars: segments, swapped sides, upside down and test light', async ({ page }) => {
+  await page.goto(URL_('govee'))
+  await page.getByRole('button', { name: 'Leuchten suchen' }).click()
+  await page.getByRole('button', { name: 'Govee H6056 hinzufügen' }).click({ timeout: 10000 })
+  const setup = page.locator('[data-govee-setup="1"]')
+  await setup.locator('summary').click()
+  await expect(setup.getByRole('radio', { name: 'Zwei Leuchtbalken' })).toBeChecked()
+  await expect(setup.getByRole('button', { name: /Start in der Ecke/ })).toHaveCount(0)
+  await setup.getByRole('button', { name: 'Ein Segment mehr je Balken' }).click()
+  await expect.poll(async () => (await light(page, 1)).barsegments).toBe(7)
+  await setup.getByRole('switch', { name: 'Links und rechts tauschen' }).check()
+  await expect.poll(async () => (await light(page, 1)).barsswapped).toBe(1)
+  await setup.getByRole('switch', { name: 'Rechter Balken steht auf dem Kopf' }).check()
+  await expect.poll(async () => (await light(page, 1)).rightflip).toBe(1)
+  await setup.getByRole('button', { name: 'Testlicht zeigen' }).click()
+  await expect.poll(async () => (await light(page, 1)).test).toBeGreaterThan(0)
+  await setup.getByText('Farbe je Segment', { exact: true }).click()
+  await expect(setup.getByTestId('govee-count')).toContainText('Zusammen 12')
+  await page.evaluate(() => fetch('/deletegoveelight?slot=1'))
+})
+
 test('the Govee account gives names and segments, a wrong key says so', async ({ page }) => {
   await page.goto(URL_('govee'))
   const account = page.locator('[data-fold="govee-account"]')
@@ -97,7 +118,7 @@ test('the Govee account gives names and segments, a wrong key says so', async ({
   await removeKey()
   await account.getByLabel('Govee-API-Schlüssel').fill('abcd-1234-efgh')
   await account.getByRole('button', { name: 'Speichern' }).click()
-  await expect(account.getByText('Leuchten in deinem Govee-Konto: 3')).toBeVisible({ timeout: 10000 })
+  await expect(account.getByText('Leuchten in deinem Govee-Konto: 4')).toBeVisible({ timeout: 10000 })
   // The light with LAN Control off is named after a search
   await page.getByRole('button', { name: 'Leuchten suchen' }).click()
   await expect(page.getByTestId('govee-missing')).toContainText('Stehlampe Ecke', { timeout: 10000 })

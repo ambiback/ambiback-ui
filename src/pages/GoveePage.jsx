@@ -166,7 +166,7 @@ export default function GoveePage() {
       )}
 
       {on && g.lights.map((l) => (
-        <GoveeLight key={`${l.slot}-${l.ip}`} light={l} govee={g} maxSegments={maxSegments} write={(values) => call((c) => c.setGovee(l.slot, values))} />
+        <GoveeLight key={`${l.slot}-${l.ip}`} light={l} govee={g} maxSegments={maxSegments} write={(values) => call((c) => c.setGovee(l.slot, values))} onTest={() => call((c) => c.testGovee(l.slot))} />
       ))}
 
       {on && (
