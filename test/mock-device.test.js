@@ -297,7 +297,7 @@ describe('Govee lights of a controller', () => {
     expect(goveeBusy(readGovee(await client.searchGovee()))).toBe(true)
     let g = await read(client)
     if (goveeBusy(g)) g = await read(client)
-    expect(g.found.map((f) => [f.sku, f.slot])).toEqual([['H619A', 0], ['H60A1', -1]])
+    expect(g.found.map((f) => [f.sku, f.slot])).toEqual([['H619A', 0], ['H60A1', -1], ['H6056', -1]])
     g = readGovee(await client.addGovee('192.168.1.72'))
     expect(g.lights[1]).toMatchObject({ slot: 1, sku: 'H60A1', enabled: true, mode: 0 })
     g = readGovee(await client.setGovee(1, { mode: 1, brightness: 40, name: 'Decke & Co' }))
@@ -305,6 +305,18 @@ describe('Govee lights of a controller', () => {
     await expect(client.setGovee(1, { top: 0, right: 0, bottom: 0, left: 0 })).rejects.toMatchObject({ kind: 'device', message: 'ERROR, invalid value' })
     g = readGovee(await client.deleteGovee(1))
     expect(g.lights).toHaveLength(1)
+  })
+
+  it('adds two bars as left and right and shows the test light', async () => {
+    const { client } = await start('govee')
+    await client.searchGovee()
+    await read(client)
+    let g = readGovee(await client.addGovee('192.168.1.73'))
+    expect(g.lights[1]).toMatchObject({ sku: 'H6056', mode: 2, bars: { barsegments: 6, barsswapped: 0 } })
+    g = readGovee(await client.setGovee(1, { barsswapped: 1, barsegments: 7 }))
+    expect(g.lights[1].bars).toMatchObject({ barsegments: 7, barsswapped: 1 })
+    expect((await client.testGovee(1)).lights[1].test).toBeGreaterThan(10)
+    await expect(client.testGovee(0)).rejects.toMatchObject({ kind: 'device', message: 'ERROR, only for two bars' })
   })
 
   it('needs the device key for everything but reading and settings', async () => {

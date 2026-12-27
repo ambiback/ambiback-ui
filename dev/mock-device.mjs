@@ -423,19 +423,25 @@ function createPhone(profile, P) {
 const GOVEE_LAN = [
   { ip: '192.168.1.71', id: '1F:80:C5:32:32:36:72:4E', sku: 'H619A' },
   { ip: '192.168.1.72', id: '2A:11:D0:C9:07:55:10:3B', sku: 'H60A1' },
+  { ip: '192.168.1.73', id: '4D:33:C1:38:35:30:61:7C', sku: 'H6056' },
 ]
 const GOVEE_ACCOUNT = [
   { id: '1F80C5323236724E', sku: 'H619A', name: 'TV Lightstrip', segments: 15 },
   { id: '2A11D0C90755103B', sku: 'H60A1', name: 'Deckenlampe', segments: 13 },
+  { id: '4D33C1383530617C', sku: 'H6056', name: 'Balken', segments: 15 },
   { id: '3C22E1DA18662A4C', sku: 'H6076', name: 'Stehlampe Ecke', segments: 7 },
 ]
+// Segments the firmware knows (goveeModel), before the number of the account
+const GOVEE_MODELS = { H619A: 20, H6056: 12 }
+const GOVEE_BARS = { barsegments: 6, barsswapped: 0, leftflip: 0, rightflip: 0 }
 const GOVEE_SIDES = ['top', 'right', 'bottom', 'left']
 const goveePlain = (id) => String(id).toLowerCase().replace(/[:-]/g, '')
 
 /** /getgoveelights and the calls around it (ambiwebserver_api.cpp of the firmware). Returns { json }, { text }, { status } or null. */
 function createGovee(profile, P) {
   const slots = [null, null, null, null]
-  slots[0] = { ip: '192.168.1.71', id: GOVEE_LAN[0].id, sku: 'H619A', name: 'TV Lightstrip', enabled: 1, mode: 0, brightness: 100, top: 5, right: 2, bottom: 5, left: 3, direction: 7 }
+  slots[0] = { ip: '192.168.1.71', id: GOVEE_LAN[0].id, sku: 'H619A', name: 'TV Lightstrip', enabled: 1, mode: 0, brightness: 100, top: 5, right: 2, bottom: 5, left: 3, direction: 7, ...GOVEE_BARS }
+  const tests = {}
   let search = { state: 0, polls: 0, found: [] }
   const cloud = { key: '', state: 0, polls: 0, error: '', devices: [] }
   const account = (id) => cloud.devices.find((d) => goveePlain(d.id) === goveePlain(id))
@@ -451,6 +457,7 @@ function createGovee(profile, P) {
     const live = P.goveesupportenabled === '1' && ['1', '2', '3'].includes(P.ledmode)
     const lights = slots.flatMap((l, slot) => (l ? [{
       slot, ...l, state: live && l.enabled ? 'running' : 'off', answered: l.id ? 1 : 0, fps: live && l.enabled ? Number(P.goveefps) : 0,
+      test: Math.max(0, Math.ceil(((tests[slot] || 0) - Date.now()) / 1000)),
     }] : []))
     return { json: {
       lights, search: search.state,
@@ -462,7 +469,7 @@ function createGovee(profile, P) {
   /** `l` with the settings of the request, or null when one is out of range. */
   const withParams = (l, q) => {
     const next = { ...l }
-    const ranges = { enabled: [0, 1], mode: [0, 1], brightness: [1, 100], top: [0, 128], right: [0, 128], bottom: [0, 128], left: [0, 128], direction: [1, 8] }
+    const ranges = { enabled: [0, 1], mode: [0, 2], barsegments: [1, 30], barsswapped: [0, 1], leftflip: [0, 1], rightflip: [0, 1], brightness: [1, 100], top: [0, 128], right: [0, 128], bottom: [0, 128], left: [0, 128], direction: [1, 8] }
     for (const [k, [lo, hi]] of Object.entries(ranges)) {
       if (!q.has(k)) continue
       if (!/^\d{1,3}$/.test(q.get(k)) || Number(q.get(k)) < lo || Number(q.get(k)) > hi) return null
@@ -492,13 +499,16 @@ function createGovee(profile, P) {
         if (fresh) i = slots.indexOf(null)
         if (i < 0) return error('no free slot')
         const seen = search.found.find((f) => f.ip === ip)
-        let l = fresh ? { ip, id: '', sku: '', name: '', enabled: 1, mode: 0, brightness: 100, top: 5, right: 3, bottom: 5, left: 3, direction: 7 } : slots[i]
+        let l = fresh ? { ip, id: '', sku: '', name: '', enabled: 1, mode: 0, brightness: 100, top: 5, right: 3, bottom: 5, left: 3, direction: 7, ...GOVEE_BARS } : slots[i]
         if (seen) l = { ...l, id: seen.id, sku: seen.sku }
         const known = fresh && l.id && account(l.id)
-        if (known) {
-          const side = Math.floor(known.segments * 3 / 16)
-          const rest = known.segments - 2 * side
-          l = { ...l, name: known.name, left: side, right: side, bottom: Math.floor(rest / 2), top: rest - Math.floor(rest / 2) }
+        if (known) l = { ...l, name: known.name }
+        const n = fresh && (GOVEE_MODELS[l.sku] || (known && known.segments))
+        if (n) {
+          const side = Math.floor(n * 3 / 16)
+          const rest = n - 2 * side
+          l = { ...l, left: side, right: side, bottom: Math.floor(rest / 2), top: rest - Math.floor(rest / 2), barsegments: Math.max(1, Math.floor(n / 2)) }
+          if (l.sku === 'H6056') l.mode = 2
         }
         const next = withParams(l, q)
         if (!next) return error('invalid value')
@@ -512,6 +522,11 @@ function createGovee(profile, P) {
         slots[slot] = next
         return list()
       }
+      case '/testgoveelight':
+        if (slot < 0) return error('invalid slot')
+        if (slots[slot].mode !== 2) return error('only for two bars')
+        tests[slot] = Date.now() + 15000
+        return list()
       case '/deletegoveelight':
         if (slot < 0) return error('invalid slot')
         slots[slot] = null

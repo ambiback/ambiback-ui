@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cloudDevice, GOVEE_MODE, GOVEE_SIDES, goveeName, segmentCount, suggestSides } from '../lib/govee.js'
+import { cloudDevice, GOVEE_MAX_BAR_SEGMENTS, GOVEE_MODE, GOVEE_SIDES, goveeName, segmentCount, suggestSides } from '../lib/govee.js'
 import { decodeDirection, encodeDirection } from '../params/schema.js'
 import { usePrefs } from '../state/context.js'
 import { useOptimistic } from '../state/useOptimistic.js'
@@ -8,24 +8,29 @@ import { LedLayoutView } from './LedLayout.jsx'
 import Notice from './Notice.jsx'
 import Slider from './Slider.jsx'
 import TextField from './TextField.jsx'
+import Toggle from './Toggle.jsx'
 
 /**
- * How one Govee light lies around the TV: one colour per segment or one for
- * the whole light, segments per side, start and direction, brightness, name.
- * Each change goes to `/setgoveelight` through `write(values)`.
+ * How one Govee light lies around the TV: one colour per segment, one for the
+ * whole light or two bars left and right, segments per side, start and
+ * direction, brightness, name. Each change goes to `/setgoveelight` through
+ * `write(values)`, `onTest` shows which bar is where.
  */
-export default function GoveeLight({ light, govee, maxSegments, write }) {
+export default function GoveeLight({ light, govee, maxSegments, write, onTest }) {
   const { t } = usePrefs()
   const [get, set] = useOptimistic(write)
   // Segments a side had before it was switched off
   const [before, setBefore] = useState({})
   const name = goveeName(light, govee)
-  const single = Number(get('mode', light.mode)) === GOVEE_MODE.SINGLE
+  const mode = Number(get('mode', light.mode))
+  const single = mode === GOVEE_MODE.SINGLE
+  const bars = light.bars && mode === GOVEE_MODE.BARS
+  const bar = (k) => Number(get(k, light.bars[k]))
   const sides = Object.fromEntries(GOVEE_SIDES.map((s) => [s, Number(get(s, light.sides[s]))]))
   const count = segmentCount(sides)
   const { corner, cw } = decodeDirection(get('direction', light.direction))
   const account = cloudDevice(govee, light.id)
-  const differs = !single && account && account.segments > 0 && account.segments !== count
+  const differs = !single && !bars && account && account.segments > 0 && account.segments !== count
 
   // A light needs at least one segment, so the last side stays on
   const toggleSide = (s) => {
@@ -45,12 +50,36 @@ export default function GoveeLight({ light, govee, maxSegments, write }) {
       <div className="fold-body">
         <Choice
           label={t('govee.mode')}
-          value={single ? GOVEE_MODE.SINGLE : GOVEE_MODE.SEGMENTS}
-          options={[{ value: GOVEE_MODE.SEGMENTS, label: t('govee.mode.segments') }, { value: GOVEE_MODE.SINGLE, label: t('govee.mode.single') }]}
+          value={mode}
+          options={[
+            { value: GOVEE_MODE.SEGMENTS, label: t('govee.mode.segments') },
+            { value: GOVEE_MODE.SINGLE, label: t('govee.mode.single') },
+            ...(light.bars ? [{ value: GOVEE_MODE.BARS, label: t('govee.mode.bars') }] : []),
+          ]}
           onChange={(v) => set({ mode: Number(v) })}
-          hint={t(single ? 'govee.mode.singleHint' : 'govee.mode.segmentsHint')}
+          hint={t(bars ? 'govee.mode.barsHint' : single ? 'govee.mode.singleHint' : 'govee.mode.segmentsHint')}
         />
-        <div className="lampsetup-layout">
+        {bars && (
+          <>
+            <Slider
+              label={t('govee.bars.segments')}
+              value={bar('barsegments')}
+              min={1}
+              max={GOVEE_MAX_BAR_SEGMENTS}
+              showNumber
+              stepButtons={{ less: t('govee.bars.less'), more: t('govee.bars.more') }}
+              onSend={(v) => set({ barsegments: v })}
+            />
+            {['barsswapped', 'leftflip', 'rightflip'].map((k) => (
+              <Toggle key={k} label={t(`govee.bars.${k}`)} checked={bar(k) === 1} onChange={(on) => set({ [k]: on ? 1 : 0 })} param={`govee-${light.slot}-${k}`} />
+            ))}
+            <div className="lampsetup-layout">
+              <p className="hint">{t('govee.bars.testHint')}</p>
+              <button type="button" className="btn" onClick={onTest}>{t('govee.bars.test')}</button>
+            </div>
+          </>
+        )}
+        {!bars && <div className="lampsetup-layout">
           <p className="hint">{t(single ? 'govee.sides.single' : 'govee.sides.segments')}</p>
           <LedLayoutView
             corner={corner}
@@ -80,7 +109,7 @@ export default function GoveeLight({ light, govee, maxSegments, write }) {
               <button type="button" className="btn" onClick={() => set(suggestSides(account.segments))}>{t('govee.useSuggestion', { n: account.segments })}</button>
             </>
           )}
-        </div>
+        </div>}
         <Slider
           label={t('govee.brightness')}
           value={get('brightness', light.brightness)}

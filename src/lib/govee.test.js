@@ -17,6 +17,12 @@ describe('Govee lights', () => {
     expect(readGovee({ found: [{ ip: '1.2.3.4' }] }).found[0].slot).toBe(-1)
   })
 
+  it('knows two bars only with firmware that has them', () => {
+    expect(readGovee(answer).lights[0].bars).toBeNull()
+    const l = readGovee({ lights: [{ ...answer.lights[0], mode: 2, barsegments: 5, barsswapped: 1, leftflip: 0, rightflip: 1 }] }).lights[0]
+    expect(l).toMatchObject({ mode: 2, bars: { barsegments: 5, barsswapped: 1, leftflip: 0, rightflip: 1 } })
+  })
+
   it('compares ids without separators and case, never empty ones', () => {
     expect(sameGoveeId('1F:80-C5', '1f80c5')).toBe(true)
     expect(sameGoveeId('', '')).toBe(false)

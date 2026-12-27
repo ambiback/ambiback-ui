@@ -5,8 +5,9 @@
 export const GOVEE_SEARCH = { IDLE: 0, RUNNING: 1, DONE: 2 }
 export const GOVEE_CLOUD = { IDLE: 0, RUNNING: 1, DONE: 2, FAILED: 3 }
 
-/** One colour per segment, or one colour for the whole light. */
-export const GOVEE_MODE = { SEGMENTS: 0, SINGLE: 1 }
+/** One colour per segment, one colour for the whole light, or two light bars that are one device (H6056). */
+export const GOVEE_MODE = { SEGMENTS: 0, SINGLE: 1, BARS: 2 }
+export const GOVEE_MAX_BAR_SEGMENTS = 30
 
 export const GOVEE_SIDES = ['top', 'right', 'bottom', 'left']
 
@@ -36,6 +37,13 @@ export function readGovee(data) {
       brightness: int(l.brightness, 100),
       sides: Object.fromEntries(GOVEE_SIDES.map((s) => [s, Math.max(0, int(l[s], 0))])),
       direction: int(l.direction, 7),
+      // null: firmware without two bars
+      bars: l.barsegments == null ? null : {
+        barsegments: int(l.barsegments, 6),
+        barsswapped: int(l.barsswapped, 0),
+        leftflip: int(l.leftflip, 0),
+        rightflip: int(l.rightflip, 0),
+      },
       state: text(l.state) || 'off',
       answered: int(l.answered, 0) === 1,
       fps: int(l.fps, 0),
