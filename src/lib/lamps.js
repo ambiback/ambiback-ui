@@ -125,6 +125,17 @@ export function readSetup(r) {
     maxVertical: Math.max(1, int(l.maxvertical, 60)),
   }
   const single = has('single') ? String(r.single) === '1' : null
+  // Govee: two light bars on the left and right edge (H6056), with their settings while on
+  const twoBars = has('twobars') ? String(r.twobars) === '1' : null
+  const b = has('bars') && r.bars && typeof r.bars === 'object' ? r.bars : null
+  const bars = b && {
+    segments: int(b.segments, 6),
+    minSegments: Math.max(1, int(b.minsegments, 1)),
+    maxSegments: Math.max(1, int(b.maxsegments, 30)),
+    barsswapped: int(b.barsswapped, 0),
+    leftflip: int(b.leftflip, 0),
+    rightflip: int(b.rightflip, 0),
+  }
   const brightness = has('brightness') ? int(r.brightness, null) : null
   const count = has('count') ? Math.max(0, int(r.count, 0)) : 0
   const tunes = has('tunes') ? String(r.tunes) === '1' : null
@@ -133,12 +144,14 @@ export function readSetup(r) {
   return {
     layout,
     single,
+    twoBars,
+    bars,
     brightness,
     count,
     tunes,
     leds: r && (r.kind === 'wled' || r.kind === 'ambiback'),
     // Hint like the app: what is set differs from what the lamp reported
     differs: layout && single !== true && count > 0 && set !== count ? { set, count } : null,
-    any: Boolean(layout) || single !== null || brightness !== null,
+    any: Boolean(layout) || single !== null || twoBars !== null || brightness !== null,
   }
 }

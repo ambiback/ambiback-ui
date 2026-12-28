@@ -164,6 +164,25 @@ describe('phone (app AmbiBack Cam)', () => {
     await expect(phone.client.firmwareIndex()).rejects.toMatchObject({ kind: 'http' })
   })
 
+  it('sets the two light bars of a Govee lamp', async () => {
+    const c = phone.client
+    const id = 'govee:aabbccddeeff0011'
+    const govee = () => c.getReceivers().then((d) => d.receivers.find((r) => r.id === id))
+    expect(await govee()).toMatchObject({ twobars: '1', single: '0', bars: { segments: '6', barsswapped: '0' } })
+    expect((await govee()).layout).toBeUndefined()
+    await c.setReceiverValues(id, { barsegments: 8, leftflip: 1, test: 1 })
+    expect((await govee()).bars).toMatchObject({ segments: '8', leftflip: '1' })
+    // Segments around the TV: the layout instead of the bars, which are kept
+    await c.setReceiverValues(id, { twobars: 0 })
+    expect(await govee()).toMatchObject({ twobars: '0', layout: { horizontal: '3' } })
+    expect((await govee()).bars).toBeUndefined()
+    await expect(c.setReceiverValues(id, { barsswapped: 1 })).rejects.toMatchObject({ kind: 'device' })
+    await c.setReceiverValues(id, { twobars: 1 })
+    expect((await govee()).bars).toMatchObject({ segments: '8', leftflip: '1' })
+    await expect(c.setReceiverValues(id, { barsegments: 31 })).rejects.toMatchObject({ kind: 'device' })
+    await expect(c.setReceiverValues('wled:aabbcc000001', { twobars: 1 })).rejects.toMatchObject({ kind: 'device' })
+  })
+
   it('moves corners and detects them like the firmware', async () => {
     await phone.client.setCameraPoint(2, 70, 30)
     expect((await phone.client.getParams()).camerapoint[1]).toEqual({ x: '70', y: '30' })
@@ -208,7 +227,7 @@ describe('phone (app AmbiBack Cam)', () => {
   it('lists lamps, switches and removes them', async () => {
     const c = phone.client
     const first = await c.getReceivers()
-    expect(first.receivers.map((r) => r.kind)).toEqual(['wled', 'ambiback', 'hue', 'hue', 'lifx', 'nanoleaf'])
+    expect(first.receivers.map((r) => r.kind)).toEqual(['wled', 'ambiback', 'hue', 'hue', 'lifx', 'nanoleaf', 'govee'])
     expect(first).toMatchObject({ search: { state: 0, found: [] }, add: { state: 0, message: '' } })
     const off = await c.setReceiver('wled:aabbcc000001', false)
     expect(off.receivers[0]).toMatchObject({ enabled: '0', state: 'off' })
@@ -270,9 +289,9 @@ describe('phone (app AmbiBack Cam)', () => {
     const c = withKey('test1234')
     locked.mock.log.length = 0
     const lamps = (await c.getReceivers()).receivers
-    expect(lamps.length).toBe(6)
+    expect(lamps.length).toBe(7)
     // Plays an older app: no layout, one colour or brightness per lamp
-    for (const r of lamps) for (const k of ['layout', 'single', 'brightness', 'count', 'tunes']) expect(r, `${r.id} ${k}`).not.toHaveProperty(k)
+    for (const r of lamps) for (const k of ['layout', 'single', 'twobars', 'bars', 'brightness', 'count', 'tunes']) expect(r, `${r.id} ${k}`).not.toHaveProperty(k)
     await c.setMode(0)
     await c.setParam('setphonesmoothing', 10)
     expect(await c.camDetect(false)).toMatchObject({ state: 0 })

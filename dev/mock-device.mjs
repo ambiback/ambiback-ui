@@ -100,9 +100,11 @@ function createPhone(profile, P) {
     { id: 'hue:001788fffe000001/area-2', kind: 'hue', name: 'Hue: Schlafzimmer', ip: '10.0.2.6', enabled: '0', state: 'off' },
     { id: 'lifx:d073d5000002', kind: 'lifx', name: 'Stehlampe', ip: '10.0.2.7', enabled: '1', state: 'streaming' },
     { id: 'nanoleaf:s19abc', kind: 'nanoleaf', name: 'Nanoleaf Shapes', ip: '10.0.2.8', enabled: '1', state: 'streaming' },
+    { id: 'govee:aabbccddeeff0011', kind: 'govee', name: 'Govee H6056', ip: '10.0.2.9', enabled: '1', state: 'streaming' },
   ]
   // How each lamp sits at the TV (newer apps; the phone with a key plays an older app without):
   // `layout` for lamps with parts that follow it, absent while `single` is "1".
+  // A Govee lamp has `twobars`; while it is "1" (and `single` "0") `bars` instead of `layout`.
   const L = (h, v, d, min) => ({ horizontal: h, vertical: v, direction: d, minhorizontal: min, maxhorizontal: '120', minvertical: min, maxvertical: '60' })
   const setup = {
     'wled:aabbcc000001': { tunes: '1', count: '100', layout: L('32', '18', '1', '1') },
@@ -111,20 +113,26 @@ function createPhone(profile, P) {
     'hue:001788fffe000001/area-2': { tunes: '1' },
     'lifx:d073d5000002': { tunes: '1', count: '16', single: '1', saved: L('6', '3', '1', '1') },
     'nanoleaf:s19abc': { tunes: '1', count: '3', single: '0' },
+    'govee:aabbccddeeff0011': { tunes: '1', count: '12', single: '0', twobars: '1', bars: { segments: '6', minsegments: '1', maxsegments: '30', barsswapped: '0', leftflip: '0', rightflip: '0' }, saved: L('3', '3', '1', '1') },
   }
   if (!profile.claimKey) for (const r of receivers) Object.assign(r, structuredClone(setup[r.id] || {}))
   for (const r of receivers) {
     // The layout a lamp keeps while it shows one colour
     Object.defineProperty(r, 'saved', { value: r.saved, writable: true, enumerable: false })
+    // The bars a Govee lamp keeps while it shows segments or one colour
+    if ('twobars' in r) Object.defineProperty(r, 'barsKept', { value: r.bars, writable: true, enumerable: false })
   }
+  // Test lights of Govee bars asked for, by receiver id
+  const tests = []
   /**
-   * /setreceiver beyond `enabled`, like the app: `single` first, then the
-   * layout within the lamp's own limits. A setting the lamp does not have or a
+   * /setreceiver beyond `enabled`, like the app: `single` and `twobars` first,
+   * then the layout or the bars within the lamp's own limits; `test=1` counts
+   * a test light of the bars. A setting the lamp does not have or a
    * bad value changes nothing and answers an ERROR text; else null.
    */
   const setSetup = (r, q) => {
     const asked = ['horizontal', 'vertical', 'direction', 'brightness'].filter((k) => q(k) !== null)
-    const next = { single: r.single, layout: r.layout, saved: r.saved, brightness: r.brightness }
+    const next = { single: r.single, twobars: r.twobars, layout: r.layout, saved: r.saved, brightness: r.brightness, bars: r.bars }
     const bad = '/setreceiver: ERROR, invalid values'
     const num = (k) => (/^\d+$/.test(q(k)) ? Number(q(k)) : NaN)
     if (q('single') !== null) {
@@ -132,6 +140,27 @@ function createPhone(profile, P) {
       next.single = q('single')
       if (next.single === '1' && next.layout) { next.saved = next.layout; next.layout = undefined }
       if (next.single === '0' && !next.layout && next.saved) next.layout = next.saved
+    }
+    if (q('twobars') !== null) {
+      if (!('twobars' in r) || !['0', '1'].includes(q('twobars'))) return bad
+      next.twobars = q('twobars')
+    }
+    if ('twobars' in r) {
+      // Bars and layout follow the mode: bars alone while twobars is on, the layout while both are off
+      const barsOn = next.twobars === '1' && next.single !== '1'
+      if (barsOn && next.layout) { next.saved = next.layout; next.layout = undefined }
+      if (!barsOn && next.single !== '1' && !next.layout && next.saved) next.layout = next.saved
+      const keys = ['barsegments', 'barsswapped', 'leftflip', 'rightflip', 'test'].filter((k) => q(k) !== null)
+      if (keys.length && !barsOn) return bad
+      const b = { ...(next.bars || r.barsKept) }
+      for (const k of keys) {
+        const v = num(k)
+        if (k === 'barsegments') { if (!(v >= 1 && v <= 30)) return bad; b.segments = String(v) }
+        else if (k === 'test') { if (v !== 1) return bad; tests.push(r.id) }
+        else { if (!(v === 0 || v === 1)) return bad; b[k] = String(v) }
+      }
+      next.bars = barsOn ? b : undefined
+      if (next.bars) r.barsKept = next.bars
     }
     for (const k of asked) {
       const v = num(k)
@@ -147,6 +176,10 @@ function createPhone(profile, P) {
       next.layout = { ...l, [k]: String(v) }
     }
     if ('single' in r) r.single = next.single
+    if ('twobars' in r) {
+      r.twobars = next.twobars
+      if (next.bars) r.bars = next.bars; else delete r.bars
+    }
     if ('brightness' in r) r.brightness = next.brightness
     r.saved = next.saved
     if (next.layout) r.layout = next.layout; else delete r.layout
