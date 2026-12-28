@@ -487,6 +487,32 @@ test('the other lamps of a phone get brightness, colours and zones where they sh
   await expect(bulbLamp.getByText('Die Lampe hat kurz geblinkt.')).toBeVisible()
 })
 
+test('a Govee lamp of a phone offers two light bars with a test light', async ({ page }) => {
+  const writes = []
+  page.on('request', (r) => {
+    const u = new globalThis.URL(r.url())
+    if (u.pathname === '/setreceiver') writes.push(Object.fromEntries(u.searchParams))
+  })
+  const govee = async () => (await lamps(page)).receivers.find((r) => r.id === 'govee:aabbccddeeff0011')
+  await page.goto(URL(8097, 'lamps'))
+  const card = page.locator('[data-setup="govee:aabbccddeeff0011"]')
+  await card.locator('summary').click()
+  await expect(card.getByRole('radio', { name: 'Zwei Leuchtbalken' })).toBeChecked()
+  await expect(card.getByTestId('lamp-layout')).toHaveCount(0)
+  await expect(card.getByRole('slider', { name: 'Segmente je Balken' })).toHaveValue('6')
+  await card.getByRole('switch', { name: 'Linker Balken steht auf dem Kopf' }).click()
+  await expect.poll(async () => (await govee()).bars.leftflip).toBe('1')
+  await card.getByRole('button', { name: 'Testlicht zeigen' }).click()
+  await expect.poll(() => writes.at(-1)).toEqual({ id: 'govee:aabbccddeeff0011', test: '1' })
+  // Segments around the TV: the layout instead of the bars
+  await card.getByRole('radio', { name: 'Farbe je Segment' }).check({ force: true })
+  await expect.poll(async () => (await govee()).twobars).toBe('0')
+  await expect(card.getByTestId('lamp-layout')).toBeVisible()
+  await expect(card.getByTestId('lamp-bars')).toHaveCount(0)
+  await card.getByRole('radio', { name: 'Zwei Leuchtbalken' }).check({ force: true })
+  await expect.poll(async () => (await govee()).bars?.leftflip).toBe('1')
+})
+
 test('each lamp of a phone gets its layout, one colour and brightness through /setreceiver', async ({ page }) => {
   const writes = []
   page.on('request', (r) => {
